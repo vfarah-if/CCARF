@@ -1,0 +1,378 @@
+[
+  {
+    "id": "legris-005",
+    "domain": 3,
+    "task": "3.4",
+    "scenario": 2,
+    "stem": "You've been assigned to restructure a monolithic application into microservices. This will involve changes across dozens of files and requires decisions about service boundaries and module dependencies. Which approach should you take?",
+    "options": [
+      "Enter plan mode to explore the codebase, understand dependencies, and design an implementation approach before making changes.",
+      "Start with direct execution and make changes incrementally, letting the implementation reveal the natural service boundaries.",
+      "Use direct execution with comprehensive upfront instructions detailing exactly how each service should be structured.",
+      "Begin in direct execution mode and only switch to plan mode if you encounter unexpected complexity during implementation."
+    ],
+    "answer": 0,
+    "explanation": "Plan mode is designed for complex tasks involving large-scale changes, multiple valid approaches and architectural decisions, and splitting a monolith into services involves all three. Exploring the codebase first exposes the module dependencies that should decide the service boundaries, so the design can be reviewed before any file changes and costly rework is avoided.",
+    "rationale": [
+      "",
+      "Letting the implementation reveal the boundaries means dependencies surface late, after many files have already changed, which is exactly the costly rework that planning prevents.",
+      "Detailed upfront instructions assume the right structure is already known, when the module dependencies that should shape the services have not yet been explored.",
+      "Waiting for unexpected complexity ignores that the complexity is already known, since dozens of files and service-boundary decisions are stated before any work begins."
+    ],
+    "source": "legris",
+    "sourceRef": "Q5",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-045",
+    "domain": 3,
+    "task": "3.4",
+    "scenario": 2,
+    "stem": "A developer asks Claude Code to add a single null-check to one function in a utility module. The function signature, expected behaviour, and fix are all clear. Should they use plan mode or direct execution?",
+    "options": [
+      "Plan mode, because any code change could have unexpected side effects that need exploration before committing.",
+      "Direct execution, because the fix is clear, confined to one function and needs no architectural decisions.",
+      "Plan mode, because exploring the codebase first prevents Claude from making assumptions about dependencies.",
+      "Direct execution first, then a quick plan mode pass afterwards to catch any side effects before committing."
+    ],
+    "answer": 1,
+    "explanation": "Direct execution suits simple, well-scoped changes in a single location, and a null-check in one function with a known fix is exactly that. Plan mode earns its overhead for large-scale changes, multiple valid approaches, architectural decisions or multi-file modifications, and this task involves none of them.",
+    "rationale": [
+      "Treating every change as risky enough to plan is an over-cautious rule that adds overhead where the fix and its scope are already clear.",
+      "",
+      "The dependencies of one function with a known signature and fix are already understood, so exploring the codebase first adds time without informing the change.",
+      "Plan mode is for exploring and deciding before changes are made, so using it afterwards as a side-effect check inverts the intended workflow."
+    ],
+    "source": "legris",
+    "sourceRef": "Q45",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-046",
+    "domain": 3,
+    "task": "3.4",
+    "scenario": 2,
+    "stem": "A developer is using plan mode to explore a large codebase before deciding how to approach a library migration. During exploration, Claude generates dozens of tool results including full file reads, search outputs, and dependency traces. The developer notices the main conversation context is filling up rapidly and fears context exhaustion before the plan is complete. What is the most appropriate technique to preserve main session context during verbose exploration?",
+    "options": [
+      "Switch to direct execution partway through exploration, so that Claude makes fewer tool calls before the plan is written.",
+      "Use the Explore subagent to isolate verbose discovery output and return a summary of its findings to the main session.",
+      "Run `/compact` after every tool call, so that the context window never grows large enough to be exhausted.",
+      "Restrict Claude to reading only entry-point files during plan mode, so that fewer tool results enter the context."
+    ],
+    "answer": 1,
+    "explanation": "The Explore subagent runs the discovery work in its own context and returns only a summary, so raw file reads, search output and dependency traces never accumulate in the main conversation. The main session keeps the room it needs to finish the plan with the findings that matter. Delegating verbose discovery in this way is how multi-phase tasks such as planning a library migration avoid context exhaustion.",
+    "rationale": [
+      "Switching to direct execution abandons the exploration before the migration approach is understood, which gives up the benefit of planning rather than protecting context.",
+      "",
+      "Compacting after every tool call is impractical while Claude is mid-exploration, and each pass summarises away detail that the plan may still need.",
+      "Reading only entry points artificially limits the investigation, so the plan for a large migration would miss dependencies deeper in the codebase."
+    ],
+    "source": "legris",
+    "sourceRef": "Q46",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.4-001",
+    "domain": 3,
+    "task": "3.4",
+    "scenario": 2,
+    "stem": "Your team wants live order-status updates in the customer dashboard. Three approaches are on the table, namely WebSockets through the API gateway, a managed push service from a third-party provider, or short polling against a new status endpoint, and each has different implications for the load balancer, authentication and the React client. Nobody has yet checked which of these the current infrastructure supports.\n\nHow should you use Claude Code for this task?",
+    "options": [
+      "Use direct execution and ask Claude to implement WebSockets, since it is the most common choice for real-time features.",
+      "Use direct execution and ask Claude to build all three approaches behind a feature flag so the team can compare them.",
+      "Use plan mode so Claude can examine the gateway, auth and client code and compare the approaches before any edits.",
+      "Use direct execution on a throwaway branch and judge the approach by whether the resulting code works end to end."
+    ],
+    "answer": 2,
+    "explanation": "The task has several valid approaches with different infrastructure requirements, which is the situation plan mode is designed for. Exploring the gateway, authentication and client code first lets Claude propose an approach that fits what the infrastructure actually supports, and the team can review that plan before any files change. Deciding only after implementation means paying for code that may well be thrown away.",
+    "rationale": [
+      "Picking the most common option skips the very question the team has not answered, which is whether the current gateway and load balancer support it.",
+      "Building all three multiplies the implementation and review effort when a short investigation could rule out the unsuitable approaches before any code is written.",
+      "",
+      "Judging by a working prototype discovers infrastructure constraints late, after effort has gone into an approach that may have to be discarded."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.4-002",
+    "domain": 3,
+    "task": "3.4",
+    "scenario": 2,
+    "stem": "A production error report shows a `TypeError` for reading `currency` of `undefined`, thrown from `formatPrice` at line 42 of `src/utils/price.ts`. The stack trace shows that the function receives an order whose `totals` field is missing for free samples, the expected behaviour for that case is documented, and the fix belongs entirely in that one function.\n\nWhich way of working with Claude Code is most appropriate?",
+    "options": [
+      "Direct execution, giving Claude the stack trace and asking for the guard plus a regression test for free samples.",
+      "Plan mode, so Claude can trace every caller of `formatPrice` across the codebase before it proposes any change.",
+      "Plan mode first, then a separate Explore subagent pass to map the pricing module before editing the function.",
+      "Direct execution, but asking Claude to refactor the whole pricing module so similar errors cannot happen elsewhere."
+    ],
+    "answer": 0,
+    "explanation": "This is a well-understood, single-location change with a clear stack trace and documented expected behaviour, which is where direct execution fits best. Handing Claude the trace and asking for a regression test keeps the change small and verifiable. Plan mode earns its overhead when there are architectural decisions or several valid approaches, and neither applies to this fix.",
+    "rationale": [
+      "",
+      "Tracing every caller adds exploration that the stack trace has already made unnecessary, since the fix is confined to one function with documented behaviour.",
+      "Stacking plan mode and an exploration subagent on a one-function fix spends time and tokens on discovery that the error report already provides.",
+      "Widening a clear bug fix into a module refactor turns a low-risk change into a large one that nobody asked for and that is harder to review."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.4-003",
+    "domain": 3,
+    "task": "3.4",
+    "scenario": 2,
+    "stem": "You used plan mode to work out how to replace `moment` with `date-fns` across 52 files. Claude's plan groups the files into four batches by package, flags two places where timezone handling differs between the libraries, and lists the test command to run after each batch. You have reviewed the plan and agree with it.\n\nWhat is the most effective next step?",
+    "options": [
+      "Stay in plan mode and ask Claude to apply the batches, so that each edit is still checked against the plan as it is made.",
+      "Ask Claude to explore all 52 files again in plan mode before each batch, in case anything changed since the plan was written.",
+      "Discard the batches and ask Claude to migrate all 52 files in one pass, since the exploration has already found the risky areas.",
+      "Approve the plan and let Claude carry it out batch by batch, running the listed tests after each batch before moving on."
+    ],
+    "answer": 3,
+    "explanation": "Plan mode is for investigation and design, and once the approach is agreed the implementation is well understood, so direct execution of the approved plan is the right handover. Carrying out the batches in order with the tests after each one keeps the planned checkpoints, including the two timezone differences the plan flagged. Planning for investigation and then executing directly for implementation is the intended workflow for a large migration like this one.",
+    "rationale": [
+      "Plan mode holds Claude's file edits for approval, so staying in it after the plan is agreed only adds friction to an implementation that the approved plan already describes.",
+      "Re-exploring every file before each batch repeats investigation that the approved plan already captured, which costs time without reducing any identified risk.",
+      "Collapsing the batches into one pass throws away the checkpoints that would catch a timezone regression early and keep each change reviewable.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.4-004",
+    "domain": 3,
+    "task": "3.4",
+    "scenario": 2,
+    "stem": "You asked Claude Code, in direct execution, to add a `deletedAt` soft-delete column to the `User` model. After editing the migration and the model, Claude reports that 31 queries across three services assume deleted users vanish from the table, and that two reporting jobs read the table directly. It notes that a global query scope, per-query filters or a database view would each solve the problem with different trade-offs.\n\nWhat should you do next?",
+    "options": [
+      "Let Claude continue in direct execution and fix each query as the test suite reveals it, since the column is already added.",
+      "Stop editing and switch to plan mode so Claude can assess the three approaches and propose one before more files change.",
+      "Tell Claude to choose whichever of the three approaches needs the fewest edits and finish the change in the same pass.",
+      "Revert the migration and ask Claude to add the column again more carefully, keeping each query change to a single file."
+    ],
+    "answer": 1,
+    "explanation": "What looked like a simple change has revealed an architectural decision with several valid approaches across multiple services, which is the point at which planning pays off. Switching to plan mode lets Claude investigate the services and reporting jobs and propose one approach for review before more code is written in a possibly wrong direction. Continuing in direct execution would commit you to an approach by accident rather than by decision.",
+    "rationale": [
+      "Fixing queries one by one as tests fail commits you to per-query filters by default, and reporting jobs that read the table directly may have no tests to reveal them.",
+      "",
+      "Choosing by edit count ignores trade-offs such as whether the reporting jobs would still see deleted users, which is exactly what needs deciding.",
+      "Reverting and redoing the column does not address the real issue, which is that the approach for handling deleted users has not been chosen."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.4-005",
+    "domain": 3,
+    "task": "3.4",
+    "scenario": 2,
+    "stem": "A developer has been using plan mode for every request in a TypeScript monorepo and finds that small jobs now take several extra minutes while Claude researches and writes plans that are approved without changes. They want to keep plan mode only for the work that benefits from it.\n\nWhich of these tasks most warrants plan mode?",
+    "options": [
+      "Adding a cache for product catalogue reads, where the team has not chosen between an in-process cache, Redis and the CDN.",
+      "Renaming `getUsr` to `getUser` in 30 files, where the compiler will flag every call site that the rename has missed.",
+      "Fixing an assertion in `cart.test.ts` that broke after a deliberate and documented change to how prices are rounded.",
+      "Adding a `--verbose` flag to an existing CLI script, following the same pattern the script already uses for `--quiet`."
+    ],
+    "answer": 0,
+    "explanation": "Plan mode is most valuable when a task has several valid approaches with different infrastructure implications, and the caching decision is exactly that. Claude can explore how catalogue reads flow and propose an option for review before anything is built. The other tasks are well understood, follow an established pattern or have one obvious correct change, so direct execution is faster and loses nothing.",
+    "rationale": [
+      "",
+      "The rename touches many files but involves no design choice, and the compiler gives a deterministic check that every call site was updated.",
+      "The cause is known and documented, so the fix is a well-scoped update to one test rather than a decision that needs exploration.",
+      "An existing pattern in the same script already defines how the flag should work, which leaves nothing for a plan to decide."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.4-006",
+    "domain": 3,
+    "task": "3.4",
+    "scenario": 4,
+    "stem": "Your team's internal migration assistant, built with the Claude Agent SDK, receives requests such as \"migrate logging from `winston` to `pino` across the monorepo\", which touched 47 files last time. The agent currently starts editing immediately, and in two recent runs it discovered custom `winston` transports halfway through and left several packages half-migrated.\n\nWhich change most directly addresses the problem?",
+    "options": [
+      "Add a system prompt instruction telling the agent to think carefully about dependencies before editing any file.",
+      "Start these requests in plan mode so the agent explores the packages and proposes a plan for an engineer to approve.",
+      "Run the agent with `bypassPermissions` so it finishes faster, and rely on `git` to revert any packages it leaves broken.",
+      "Spawn one subagent per file so all 47 files are edited in parallel, which shortens the window for half-finished states."
+    ],
+    "answer": 1,
+    "explanation": "A large migration with unknowns such as custom transports is the kind of task plan mode exists for, because the agent explores the codebase and designs the approach before it commits to edits. In the Agent SDK this means starting the session with `permissionMode: \"plan\"` and moving to an editing mode only after an engineer approves the plan. Finding the custom transports during planning prevents the costly rework of half-migrated packages.",
+    "rationale": [
+      "A prompt instruction may make the agent more cautious but does not separate exploration from editing, so it can still discover the transports only after it has started changing files.",
+      "",
+      "Removing permission checks makes the agent reach the same half-migrated state faster and pushes the clean-up onto engineers.",
+      "Editing files in parallel without first understanding the custom transports spreads the same blind spot across 47 subagents instead of one."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.4-007",
+    "domain": 3,
+    "task": "3.4",
+    "scenario": 4,
+    "stem": "Your developer productivity agent, built with the Claude Agent SDK, runs every request in plan mode and waits for an engineer to approve the plan. Usage logs show that requests such as \"generate a CRUD handler for `Invoice` following `handlers/customer.ts`\" now spend about three minutes in planning, and engineers approve 96% of those plans without any change.\n\nWhat is the most effective adjustment?",
+    "options": [
+      "Approve every plan automatically in code, so that the planning step still runs but engineers no longer wait for it.",
+      "Switch the planning phase to a smaller model, so that plans for routine requests come back faster at a lower cost.",
+      "Remove plan mode from the agent entirely, since the approval data shows that engineers rarely change any plan.",
+      "Send well-scoped requests that follow an existing pattern to direct execution and keep plan mode for wider changes."
+    ],
+    "answer": 3,
+    "explanation": "Generating a handler from an existing template is a well-understood change with clear scope, so direct execution fits and planning adds latency without changing the outcome, as the approval rate shows. Keeping plan mode for requests with architectural implications preserves its value where engineers actually need to review an approach. The choice of mode should follow the nature of each task rather than apply one mode to everything.",
+    "rationale": [
+      "Auto-approving keeps all the planning cost while removing the human review that is the only reason to plan in the first place.",
+      "A faster planner still spends time planning work that needs no plan, so it treats the symptom rather than the misrouting.",
+      "The 96% figure covers routine requests only, so removing plan mode entirely would also strip the review step from the larger changes that need it.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.4-008",
+    "domain": 3,
+    "task": "3.4",
+    "scenario": 4,
+    "stem": "Your agent, built with the Claude Agent SDK, helps engineers understand legacy systems. When asked how billing reconciliation works, it reads about 150 files in its main loop, and the final answer then ignores the engineer's original request to focus on the nightly batch path. Follow-up questions in the same session also become less accurate.\n\nWhich design change best addresses the problem?",
+    "options": [
+      "Raise the agent's maximum turn count so that it has enough room to finish reading files and then return to the request.",
+      "Limit the agent to reading 20 files per question, so that the main context stays small enough to keep the request in view.",
+      "Delegate discovery to an Explore subagent that searches the code in its own context and returns a summary with file paths.",
+      "Repeat the engineer's request in the system prompt so that it stays prominent no matter how many files the agent reads."
+    ],
+    "answer": 2,
+    "explanation": "Verbose discovery fills the main conversation with file contents the agent will not reference again, which dilutes the engineer's request and every later turn. An Explore subagent does the reading in its own context and returns only the summary the main agent needs, so the main loop reasons over a compact result with the original question still prominent. In the Agent SDK this can be a subagent defined with read-only tools such as `Read`, `Grep` and `Glob`, following the same pattern as Claude Code's built-in Explore subagent.",
+    "rationale": [
+      "More turns let the agent read even more files into the main context, which makes the dilution of the request worse rather than better.",
+      "A hard cap on reads leaves the explanation incomplete for a system that genuinely spans many files, trading one failure for another.",
+      "",
+      "Restating the request treats one symptom but leaves the main context full of raw file contents that crowd out everything else in later turns."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.4-009",
+    "domain": 3,
+    "task": "3.4",
+    "scenario": 4,
+    "stem": "Your Agent SDK tool starts large refactoring requests with `permissionMode: \"plan\"` in a streaming session. The agent has explored the code and returned a plan, and the engineer has just clicked Approve in the tool's interface. The plan relies on details the agent gathered during exploration, such as which modules share a cache client.\n\nHow should the tool move into implementation?",
+    "options": [
+      "Call `setPermissionMode(\"acceptEdits\")` on the same session and tell the agent to carry out the approved plan.",
+      "Start a new session in `acceptEdits` mode with only the original request, so implementation begins with a clean context.",
+      "Keep the session in plan mode and ask the agent for a second, more detailed plan before it is allowed to edit anything.",
+      "Switch the same session to `bypassPermissions`, so that the agent can finish the approved plan without any further checks."
+    ],
+    "answer": 0,
+    "explanation": "Once the plan is approved, the investigation is done and the implementation is well understood, so the session should move to direct execution with the context it already holds. Changing the mode on the same streaming session keeps the plan and the exploration findings in context, and `acceptEdits` lets the agent apply file changes without a prompt for each one. This is the plan-then-execute combination that large refactors call for.",
+    "rationale": [
+      "",
+      "A new session with only the original request throws away the approved plan and the findings about shared modules, so the agent must rediscover them and may choose differently.",
+      "A second plan repeats work the engineer has already approved and delays implementation without resolving any open question.",
+      "Bypassing all checks grants far more access than applying an approved set of edits requires, when `acceptEdits` covers the file changes the plan needs."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.4-010",
+    "domain": 3,
+    "task": "3.4",
+    "scenario": 4,
+    "stem": "Your productivity agent, built with the Claude Agent SDK, runs small requests in direct execution, such as \"add retry logic to the `fetchRates` call in `rates/client.ts`\". In one run the agent found that `fetchRates` is wrapped by a shared HTTP layer used by 14 services, and that retries belong in that layer, which would change timeout behaviour for all of them. It went ahead and edited the shared layer.\n\nWhat should the agent have been designed to do at that point?",
+    "options": [
+      "Finish the edit to the shared layer but add a summary of the affected services to its final message for the engineer.",
+      "Apply the retry logic locally in `rates/client.ts` without mentioning the shared layer, since that is the file requested.",
+      "Stop editing, report the wider impact and switch to plan mode so that an engineer approves an approach before it continues.",
+      "Run the full test suite for all 14 services after the edit and keep the change if every test passes without failures."
+    ],
+    "answer": 2,
+    "explanation": "When a task that looked well scoped turns out to have architectural implications across many services, the right move is to stop and plan rather than carry on in direct execution. Reporting the impact and switching to plan mode, for example with `setPermissionMode(\"plan\")`, lets an engineer choose between a local fix and a change to the shared layer before 14 services change behaviour. Direct execution is only appropriate while the scope stays as clear as it first appeared.",
+    "rationale": [
+      "A summary after the fact leaves an unreviewed change to shared timeout behaviour in place, which is the decision an engineer should have made first.",
+      "Silently choosing the local fix is still a design decision taken without review, and it hides the duplication and the shared-layer finding that the engineer needs to weigh.",
+      "",
+      "Passing tests may not cover timeout behaviour under load, and testing after the edit does not replace deciding whether the shared layer should change at all."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.4-011",
+    "domain": 3,
+    "task": "3.4",
+    "scenario": 4,
+    "stem": "An engineer asks your assistant, built with the Claude Agent SDK, to \"add a background job queue for thumbnail generation\". The codebase already runs Redis and PostgreSQL, the platform team also supports Amazon SQS, and each option implies different deployment, retry and monitoring work. The engineer has not said which to use.\n\nHow should the assistant handle this request?",
+    "options": [
+      "Implement the queue on Redis in direct execution, since Redis is already deployed and needs the least new infrastructure.",
+      "Ask the engineer to choose between the three queue options before the assistant reads any of the existing code.",
+      "Implement a provider-neutral queue interface with adapters for all three options so that the team can choose later.",
+      "Run in plan mode to inspect existing jobs and deployment code, then propose an option with its trade-offs for approval."
+    ],
+    "answer": 3,
+    "explanation": "Several valid approaches with different infrastructure requirements make this a planning task rather than an execution one. In plan mode the assistant can look at how existing jobs, deployments and monitoring work, recommend an option with its trade-offs, and let the engineer decide before code is written. That avoids building on an assumption the platform team might later reject.",
+    "rationale": [
+      "Choosing Redis because it is already present may be reasonable, but making that choice silently skips the trade-offs around retries and monitoring that the engineer should weigh.",
+      "Asking the engineer to choose blind skips the investigation that should inform the choice, when the assistant can explore the codebase and present the options itself.",
+      "Building adapters for every option is over-engineering that triples the implementation work instead of making one informed decision.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.4-012",
+    "domain": 3,
+    "task": "3.4",
+    "scenario": 4,
+    "stem": "The plan phase of your Agent SDK refactoring tool returns plans such as \"Update the services to use the new client, then fix the tests\". Engineers approve them because there is little to object to, and implementation later drifts, for example by changing services in an order that breaks shared contracts.\n\nWhat should the planning instructions require the plan to contain?",
+    "options": [
+      "The complete code diff for every file the refactor will touch, so that engineers can approve the exact changes up front.",
+      "The affected files in ordered steps, the chosen approach and rejected alternatives, and the check to run after each step.",
+      "A one-paragraph summary of the intended change, kept short so that engineers can approve plans quickly between meetings.",
+      "A confidence score for the refactor, so that plans below a threshold are sent back for another round of exploration."
+    ],
+    "answer": 1,
+    "explanation": "A plan is only a useful checkpoint if it exposes the decisions an engineer can check, such as the order of changes across shared contracts, the approach chosen over alternatives, and how each step will be verified. That structure also gives the implementation phase a concrete sequence to follow, which prevents the drift seen here. Vague plans pass review easily precisely because they commit to nothing that an engineer could challenge.",
+    "rationale": [
+      "Full diffs turn the plan into the implementation itself, which is expensive to produce before the approach is agreed and too detailed to review for ordering problems.",
+      "",
+      "A shorter summary makes the existing problem worse, because it gives engineers even less to evaluate before they approve.",
+      "A self-reported confidence score is not a reliable signal of plan quality and does not tell engineers what the plan actually commits to."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.4-013",
+    "domain": 3,
+    "task": "3.4",
+    "scenario": 2,
+    "stem": "You need Claude Code to replace an in-house feature-flag library with a vendor SDK across about 70 files in nine packages. A first attempt in direct execution filled the context with search output, then started editing and discovered part-way through that two packages wrap the library in different ways, leaving both half-migrated.\n\nWhich two changes to how you run the migration fit best?",
+    "options": [
+      "Rerun it in direct execution with a longer prompt naming all nine packages, fixing issues as they arise.",
+      "Use plan mode to explore the packages and agree an approach, then switch to direct execution to apply it.",
+      "Stay in plan mode for the whole migration, edits included, so that every change is reviewed as a plan.",
+      "Ask Claude to read all 70 files into the main conversation first, so the plan has the complete picture.",
+      "Hand the discovery of call sites and wrappers to the Explore subagent, which returns only a summary."
+    ],
+    "answer": [
+      1,
+      4
+    ],
+    "explanation": "The migration needs two things. Plan mode lets Claude explore the nine packages, find both wrapper styles and agree an approach before any file changes, and switching to direct execution afterwards carries out the approved plan. Delegating the verbose search work to the Explore subagent keeps the file reads and search output in its own context, so the main conversation receives a summary and keeps room for the implementation.",
+    "rationale": [
+      "A longer prompt does not explore the code, so Claude would still start editing before it discovers the differing wrappers.",
+      "",
+      "Plan mode is for investigation and design and does not edit source files, so the migration would never be carried out from it.",
+      "Reading all 70 files into the main conversation repeats the context exhaustion that derailed the first attempt.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

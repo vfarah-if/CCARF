@@ -1,0 +1,406 @@
+[
+  {
+    "id": "legris-063",
+    "domain": 4,
+    "task": "4.4",
+    "scenario": 6,
+    "stem": "An invoice extraction pipeline uses tool use with a strict JSON schema. After validation, 8% of extracted invoices fail a business rule check because the line item amounts do not sum to the `total_amount` field. These are semantic errors rather than schema syntax errors, and spot checks confirm that the printed totals on these invoices agree with their printed line items, so the documents are well-formed and nothing is missing. How should you implement the retry loop?",
+    "options": [
+      "Retry up to three times with the same prompt, since schema-compliant extraction tends to converge on a valid answer over repeated attempts.",
+      "Send a follow-up containing the original document, the failed extraction and the specific error, such as \"line items sum to X but total_amount is Y\".",
+      "Treat every invoice with this error as missing data and route it straight to human review without attempting any retry.",
+      "Add a `calculated_total` field, fill it with the line item sum in post-processing and store that sum as the canonical total."
+    ],
+    "answer": 1,
+    "explanation": "Retry with error feedback gives the model the specific discrepancy it needs to correct itself. Because these invoices are internally consistent and the data is present, the mismatch comes from the extraction, so a follow-up that carries the original document, the failed extraction and the exact validation error lets Claude re-read the amounts and fix the misread values.",
+    "rationale": [
+      "Retrying with an unchanged prompt gives the model no new information, so it tends to reproduce the same error.",
+      "",
+      "Routing to people is premature, because the data is present and a retry with specific feedback can usually resolve the discrepancy.",
+      "Overwriting the extracted total with a computed sum hides the discrepancy, and if a line item was misread the stored total is wrong too."
+    ],
+    "source": "legris",
+    "sourceRef": "Q63",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-064",
+    "domain": 4,
+    "task": "4.4",
+    "scenario": 5,
+    "stem": "A CI code review pipeline is generating false positive findings at a high rate. The team wants to understand which specific code constructs are being flagged incorrectly so they can refine the prompt. The current findings output only includes `file`, `line`, and `description`. What schema change would best enable systematic false positive analysis?",
+    "options": [
+      "Add a `confidence` field from 0 to 100 to each finding so the team can filter out findings below a chosen threshold.",
+      "Add a `detected_pattern` field to each finding that records the code construct or pattern that triggered it.",
+      "Add a `category` field, such as security or style, so findings can be grouped by issue type for aggregate analysis.",
+      "Add an `is_false_positive` boolean and instruct Claude to label which of its own findings are false positives."
+    ],
+    "answer": 1,
+    "explanation": "A `detected_pattern` field records which code construct triggered each finding. When developers dismiss findings, the team can then count dismissals per pattern, see which constructs produce most of the false positives and tighten the prompt criteria for exactly those patterns.",
+    "rationale": [
+      "Confidence scores help with filtering but do not say what prompted a finding, so they cannot show which constructs are misfiring.",
+      "",
+      "A category such as security spans many different constructs, so grouping by it cannot pinpoint the construct that is being flagged wrongly.",
+      "Claude has no ground truth about which of its findings are wrong, so self-labelled false positives are unreliable."
+    ],
+    "source": "legris",
+    "sourceRef": "Q64",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-067",
+    "domain": 4,
+    "task": "4.4",
+    "scenario": 6,
+    "stem": "A financial document extraction pipeline is failing on the \"guarantor address\" field for a set of loan summaries. After 3 retry attempts with error feedback, the field still extracts as null. Each retry prompt includes the original document and the validation error. What should you investigate before scheduling further retries?",
+    "options": [
+      "Increase the retry limit from three to five attempts, since complex fields can need more attempts before they converge.",
+      "Check whether the loan summary actually contains the guarantor address or only refers the reader to an external exhibit.",
+      "Switch the retries to a larger model tier, since the current model may lack the reasoning capacity this field requires.",
+      "Make the guarantor address optional in the schema so that the pipeline can proceed whenever the field cannot be extracted."
+    ],
+    "answer": 1,
+    "explanation": "Retries help only when the information needed to pass validation is in the document. If the loan summary merely directs the reader to an external exhibit for the guarantor's details, no number of retries can extract the address, so confirm that the field is present in the source before spending more attempts. If it is absent, the fix is to obtain the exhibit or route the case for review.",
+    "rationale": [
+      "More attempts repeat the failure without diagnosing why three retries with feedback have already failed.",
+      "",
+      "A larger model may handle difficult extractions better, but it cannot extract information that is absent from the input.",
+      "Making the field optional removes the validation rather than finding out why the value is missing."
+    ],
+    "source": "legris",
+    "sourceRef": "Q67",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.4-001",
+    "domain": 4,
+    "task": "4.4",
+    "scenario": 6,
+    "stem": "Your invoice extraction pipeline checks that line items sum to `total_amount` and, on failure, retries with the specific discrepancy appended. An audit of 300 retried invoices finds that in about a third of them the supplier's own document is wrong, for example line items summing to £4,780 against a printed total of £4,820, and that the retry quietly alters a line amount until the numbers agree.\n\nWhich change most directly stops these source errors from being hidden?",
+    "options": [
+      "Extract the printed figure as `stated_total`, compute `calculated_total` in code, and flag `conflict_detected` when they differ.",
+      "Add an instruction to the retry prompt telling Claude never to change a line amount it has already extracted from the invoice.",
+      "Replace the extracted total with the sum of the line items in post-processing so the stored record is always internally consistent.",
+      "Raise the retry limit to five attempts so that the model has more chances to reconcile the line items with the printed total."
+    ],
+    "answer": 0,
+    "explanation": "Retry with error feedback assumes the document is right and the extraction is wrong, so when the source itself is inconsistent the loop rewards Claude for bending a value until the check passes. Capturing the printed figure and the computed sum as separate fields preserves what the document actually says, and a `conflict_detected` flag routes genuine supplier errors to a person instead of masking them. Retries remain the right tool for the cases where the extraction, not the invoice, is at fault.",
+    "rationale": [
+      "",
+      "Forbidding edits stops the retry from fixing genuine extraction mistakes and still gives no signal that the supplier's document is inconsistent.",
+      "Overwriting the printed total destroys the evidence of the discrepancy and stores a figure the supplier never stated.",
+      "More attempts give the model more opportunities to force the numbers to agree, which hides the source error rather than surfacing it."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.4-002",
+    "domain": 4,
+    "task": "4.4",
+    "scenario": 6,
+    "stem": "Your loan document pipeline has two clusters of validation failures. In the first, `first_payment_date` values such as \"3rd of March 2026\" fail the ISO 8601 format check. In the second, `guarantor_address` is null, and each of those documents states that the address is set out in Schedule 4, which is held in a separate system and never sent to the pipeline.\n\nWhich retry strategy is most appropriate?",
+    "options": [
+      "Retry both clusters with the document, the failed extraction and the specific error, since feedback lets Claude correct either problem.",
+      "Retry the date failures with the specific format error, and route the guarantor cases to obtain Schedule 4 instead of retrying.",
+      "Route both clusters straight to human review, since a document that fails validation once is likely to fail again on retry.",
+      "Retry the guarantor cases with a stronger instruction to locate the address, and drop the date field from validation since formats vary."
+    ],
+    "answer": 1,
+    "explanation": "Retries with specific error feedback work when the information is in the document and only its form is wrong, so a message such as \"`first_payment_date` must be YYYY-MM-DD; got '3rd of March 2026'\" lets Claude correct the date. The guarantor address exists only in a schedule the pipeline never receives, so no amount of feedback can make it appear, and those cases need the missing schedule or a reviewer. Telling the two kinds of failure apart before retrying saves cost and avoids pressuring the model to invent an address.",
+    "rationale": [
+      "Feedback cannot help Claude extract an address that is not in the input, so retrying the guarantor cases wastes calls and invites fabrication.",
+      "",
+      "Format errors are exactly the kind that retry with feedback fixes cheaply, so sending them to people wastes reviewer time.",
+      "A stronger instruction cannot produce an address from a schedule that was never sent, and dropping date validation lets malformed dates through."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.4-003",
+    "domain": 4,
+    "task": "4.4",
+    "scenario": 6,
+    "stem": "Your schema for insurance claim forms makes `policy_number` a required string, and the validator rejects any empty value and retries with the message \"policy_number is required; provide it\". Validation pass rates rose to 99.6% after this change, but a manual audit of scanned faxes finds policy numbers that appear nowhere in the source, mostly on pages where the number is illegible or missing.\n\nWhat should you change?",
+    "options": [
+      "Add a regular expression for the insurer's policy number format to the schema so that invented values are rejected during validation.",
+      "Reword the retry message to ask Claude to examine the scanned page more carefully before it gives up on the policy number.",
+      "Make `policy_number` nullable with a `not_found_reason`, verify any non-null value appears in the source, and route nulls to review.",
+      "Apply image sharpening to every scanned fax before extraction so that policy numbers become legible on the pages that were failing."
+    ],
+    "answer": 2,
+    "explanation": "A retry loop that rejects every empty value tells Claude that a value always exists, so when the source genuinely lacks one it invents a plausible number to satisfy the validator. Making the field nullable with a reason turns absence into a valid outcome, and checking that any non-null value occurs in the document catches fabrication deterministically. Retries help when information is present but mis-extracted, not when it is missing or unreadable.",
+    "rationale": [
+      "A fabricated number will usually match the expected format, so a pattern check cannot tell an invented value from a real one.",
+      "Urging more effort on a page where the number is absent increases the pressure to fabricate rather than relieving it.",
+      "",
+      "Sharper images may rescue some illegible pages, but they cannot create numbers that are missing, and the loop would still demand a value."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.4-004",
+    "domain": 4,
+    "task": "4.4",
+    "scenario": 6,
+    "stem": "Your lease extraction pipeline passes schema validation, yet an audit finds that about 3% of `break_date` and `annual_rent` values appear nowhere in the source lease, usually because Claude inferred or converted a figure instead of copying what the document states. The validator has nothing in the document to compare these values against, so they reach the property system unflagged.\n\nWhich change gives the pipeline a deterministic way to detect and retry these errors?",
+    "options": [
+      "Ask Claude to rate its confidence in each field from 1 to 5 and retry any extraction in which a field is rated below 4.",
+      "Add range checks in code that reject rents and dates falling outside the values typical for the property portfolio.",
+      "Run a second extraction on every lease and accept a field only when the two independent extractions agree exactly.",
+      "Require a verbatim `source_quote` for each field, and check in code that the quote occurs in the lease and contains the value."
+    ],
+    "answer": 3,
+    "explanation": "A validator can only catch what it can check, and nothing in the current output links a value to the text it came from. Requiring a verbatim quote for each field lets code confirm both that the quote exists in the lease and that the value appears within it, and a failure produces a precise message, such as \"the quoted text for `break_date` is not in the document\", for a targeted retry. This turns a semantic accuracy problem into a deterministic check.",
+    "rationale": [
+      "Self-rated confidence is not a check against the document, and Claude is often confident about values it has inferred.",
+      "Inferred and converted values are usually plausible, so range checks would pass most of the errors the audit found.",
+      "Two extractions with the same prompt tend to make the same inference, so agreement does not show that a value appears in the lease.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.4-005",
+    "domain": 4,
+    "task": "4.4",
+    "scenario": 6,
+    "stem": "Your purchase order extraction loop retries with the validator's error messages until every rule passes. Monitoring shows that 2% of documents go through nine or more attempts and account for 30% of token spend, and spot checks find that the attempt which finally passed often changed correct values to satisfy a rule.\n\nWhat is the most appropriate change to the loop?",
+    "options": [
+      "Cap retries at two with specific error feedback, then send the document, last extraction and remaining errors to review.",
+      "Keep retrying without a cap but switch to a larger model after the third attempt so that the hard documents converge sooner.",
+      "Drop the validation rules that fail most often on these documents so that they pass on the first or second attempt.",
+      "Stop including error messages in later retries so that the model re-extracts from scratch instead of chasing the rules."
+    ],
+    "answer": 0,
+    "explanation": "Error feedback that has not worked after a couple of attempts rarely works on the ninth, and an unbounded loop eventually rewards whichever output games the rules rather than the one that is correct. A small retry budget followed by escalation keeps cost bounded, and giving the reviewer the document, the latest extraction and the unresolved errors lets them finish the job without starting again. Documents that resist retries usually contain ambiguity or missing information that needs a person.",
+    "rationale": [
+      "",
+      "An uncapped loop keeps both the cost and the incentive to game the rules, and a larger model does not supply missing or ambiguous information.",
+      "Removing the checks hides the problem documents rather than resolving them and lets bad records through for every document.",
+      "Retrying blind discards the specific guidance that makes retries effective and still leaves the loop unbounded."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.4-006",
+    "domain": 4,
+    "task": "4.4",
+    "scenario": 6,
+    "stem": "Your employment contract extractor uses strict tool use (`strict: true`), so every response matches the tool's JSON schema. Even so, 4% of records have an `end_date` earlier than the `start_date`, and adding \"Make sure the end date is after the start date\" to the prompt only reduced this to 3%.\n\nWhat is the most reliable way to handle these errors?",
+    "options": [
+      "Express the date ordering as a constraint inside the JSON schema so that strict tool use refuses to emit inconsistent dates.",
+      "Add a code validator that compares the two dates and, on failure, retries with the specific values and the rule they break.",
+      "Send each extraction back to Claude in a second call asking it to review the record for logical consistency and correct it.",
+      "Swap the two dates in post-processing whenever the end date precedes the start date, since the values are simply reversed."
+    ],
+    "answer": 1,
+    "explanation": "Schema enforcement guarantees structure and types, but a rule comparing two fields is a semantic check that has to run in code. A deterministic validator catches every violation, and feeding back the specific values, such as \"`end_date` 2024-03-01 is before `start_date` 2025-03-01\", gives the retry what it needs to correct a misread date. Prompt instructions and model self-review only lower the error rate probabilistically.",
+    "rationale": [
+      "JSON Schema validates individual values and structure, not comparisons between two fields, so the schema cannot enforce this ordering.",
+      "",
+      "A second model pass is still probabilistic and offers no guarantee that every inconsistent record is caught.",
+      "Reversal is only one possible cause, and blindly swapping hides misread dates such as a wrong year, storing a confidently wrong record."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.4-007",
+    "domain": 4,
+    "task": "4.4",
+    "scenario": 5,
+    "stem": "Your CI review job asks Claude for findings as JSON with `file`, `line` and `issue` fields and posts each one as an inline pull request comment. About 6% of findings fail to post because the `line` falls outside the changed hunks or the `file` is not part of the pull request, and the job currently drops them silently.\n\nWhat is the most effective way to improve this?",
+    "options": [
+      "Post every failing finding as a general pull request comment instead, so that none of the review's feedback is lost.",
+      "Add an instruction asking Claude to cite only lines that were changed in the pull request and to double-check its line numbers.",
+      "Check each finding against the diff in code and retry failures with a specific error, such as that file's changed lines.",
+      "Remove `line` from the schema and post every finding as a file-level comment so that the line numbers can no longer be wrong."
+    ],
+    "answer": 2,
+    "explanation": "The pipeline already holds the ground truth, the diff, so a deterministic check can confirm that every `file` and `line` exists in the changed hunks before anything is posted. Feeding the precise failure back, including the valid line ranges, gives Claude the information it needs to re-anchor the finding, and anything still invalid after a bounded retry can be logged and dropped rather than vanishing. Prompt instructions alone reduce such errors but cannot guarantee them away.",
+    "rationale": [
+      "Moving unanchored findings into general comments keeps possibly misattributed feedback and loses the line context developers need.",
+      "An instruction lowers the error rate probabilistically but leaves no check to catch the findings that still cite the wrong lines.",
+      "",
+      "Dropping line numbers makes every finding less actionable in order to fix a problem that affects only a small share of them."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.4-008",
+    "domain": 4,
+    "task": "4.4",
+    "scenario": 5,
+    "stem": "Your CI review bot records a `detected_pattern` on every finding, and developers can dismiss any comment with a \"Not useful\" button. After a month, 38% of findings have been dismissed, and the team wants to use this data to cut false positives without suppressing real issues.\n\nWhich feedback loop is most effective?",
+    "options": [
+      "Automatically suppress any `detected_pattern` the moment a developer dismisses a finding that carries it, across all of your repositories.",
+      "Add every dismissed finding to the system prompt as a negative example so Claude learns which comments developers reject.",
+      "Ask Claude to predict for each finding whether developers will dismiss it and post only the ones it expects to be accepted.",
+      "Compute dismissal rates per `detected_pattern`, revise criteria for the worst patterns, and test changes on labelled past findings."
+    ],
+    "answer": 3,
+    "explanation": "Aggregating dismissals by the pattern that triggered them shows which code constructs produce most of the noise, so prompt criteria and examples can be tightened exactly where they misfire. Testing each revision against a labelled set of past findings confirms that false positives drop without losing the true positives the same pattern also catches. Individual dismissals are noisy, so decisions should rest on rates rather than single events.",
+    "rationale": [
+      "A single dismissal can reflect one developer's preference or a real issue they chose to ignore, so instant suppression would silence true positives.",
+      "An ever-growing list of raw dismissals bloats the prompt with noisy, contradictory examples instead of clear criteria.",
+      "Claude has no ground truth about developer behaviour, so self-predicted dismissal is unreliable and unmeasured.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.4-009",
+    "domain": 4,
+    "task": "4.4",
+    "scenario": 5,
+    "stem": "A nightly CI job asks Claude to write Jest tests for changed modules, runs `tsc --noEmit` on them, and retries failures with the compiler output appended. Most failures are errors such as `Cannot find name 'createTestOrder'` because Claude guesses at fixture helpers, and even after three retries it keeps inventing different helper names.\n\nWhat is the most effective change to the retry?",
+    "options": [
+      "Add the exports of the shared `test/fixtures` module to the retry with the compiler errors so Claude can call real helpers.",
+      "Raise the retry limit to six attempts, since each compiler error rules out one more helper name that does not exist.",
+      "Tell Claude in the retry prompt that it must not invent helper functions and should only use helpers that actually exist in the repository.",
+      "Delete any generated test file that still fails to compile after the first retry and report the module as untestable."
+    ],
+    "answer": 0,
+    "explanation": "Error feedback tells Claude what is wrong, but it can only correct the problem if the information needed for the fix is in its context. The real helper names live in a file Claude has never seen, so each retry swaps one guess for another, and supplying the fixture module's exports turns a guessing game into a straightforward correction. A retry succeeds when the missing information is available, so the retry request should carry it.",
+    "rationale": [
+      "",
+      "Each extra attempt is another guess, so more retries spend tokens without giving Claude the names it needs.",
+      "Claude cannot use helpers it does not know about, so the instruction forbids invention without providing an alternative.",
+      "Discarding the tests gives up on modules that are perfectly testable once Claude can see the available fixtures."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.4-010",
+    "domain": 4,
+    "task": "4.4",
+    "scenario": 5,
+    "stem": "Your CI job generates unit tests for each pull request, runs them, and on any failure retries with the message \"These tests fail; fix them so they pass.\" Reviewers notice that when a generated test exposes a genuine bug, the retry rewrites the assertion to match the buggy output, so the suite passes and the bug ships.\n\nHow should you redesign the feedback step?",
+    "options": [
+      "Forbid any change to assertions during retries so that Claude can fix only the imports, setup code and test data it wrote.",
+      "Return the failure and ask Claude to judge from the spec whether the test or code is wrong, reporting code defects as findings.",
+      "Discard every generated test that fails on its first run, keeping only tests that pass against the current code without changes.",
+      "Run the failing tests three more times before retrying, since many first-run failures in CI are caused by flaky infrastructure."
+    ],
+    "answer": 1,
+    "explanation": "A loop that is satisfied only by passing tests rewards Claude for weakening the check, which defeats the purpose of generating tests. Asking it to judge against the intended behaviour whether the expectation or the implementation is wrong, and to report suspected defects rather than work around them, keeps the feedback aligned with the goal. Validation feedback should never be satisfiable by quietly lowering the bar.",
+    "rationale": [
+      "Locking assertions also blocks fixing tests whose expectations really are wrong, and it still gives Claude no way to report a real bug.",
+      "",
+      "Discarding failing tests throws away exactly the ones that found bugs, which are the most valuable output of the job.",
+      "Re-running helps with flaky failures, but a deterministic failure caused by a real bug still reaches the retry that weakens it."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.4-011",
+    "domain": 4,
+    "task": "4.4",
+    "scenario": 5,
+    "stem": "Your CI review job validates each finding, and if any one of them fails, it re-runs the entire pull request review with the error appended. Developers complain that the posted comments differ unpredictably from one run to the next, because each full re-run produces a somewhat different set of findings even when only one finding was invalid.\n\nWhat is the most effective change?",
+    "options": [
+      "Run the full review three times and post only the findings that appear in every run, so that the posted output is stable.",
+      "Cache the first review's output and post it unchanged, ignoring validation failures so that comments never shift.",
+      "Keep the findings that passed validation and retry only the invalid one, sending its code context and the specific validation error.",
+      "Remove validation for findings with low severity, since they cause most of the retries and the resulting churn."
+    ],
+    "answer": 2,
+    "explanation": "Re-running the whole review to repair one item throws away valid work and invites normal run-to-run variation to rewrite findings that were already correct. Scoping the retry to the failing finding, with the code it refers to and the precise error, fixes only what is broken and keeps the rest of the output stable. Narrow retries are also cheaper because they resend only a fraction of the context.",
+    "rationale": [
+      "Requiring agreement across runs triples the cost and drops real findings that only some runs report, while still not repairing the invalid one.",
+      "Ignoring validation posts findings already known to be invalid, which trades churn for incorrect comments.",
+      "",
+      "Skipping validation for one severity lets invalid findings through and does not stop full re-runs triggered by the others."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.4-012",
+    "domain": 4,
+    "task": "4.4",
+    "scenario": 5,
+    "stem": "Your CI test-generation job validates Claude's JSON test plan with four checks in sequence (schema, unique case names, each `target_function` exists in the module, each case has an expected value) and stops at the first failure. Plans with several problems often need four or five retries, because each retry fixes the reported error while the others surface one at a time.\n\nWhat is the most effective improvement?",
+    "options": [
+      "Raise the retry limit to six so that plans with several separate problems have enough attempts to work through all of them.",
+      "Retry each failing check in a separate parallel call and merge the corrected fields from the responses into one test plan.",
+      "Move all four rules into the system prompt as a checklist so that Claude verifies the plan itself before it responds.",
+      "Run all four checks on every attempt and return the full list of failures, each with its location, in one retry message."
+    ],
+    "answer": 3,
+    "explanation": "Stopping at the first failure hides problems Claude could have fixed in the same attempt, so each round trip repairs a single issue. Running every check and returning all failures with their locations, such as `cases[3].target_function \"parseRow\" not found`, lets one retry address everything at once, which cuts latency and cost. Feedback is most useful when it is both specific and complete.",
+    "rationale": [
+      "More attempts accommodate the slow loop instead of fixing it, so cost and latency stay high.",
+      "Fixing fields in isolation can create new conflicts, such as duplicate case names, and merging partial outputs adds fragile logic.",
+      "A self-check in the prompt is probabilistic and does not replace deterministic validation with complete feedback.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.4-013",
+    "domain": 4,
+    "task": "4.4",
+    "scenario": 6,
+    "stem": "A purchase order extraction pipeline used to request JSON in the prompt and ran five validation checks on every result. It now uses strict tool use (`strict: true`), responses whose `stop_reason` is not `tool_use` are already rejected, and the team wants to drop any check the schema now guarantees while keeping those it still needs. The schema declares types and required fields.\n\nWhich two checks should the team keep?",
+    "options": [
+      "Check that each response parses as valid JSON before any of its fields are read, and reject those that fail to parse.",
+      "Check that quantity multiplied by unit price equals the amount on each line, allowing a small rounding tolerance.",
+      "Check that every field the schema marks as required is present in the record before it is loaded downstream.",
+      "Check that each `quantity` and `unit_price` is a number, rejecting records in which either one holds a string.",
+      "Check that the requested delivery date is not earlier than the order date stated on the same purchase order."
+    ],
+    "answer": [
+      1,
+      4
+    ],
+    "explanation": "Strict tool use guarantees that the tool input matches the schema, so JSON syntax, required fields and field types no longer need checking. It does not guarantee that the values are semantically correct, so the arithmetic check that quantity times unit price equals each line amount is still needed. The check that the delivery date does not precede the order date is likewise a business rule across fields that the schema cannot express, so it must stay as well.",
+    "rationale": [
+      "Strict tool use returns the input already parsed and matching the schema, so JSON syntax errors cannot reach this check.",
+      "",
+      "Strict tool use guarantees that every required field is present, so this check duplicates what the schema already enforces.",
+      "Field types are part of the schema that strict tool use enforces, so a string can never appear where a number is declared.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": null
+  },
+  {
+    "id": "claude-4.4-014",
+    "domain": 4,
+    "task": "4.4",
+    "scenario": 5,
+    "stem": "A nightly CI job asks Claude to write a JSON test plan for each changed module, checks it with a validator and retries failures with the specific error appended. Each request includes the module's source code and its linked ticket. The team wants to stop spending retries on failures that a retry cannot fix.\n\nWhich two failures is a retry with the specific error most likely to fix?",
+    "options": [
+      "Expected values for `price_with_tax` depend on a tax table held in a separate service that the job never sends.",
+      "The ticket says the refund rounding rule is \"to be agreed with finance\", so no expected refund value is known.",
+      "Two cases in one plan share the name `test_empty_cart`, and the validator requires every case name to be unique.",
+      "A case targets `OrderService.create`, which does not exist, while the module in the prompt exports `createOrder`.",
+      "Expected error messages come from a localisation file in another repository that the job never checks out for Claude."
+    ],
+    "answer": [
+      2,
+      3
+    ],
+    "explanation": "A duplicated case name is a structural error in the output itself, so a retry that names the duplicated `test_empty_cart` lets Claude rename one case. A target that does not exist is a mismatch Claude can correct, because the module source in the prompt shows that the real export is `createOrder` and the error points it there. Retries succeed on format and structural errors like these, but not when the information needed is missing from what Claude was given.",
+    "rationale": [
+      "The tax table is not in the request, so no error feedback lets Claude produce correct expected values, and the job must supply the table instead.",
+      "The rounding rule has not been decided, so the information exists nowhere and a retry can only produce a guess.",
+      "",
+      "",
+      "The messages live in a repository Claude never sees, so retrying cannot supply them, and the job must provide the file."
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

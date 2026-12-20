@@ -1,0 +1,285 @@
+[
+  {
+    "id": "legris-073",
+    "domain": 5,
+    "task": "5.4",
+    "scenario": 4,
+    "stem": "An agent is performing a deep exploration of a 200,000-line legacy codebase to understand its payment processing flow. After approximately 90 minutes and dozens of file reads, the agent begins referencing \"standard patterns in payment systems\" rather than the specific classes and flows it found earlier, and its answers become inconsistent with findings from the first hour.\n\nWhat is the most likely cause and the best mitigation strategy?",
+    "options": [
+      "The agent has hit an API rate limit; add delays between tool calls so that its requests stay within the allowed limits.",
+      "Context degradation in a long session; have the agent keep a scratchpad file of key findings and consult it for later questions.",
+      "The codebase is too complex for a single agent; split it into subsystems and run a separate agent on each one simultaneously.",
+      "The agent is using the wrong tools; switching from `Read` to `Grep` for file exploration would reduce its context consumption."
+    ],
+    "answer": 1,
+    "explanation": "Inconsistent answers that fall back on \"standard patterns\" instead of the specific classes found earlier are the signature of context degradation in an extended session. A scratchpad file in which the agent records key findings as it goes gives it a persistent record to consult for later questions, so those specifics no longer depend on what survives in a growing context.",
+    "rationale": [
+      "A rate limit would surface as failed or delayed requests, not as answers that drift towards generic patterns, and delays do nothing for the agent's grasp of earlier findings.",
+      "",
+      "Independent agents on separate subsystems cannot follow a payment flow that crosses them, and the symptoms point to a long session losing earlier findings rather than to the size of the codebase.",
+      "Grep can trim what each search returns, but it does not restore findings that are already degrading or give the agent a durable record of them."
+    ],
+    "source": "legris",
+    "sourceRef": "Q73",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-074",
+    "domain": 5,
+    "task": "5.4",
+    "scenario": 4,
+    "stem": "You are running a multi-phase codebase investigation using the Claude Agent SDK. After 45 minutes of exploration (reading files, tracing call chains, building a dependency map) you move into the second phase: identifying security vulnerabilities in the authentication module. You notice the agent is now describing the authentication module as \"using standard JWT patterns\" when earlier in the session it had found a custom token signing implementation. What technique would most effectively preserve key findings across these phase boundaries?",
+    "options": [
+      "Have the agent record key findings in a scratchpad file after each phase and read that file at the start of the next phase.",
+      "Run `/compact` before starting the second phase to free up context space, letting the agent re-read files as it needs them.",
+      "Restart the session at each phase boundary and retype from memory what you recall of the previous phase's key findings.",
+      "Increase the `max_tokens` parameter so that the model can hold more of the session's context without compressing it."
+    ],
+    "answer": 0,
+    "explanation": "Scratchpad files persist key findings across context boundaries. The agent writes structured notes as each phase completes and reads them back at the start of the next, so a specific finding such as the custom token signing implementation is restored from a durable record instead of depending on what survives in a long conversation history.",
+    "rationale": [
+      "",
+      "Compaction rewrites the history as a summary, which can drop exactly the custom token signing detail, and re-reading files repeats work the agent has already done.",
+      "Relying on your own recollection discards the agent's detailed findings and depends on you remembering details such as the custom signing implementation.",
+      "`max_tokens` caps the length of each response rather than the size of the context window, so it does nothing to preserve earlier findings."
+    ],
+    "source": "legris",
+    "sourceRef": "Q74",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.4-001",
+    "domain": 5,
+    "task": "5.4",
+    "scenario": 2,
+    "stem": "A developer needs to add idempotency keys to the payment webhook handlers in a 4,000-file monorepo they have not worked in before. In a previous attempt, Claude Code read about 40 files into the main conversation while working out how webhooks are routed, and by the time editing began the session had auto-compacted and lost track of which handlers it had already inspected.\n\nWhich approach best protects the main conversation's context this time?",
+    "options": [
+      "Ask Claude to read every file under `src/webhooks/` into the main conversation first, so it has complete knowledge before editing.",
+      "Start the session on a model with a larger context window, so that the exploration output fits without triggering compaction.",
+      "Have Claude delegate the routing investigation to the Explore subagent and bring back only a concise map of the relevant files.",
+      "Tell Claude to rely on Grep alone during exploration and never open a file, so that no source code enters the conversation."
+    ],
+    "answer": 2,
+    "explanation": "The built-in Explore subagent searches and reads the codebase in its own context window without making changes, and only its summary returns to the main conversation. Delegating the investigation keeps dozens of file reads out of the session that has to carry the implementation, so the handler map and the later edits stay in view.",
+    "rationale": [
+      "Reading the whole directory up front recreates the original problem, filling the main context with file contents before any editing starts.",
+      "A larger window postpones compaction but still mixes dozens of file reads into the working context, where specific details degrade as the session grows.",
+      "",
+      "Grep results also enter the context, and Claude cannot understand routing logic without reading the code that implements it."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.4-002",
+    "domain": 5,
+    "task": "5.4",
+    "scenario": 2,
+    "stem": "Claude Code is fixing flaky tests in a service whose `npm run test:integration` command writes a log of about 25,000 lines per run, nearly all of it output from passing tests. To find each run's failures, Claude has been reading the full log in the main conversation, and after three runs the session auto-compacted and Claude began re-fixing a test it had already repaired.\n\nWhat change would most effectively prevent this for the rest of the task?",
+    "options": [
+      "Have Claude run the suite through a subagent that reports back only the failing tests and their error messages.",
+      "Have Claude add `--verbose` to the test command, so that each failure is easier to pick out of the full output.",
+      "Run `/compact` straight after every test run, so that the test output is summarised before Claude carries on.",
+      "Add a CLAUDE.md rule telling Claude to disregard the output of passing tests whenever it reads test results."
+    ],
+    "answer": 0,
+    "explanation": "Running the suite inside a subagent keeps the 25,000-line log in the subagent's own context, and only the short list of failures returns to the main conversation. The Claude Code documentation names test runs as a typical high-volume operation to isolate in this way, and doing so keeps the record of completed fixes intact in the main session. Current Claude Code returns only about 30,000 characters of a successful command's output inline and saves the rest to a file, so the volume here comes from reading that log back into the main conversation, which delegation avoids.",
+    "rationale": [
+      "",
+      "Verbose mode adds output, so the main context fills faster and the compaction that caused the regression arrives sooner.",
+      "The full output still enters the main context before each compaction, and every summary risks dropping the record of which tests were already fixed.",
+      "An instruction to ignore text does not stop that text being loaded into the context, where it still consumes the window."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.4-003",
+    "domain": 5,
+    "task": "5.4",
+    "scenario": 2,
+    "stem": "After two hours in Claude Code tracing a deadlock in a message-queue consumer, a developer has identified the call chain from `OrderConsumer.handle` to `LedgerLock.acquire` and ruled out three earlier hypotheses. The context indicator shows 85% used, mostly by verbose log excerpts and file reads, and the developer wants to implement the fix in the same session.\n\nWhat is the most effective next step?",
+    "options": [
+      "Run `/clear` and then describe the deadlock to Claude again from memory, so the fix starts in an empty context.",
+      "Keep working and let auto-compaction summarise the history whenever it decides that the window is full enough.",
+      "Open a new terminal and start `claude --continue`, so the fix proceeds in a fresh process with the same history.",
+      "Run `/compact` with instructions to keep the call chain, the suspect lock and the hypotheses already ruled out."
+    ],
+    "answer": 3,
+    "explanation": "`/compact` summarises the conversation to free space, and instructions passed with it tell Claude what the summary must preserve. Naming the call chain, the lock and the rejected hypotheses keeps the hard-won specifics while discarding the bulky log output, so implementation can continue in the same session with room to work.",
+    "rationale": [
+      "Clearing discards the specific findings, and a recollection from memory is likely to omit details that took two hours to establish.",
+      "Automatic compaction receives no guidance about what to keep, so the specific call chain may be reduced to a generic description.",
+      "`--continue` reloads the most recent conversation with its full history, so the context is just as full in the new process.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.4-004",
+    "domain": 5,
+    "task": "5.4",
+    "scenario": 2,
+    "stem": "A developer is asking Claude Code a long series of questions about how a legacy billing module calculates proration, and plans to continue for the rest of the day. After about an hour, Claude's answers start describing \"the usual proration approach\" and contradict the `ProrationLedger` rules it traced through the code earlier in the session.\n\nWhich practice would best counteract this for the remaining questions?",
+    "options": [
+      "Add a line to the project CLAUDE.md telling Claude to cite specific classes rather than general patterns in each of its answers.",
+      "Have Claude record each confirmed finding in a notes file as it goes, and consult that file before answering each question.",
+      "Ask Claude to re-read every file in the billing module before it answers each question, so its knowledge stays current.",
+      "Run `/clear` after every question, so that each answer is produced in a fresh context that has not yet begun to degrade."
+    ],
+    "answer": 1,
+    "explanation": "Inconsistent answers that drift towards generic patterns are a sign of context degradation in a long session. A scratchpad file holding the confirmed findings, such as class names, file paths and verified rules, gives Claude a persistent record to consult for each later question, so the specifics no longer depend on what survives in the growing conversation.",
+    "rationale": [
+      "An instruction to be specific cannot restore details that have degraded in context, and it adds a project-wide rule for a one-off investigation.",
+      "",
+      "Re-reading the whole module for every question fills the context even faster, which accelerates the degradation it is meant to fix.",
+      "Clearing after each question throws away everything learned so far, forcing Claude to re-explore the module before every answer."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.4-005",
+    "domain": 5,
+    "task": "5.4",
+    "scenario": 2,
+    "stem": "A developer asks Claude Code to compare how eight microservices configure retries and timeouts, and Claude runs one subagent per service in parallel. Each subagent returns a report of around 5,000 words with long pasted code excerpts, and the main conversation is at 70% of its context before the comparison begins.\n\nWhat change would most effectively fix this?",
+    "options": [
+      "Run the eight investigations one after another in the main conversation, so that no separate reports need to come back.",
+      "Run `/compact` once all eight reports have arrived, so the reports are condensed before Claude writes the comparison.",
+      "Specify that each subagent returns a short structured summary of settings with file and line references, not code.",
+      "Split the work across sixteen subagents covering half a service each, so that every individual report comes back shorter."
+    ],
+    "answer": 2,
+    "explanation": "A subagent's final message is all that returns to the main conversation, so the format requested for that message decides how much context the results consume. Asking for a compact, structured summary per service, with file and line references for anything worth checking, keeps the comparison's inputs small while preserving the specifics needed to compare them.",
+    "rationale": [
+      "Doing the exploration in the main conversation puts every file read there too, which consumes far more context than eight reports.",
+      "Compacting just before the comparison risks summarising away the very figures being compared, and the reports have already filled the window.",
+      "",
+      "Doubling the number of subagents leaves the total volume of returned text unchanged, since each report still pastes code."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.4-006",
+    "domain": 5,
+    "task": "5.4",
+    "scenario": 4,
+    "stem": "A legacy-modernisation tool built on the Claude Agent SDK runs in two phases. In phase one, a coordinator and explorer subagents map a billing system's modules and shared data definitions; in phase two, the coordinator spawns one subagent per module through the `Task` tool to draft migration notes. Phase-two subagents keep re-deriving the shared definitions, and two of them assume `ACCT-BAL` is held in pounds when phase one confirmed it is held in pence.\n\nWhat is the most effective fix?",
+    "options": [
+      "At the end of phase one, have the coordinator write a structured summary of confirmed findings and put it in each phase-two prompt.",
+      "Pass the complete phase-one conversation transcript to every phase-two subagent, so that each one sees all of the exploration.",
+      "Add an instruction to each phase-two subagent's system prompt telling it to stay consistent with the conclusions of phase one.",
+      "Give phase-two subagents the same Read, Grep and Glob tools as the explorers, so they can verify each definition for themselves."
+    ],
+    "answer": 0,
+    "explanation": "A subagent spawned through the `Task` tool starts with a fresh context and does not see the coordinator's conversation, so phase-one conclusions reach it only if the coordinator passes them in the prompt it sends. Summarising the confirmed findings, such as module boundaries, shared definitions and units, and injecting that summary into each phase-two prompt gives every subagent the same verified starting point. The guide's `Task` tool is named `Agent` in current Claude Code and Agent SDK releases, which also offer a fork subagent type that inherits the parent conversation.",
+    "rationale": [
+      "",
+      "A full transcript buries the key conclusions among hours of tool output and consumes much of each subagent's context before it starts work.",
+      "The subagents cannot see the phase-one conclusions, so an instruction to stay consistent with them gives them nothing to be consistent with.",
+      "Re-verifying from scratch is what the subagents already do, which repeats the work and lets each one reach its own conclusions."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.4-007",
+    "domain": 5,
+    "task": "5.4",
+    "scenario": 4,
+    "stem": "A nightly Agent SDK job documents 40 services in a monorepo, with a coordinator spawning one subagent per service. The job runs in an ephemeral container, and last night the container was pre-empted after 26 services were finished; the session transcripts lived on the container's local disk and were lost, so the restarted job began again from the first service.\n\nWhich design change best supports recovery from this kind of failure?",
+    "options": [
+      "Enable file checkpointing in the SDK, so that the job can roll back to its last checkpoint and continue from there after a restart.",
+      "Run the whole job as one agent without subagents, so that there is only a single session to restore if the container is lost.",
+      "Have each subagent export its findings and status to durable storage, and have the coordinator load a manifest of them on restart.",
+      "Raise the job's `maxTurns` limit and container priority, so that it finishes all 40 services before any pre-emption can occur."
+    ],
+    "answer": 2,
+    "explanation": "Structured state exports let progress survive the loss of a process. When each subagent writes its findings and completion status to a known durable location and the coordinator keeps a manifest, a restarted coordinator can load that manifest, skip finished services and inject the saved findings into the prompts for the remaining work. The Agent SDK sessions documentation likewise notes that session files are local to the host that created them and suggests capturing results as application state and passing them into a fresh session's prompt as an often more robust alternative to resuming a transcript elsewhere.",
+    "rationale": [
+      "File checkpointing exists to revert file changes the agent made, so it records neither which services are finished nor what was learned about them.",
+      "A single agent exploring 40 services would degrade under context pressure, and its one session would still be lost with the container.",
+      "",
+      "Pre-emption is outside the job's control, so a longer turn budget only changes how much work is lost when it happens."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.4-008",
+    "domain": 5,
+    "task": "5.4",
+    "scenario": 4,
+    "stem": "An Agent SDK assistant helps engineers answer questions about an unfamiliar 1.2-million-line codebase. Asked how a refund flows through the system, the coordinator spawns a single subagent with the prompt \"Explore the codebase and explain everything relevant to refunds\", which returns a long, generic overview that omits the ledger reversal step.\n\nWhich redesign is most effective?",
+    "options": [
+      "Have the coordinator read the refund-related files itself, so that every detail of the flow is held in a single context.",
+      "Have the coordinator split the question into specific subtasks, such as tracing refund dependencies, with a subagent for each.",
+      "Give the single exploration subagent a much higher `maxTurns` limit, so that it has time to cover the codebase more thoroughly.",
+      "Spawn one subagent per top-level directory with the prompt \"Summarise this directory\", then merge all of their summaries."
+    ],
+    "answer": 1,
+    "explanation": "Subagents work best on narrow, answerable questions such as \"find every caller of `RefundService.issue`\" or \"trace the refund flow from the controller to the ledger writes\". The coordinator keeps the high-level picture by deciding what to ask and integrating the focused answers, while each subagent's verbose exploration stays in its own context.",
+    "rationale": [
+      "Reading a large flow directly in the coordinator floods the context that is meant to hold the overall picture, which invites degradation.",
+      "",
+      "More turns let the broad subagent read more, but an unfocused prompt still produces an unfocused overview that can miss the key step.",
+      "Directory summaries are organised by layout rather than by the question, so the refund flow ends up scattered across generic descriptions."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.4-009",
+    "domain": 5,
+    "task": "5.4",
+    "scenario": 4,
+    "stem": "An Agent SDK agent exploring a TypeScript monorepo hunts for where invoices are created by running broad searches through Bash, such as `grep -rn \"Invoice\" .`, and reading through the matches each one returns. Each search matches thousands of lines, most of them in `node_modules` and generated API clients, and after a dozen searches most of the agent's context holds search output, although it has not yet opened a single relevant file.\n\nWhat change would most effectively prevent this?",
+    "options": [
+      "Raise the agent's maximum output token limit, so that it can process the complete search output within a single turn.",
+      "Leave the search unchanged and rely on automatic compaction to summarise the output once the context window fills.",
+      "Have the agent write the search output to a file and then Read that file in full, so that the results are kept safely on disk.",
+      "Narrow the search in stages, listing matching files in source directories only, then reading just the relevant sections."
+    ],
+    "answer": 3,
+    "explanation": "Effective exploration in a large codebase narrows the search before reading anything, so that each step returns only what the agent needs. Restricting the search to source directories, excluding vendored and generated code, and asking first for matching file paths rather than every matching line keeps the result small, after which the agent can read only the sections of the few files that matter. Current Claude Code returns about 30,000 characters of a successful command's output inline and saves the rest to a file, which limits what one search costs but not the cumulative cost of many broad searches whose matches are then read.",
+    "rationale": [
+      "The output token limit caps the length of the model's response, not the size of its context, so it does nothing to stop tool output filling the window.",
+      "Compacting after the window fills summarises noise at the expense of earlier work, and the next broad search would fill it again.",
+      "Reading the saved file in full puts the same irrelevant matches into the context, so routing them through disk changes nothing.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.4-010",
+    "domain": 5,
+    "task": "5.4",
+    "scenario": 4,
+    "stem": "An Agent SDK assistant answers engineers' questions about a legacy claims system throughout the day in one long session. The main agent runs every Grep, Glob and Read itself, so by mid-afternoon most of its context is raw search output and file contents, and its answers now describe \"a typical claims workflow\" instead of the `ClaimRouter` and `ReserveCalculator` classes it traced that morning.\n\nWhich two changes best address this?",
+    "options": [
+      "Raise `max_tokens` on each turn, so that the agent has room to restate its earlier findings in full within every answer.",
+      "Have the main agent spawn subagents for specific investigations, such as tracing reserve updates, that return brief findings.",
+      "Load the whole codebase into the system prompt at the start of the day, so that the agent never needs to search or read again.",
+      "Start the agent with an empty context for every question, so that no answer is affected by output from earlier exploration.",
+      "Have the agent keep confirmed findings, such as class names and call chains, in a scratchpad file it checks before answering."
+    ],
+    "answer": [
+      1,
+      4
+    ],
+    "explanation": "Delegating specific investigations to subagents keeps their verbose search output in the subagents' own contexts, so the main agent holds only concise findings and keeps the high-level picture. A scratchpad file of confirmed findings persists what was learned outside the conversation, so the agent can consult the specific classes it traced instead of drifting towards generic patterns as its context degrades. Each change counters the degradation independently.",
+    "rationale": [
+      "`max_tokens` limits the length of each response and does nothing about raw output filling the context.",
+      "",
+      "A legacy codebase far exceeds what a prompt can usefully hold, and loading it all would degrade attention further.",
+      "Starting empty for every question throws away everything learned that morning, so each answer begins from scratch.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

@@ -1,0 +1,453 @@
+[
+  {
+    "id": "legris-008",
+    "domain": 2,
+    "task": "2.2",
+    "scenario": 3,
+    "stem": "The web search subagent times out while researching a complex topic. You need to design how this failure information flows back to the coordinator agent. Which error propagation approach best enables intelligent recovery?",
+    "options": [
+      "Return structured error context to the coordinator including the failure type, the attempted query, any partial results, and potential alternative approaches.",
+      "Implement automatic retry logic with exponential backoff within the subagent, returning a generic \"search unavailable\" status only after all retries are exhausted.",
+      "Catch the timeout within the subagent and return an empty result set marked as successful.",
+      "Propagate the timeout exception directly to a top-level handler that terminates the entire research workflow."
+    ],
+    "answer": 0,
+    "explanation": "Structured error context (the failure type, the query attempted, any partial results and possible alternatives) gives the coordinator what it needs to decide whether to retry, rephrase the query, try another source or continue with the gap noted. The exam guide pairs this with local recovery inside the subagent for transient failures, propagating only what cannot be resolved locally.",
+    "rationale": [
+      "",
+      "Local retries are reasonable for a transient timeout, but a generic status once they run out hides the query, partial results and failure type the coordinator needs in order to recover.",
+      "Reporting a timeout as a successful empty result suppresses the failure, so the coordinator can neither retry nor note the gap in the report.",
+      "Terminating the whole research workflow over one subagent's timeout throws away recoverable work and other subagents' results."
+    ],
+    "source": "legris",
+    "sourceRef": "Q8",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-032",
+    "domain": 2,
+    "task": "2.2",
+    "scenario": 1,
+    "stem": "Your customer support MCP tool `process_refund` returns the same error response for all failures: `{\"status\": \"error\", \"message\": \"Operation failed\"}`. The agent currently handles all errors by apologising to the customer and ending the conversation. Logs show this response is triggered by network timeouts, invalid refund amounts, refunds blocked by fraud detection and expired order IDs.\n\nWhat structured error response design would most improve the agent's ability to recover appropriately?",
+    "options": [
+      "Return different HTTP status codes for each failure type and have the agent interpret the status code to determine recovery action.",
+      "Return structured metadata with an `errorCategory` (transient, validation, permission or business), an `isRetryable` flag and a specific explanation.",
+      "Return a verbose error log with the full stack trace and system state so the agent has maximum information to reason from.",
+      "Return a numeric error code for each failure type and have the system prompt map every code to a recovery action."
+    ],
+    "answer": 1,
+    "explanation": "Structured metadata lets the agent choose the right recovery path for each cause, retrying a transient timeout, asking the customer to correct an invalid amount or order ID, and explaining a fraud block rather than retrying it. A uniform \"Operation failed\" response gives it no basis for choosing, so it treats every failure the same way.",
+    "rationale": [
+      "HTTP status codes do not map cleanly onto these causes, since a fraud block and an invalid amount could share a code, and they carry no retry guidance or explanation.",
+      "",
+      "A stack trace and system dump consume context with detail the agent cannot act on, without saying whether to retry or what to tell the customer.",
+      "Mapping codes in the system prompt moves recovery logic away from the error itself, so every new failure type needs a prompt change and the agent must recall the mapping."
+    ],
+    "source": "legris",
+    "sourceRef": "Q32",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-033",
+    "domain": 2,
+    "task": "2.2",
+    "scenario": 3,
+    "stem": "A web search subagent in your research system calls `search_web` and receives the following response: `{\"results\": [], \"status\": \"success\"}`. The subagent reports to the coordinator: \"Web search was successful but no relevant results were found.\" Later you discover the search API was actually down and returning empty results for all queries.\n\nWhat change to the MCP tool's error handling would prevent this confusion?",
+    "options": [
+      "Always return a non-empty results array by adding fallback content whenever the search backend returns nothing.",
+      "Return `isError: true` with the cause when the backend cannot be reached, keeping the empty success result for genuine no-match queries.",
+      "Add a `confidence` field to the response so the agent can infer whether the empty result is a real outcome or a failure.",
+      "Implement automatic retry in the MCP tool itself, so the agent never sees an empty result unless all retries were exhausted."
+    ],
+    "answer": 1,
+    "explanation": "An access failure and a valid empty result need different responses, because the first calls for a retry or another source while the second is a finding in its own right. Flagging backend failures with `isError` and keeping `{\"results\": [], \"status\": \"success\"}` for searches that genuinely matched nothing lets the subagent and the coordinator tell the two apart.",
+    "rationale": [
+      "Fallback content fabricates results and masks the outage completely.",
+      "",
+      "A confidence score asks the agent to infer an outage the tool already knows about, and it is meaningless on a genuinely empty result.",
+      "Retrying inside the tool helps with brief blips, but once the retries run out the outage still looks exactly like an empty result."
+    ],
+    "source": "legris",
+    "sourceRef": "Q33",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-034",
+    "domain": 2,
+    "task": "2.2",
+    "scenario": 1,
+    "stem": "Your MCP tool `check_fraud_risk` returns `{\"isError\": true, \"message\": \"Refund blocked\"}` when a refund is flagged by fraud detection. The agent interprets this as a transient failure and retries the refund three times before giving up. Each retry generates a separate fraud alert in your compliance system.\n\nWhat is the missing element in the error response design?",
+    "options": [
+      "The response should include a `retry_after` timestamp so that the agent knows when it is safe to try the refund again.",
+      "The response should include `isRetryable: false` and a customer-friendly explanation that this is a policy block, not a transient fault.",
+      "The tool should suppress the `isError` flag for fraud blocks and instead return the result as a successful response with a `blocked: true` field.",
+      "The response should include the fraud risk score so the agent can decide whether the score is high enough to justify blocking."
+    ],
+    "answer": 1,
+    "explanation": "A fraud block is a business rule outcome, so retrying cannot change it and each attempt raises another compliance alert. `isRetryable: false` tells the agent to stop, and a customer-friendly explanation lets it tell the customer what has happened instead of treating the block as a temporary fault.",
+    "rationale": [
+      "A retry timestamp implies the block is temporary, which invites exactly the retries that generate compliance alerts.",
+      "",
+      "Hiding the error behind a success response with a `blocked` field obscures that the refund failed and makes recovery logic less clear.",
+      "A raw risk score asks the agent to second-guess fraud detection, a decision it should not be making, and still says nothing about retrying."
+    ],
+    "source": "legris",
+    "sourceRef": "Q34",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.2-001",
+    "domain": 2,
+    "task": "2.2",
+    "scenario": 1,
+    "stem": "`lookup_order` requires an order ID in the form `ORD-` followed by eight digits. When customers quote numbers such as \"#4471-2219\" from their confirmation email, the tool returns `{\"isError\": true, \"message\": \"Lookup failed\"}`. The agent retries twice with the same value and then tells the customer that the order cannot be found.\n\nWhich change to the error response most directly helps the agent recover?",
+    "options": [
+      "Include an HTTP 400 status code in the message text, so the agent can recognise that its request itself was faulty.",
+      "Mark the error as transient with `isRetryable: true`, so the agent keeps trying the lookup until the backend accepts it.",
+      "Return a validation error naming the `order_id` field, the expected `ORD-` plus eight digits format and the value sent.",
+      "Return a not-found result with an empty order list, so the agent asks the customer to check the number they gave."
+    ],
+    "answer": 2,
+    "explanation": "This is a validation error that the agent can fix by changing its input, but a generic message gives it nothing to change. The MCP specification treats input validation problems as tool execution errors that carry actionable feedback, so naming the field, the expected format and the value received lets the agent reformat the number or ask the customer for the right one.",
+    "rationale": [
+      "A status code says the request was invalid but not which field was wrong or what format is expected, so the agent still cannot correct it.",
+      "Retrying an unchanged invalid value can never succeed, so a transient label guarantees wasted attempts.",
+      "",
+      "Reporting an invalid input as a successful empty search hides the real problem and misleads the agent into treating the order as missing."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.2-002",
+    "domain": 2,
+    "task": "2.2",
+    "scenario": 1,
+    "stem": "Company policy lets the agent refund up to $500, and larger refunds need a team lead's approval. When the agent calls `process_refund` for $780, the tool returns `{\"isError\": true, \"message\": \"Forbidden\"}`. The agent tells the customer that a refund is not possible and the customer leaves, even though a team lead would usually have approved it.\n\nWhich error response would best support the right recovery?",
+    "options": [
+      "A permission error with `isRetryable: false`, explaining that refunds above $500 need team lead approval via escalation.",
+      "A transient error with `isRetryable: true`, so the agent retries the $780 refund a few times before concluding it failed.",
+      "A validation error saying the amount is invalid, so the agent asks the customer to accept a refund of $500 instead.",
+      "A generic error with the full refund policy document attached, so the agent can work out why the refund was refused."
+    ],
+    "answer": 0,
+    "explanation": "The refund is neither invalid nor likely to succeed on retry, but someone with more authority can complete it. Classifying it as a permission error, marking it non-retryable and stating what approval is needed points the agent to `escalate_to_human`, which preserves the outcome the customer is entitled to instead of ending the conversation.",
+    "rationale": [
+      "",
+      "Retrying meets the same limit every time, wasting turns and possibly raising further alerts.",
+      "Calling an over-limit amount invalid misrepresents the policy and pushes the agent to talk the customer down instead of escalating.",
+      "Making the agent infer the reason from a whole policy document wastes context and is less reliable than stating the reason and the next step."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.2-003",
+    "domain": 2,
+    "task": "2.2",
+    "scenario": 1,
+    "stem": "`process_refund` calls a payment gateway that sometimes times out after the refund has already been applied. The tool reports every timeout as `{\"isError\": true, \"errorCategory\": \"transient\", \"isRetryable\": true}`, and last week the agent's automatic retries refunded 14 customers twice.\n\nWhich change to the error response is most appropriate?",
+    "options": [
+      "Keep the transient category but double the gateway timeout, so that far fewer refund calls end in an error in the first place.",
+      "Add a system prompt rule telling the agent never to retry `process_refund`, whatever the error response says.",
+      "Report gateway timeouts as successful refunds, since in most cases the gateway has already applied the refund.",
+      "Report timeouts as outcome unknown with `isRetryable: false`, telling the agent to check status with `lookup_order`."
+    ],
+    "answer": 3,
+    "explanation": "A timeout on a non-idempotent operation does not mean the operation failed, so labelling it retryable invites duplicates. An error that says the outcome is unknown, rules out blind retries and names the verification step lets the agent confirm whether the refund went through before deciding what to do. Where the gateway supports idempotency keys, those make retries safe as well.",
+    "rationale": [
+      "A longer timeout makes the ambiguous case rarer but still labels it retryable, so duplicates continue whenever it happens.",
+      "A blanket prompt rule also blocks retries that are safe, such as a connection refused before the request was sent, and remains advisory.",
+      "Reporting success without confirmation will tell some customers their refund was issued when it was not.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.2-004",
+    "domain": 2,
+    "task": "2.2",
+    "scenario": 1,
+    "stem": "`get_customer` returns `{\"customer\": null}` both when no account matches the email address and when the customer database is unreachable. During a 20-minute database outage, the agent told dozens of existing customers that it had no account under their email and offered to open a new one, creating duplicate accounts.\n\nWhat change to the tool would prevent this?",
+    "options": [
+      "Have `get_customer` retry the database three times before it returns a null customer for any lookup request.",
+      "Return `isError: true` and a transient category when the database is down, keeping null for genuine no-matches.",
+      "Add a `confidence` field to the null result, so that the agent can judge whether the account is really missing.",
+      "Tell the agent in its system prompt to ask each customer twice for their email before it opens a new account."
+    ],
+    "answer": 1,
+    "explanation": "An access failure and a valid empty result need opposite responses, so collapsing them into one shape forces the agent to guess. Flagging the outage with `isError` and a transient category tells the agent to wait, retry or escalate, while a null result remains a trustworthy signal that no account exists.",
+    "rationale": [
+      "Retries help with brief blips, but once they are exhausted the tool still reports an outage as a missing account.",
+      "",
+      "A confidence score on an empty result is ambiguous and leaves the agent inferring an outage that the tool already knows about.",
+      "Asking twice for the email does not change what the tool returns during an outage, so duplicates are still created."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.2-005",
+    "domain": 2,
+    "task": "2.2",
+    "scenario": 1,
+    "stem": "About 2% of `lookup_order` calls time out because of brief network blips that clear within a second. Each timeout returns an error straight to the agent, which apologises and calls `escalate_to_human`, and this is contributing to first-contact resolution falling below the 80% target.\n\nWhich error-handling design fits best?",
+    "options": [
+      "Return every timeout to the agent with `isRetryable: true` and let the agent decide how often to retry each call.",
+      "Return a successful empty order result after a timeout, so the agent asks the customer for more detail instead.",
+      "Retry timeouts inside the tool with short backoff, and return a structured transient error only if every retry fails.",
+      "Tell the agent in its system prompt never to escalate after a lookup error, and to ask the customer to try again later."
+    ],
+    "answer": 2,
+    "explanation": "Transient failures that clear in a moment are best handled close to where they occur, so the agent never sees most of them. When local retries are exhausted, a structured error giving the transient category, retryability and the attempts made lets the agent respond sensibly, for example by waiting briefly or explaining the delay, rather than escalating by reflex.",
+    "rationale": [
+      "Pushing every blip to the agent spends conversation turns on retries the tool could absorb in milliseconds, and the agent may still escalate.",
+      "Reporting a timeout as an empty result misleads the agent into thinking the order does not exist.",
+      "",
+      "Forbidding escalation after lookup errors also blocks it when the backend is genuinely down, and sending customers away damages resolution further."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.2-006",
+    "domain": 2,
+    "task": "2.2",
+    "scenario": 3,
+    "stem": "The document analysis subagent is asked to analyse 12 PDFs for a report. One file is password-protected, and the subagent's PDF tool raises an error that ends the whole task, so the coordinator receives nothing from the other 11 documents.\n\nWhat should the subagent return instead?",
+    "options": [
+      "A success response covering the 11 readable files, quietly leaving out the protected one so the report is not held up.",
+      "Results for the 11 readable files plus a structured error naming the protected file, its cause and that a retry cannot help.",
+      "A single error for the whole task with `isRetryable: true`, so that the coordinator can send all 12 documents to it again.",
+      "An error for the protected file alone, after discarding the 11 completed analyses so the task can be rerun cleanly."
+    ],
+    "answer": 1,
+    "explanation": "A permanent failure on one input should not throw away the work done on the others. Returning partial results with a structured error for the failed file, covering what was attempted, why it failed and that it is not retryable, lets the coordinator use the 11 analyses, note the gap in the report and decide whether to request an unprotected copy.",
+    "rationale": [
+      "Silently dropping the file hides a coverage gap, so the final report may present incomplete analysis as complete.",
+      "",
+      "Marking a password problem retryable guarantees the same failure next time and repeats work on 11 files that already succeeded.",
+      "Throwing away completed analyses wastes work and gives the coordinator no more information than a partial result would."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.2-007",
+    "domain": 2,
+    "task": "2.2",
+    "scenario": 3,
+    "stem": "Your coordinator retries any failed subagent task up to three times. Subagent errors arrive as plain text such as \"Search failed\" or \"Could not fetch source\". Traces show that most retries go on sources behind paywalls or URLs that return 404, which fail identically every time, while genuine rate-limit failures sometimes run out of attempts.\n\nWhich change best improves recovery?",
+    "options": [
+      "Have subagents return errors with a category and an `isRetryable` flag, so only transient failures are retried.",
+      "Raise the coordinator's retry limit from three attempts to six, so rate-limited tasks get more chances to succeed.",
+      "Have subagents suppress errors and return empty findings, so the coordinator moves on without spending retries.",
+      "Have the coordinator scan each error string for words such as \"404\" or \"paywall\" before deciding whether to retry."
+    ],
+    "answer": 0,
+    "explanation": "Without structured metadata the coordinator cannot tell a permanent failure from a temporary one, so it treats them all alike. A category and retryability flag let it retry rate limits with backoff while immediately re-planning around paywalled or missing pages, for example by finding alternative sources, which is the purpose of structured error responses.",
+    "rationale": [
+      "",
+      "More attempts deepen the waste on permanent failures and only partly help the rate-limited tasks.",
+      "Suppressing errors makes failed searches look like empty results, so the report silently loses coverage.",
+      "Keyword matching on free text is brittle and breaks as soon as a tool words its message differently."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.2-008",
+    "domain": 2,
+    "task": "2.2",
+    "scenario": 3,
+    "stem": "When a source site fails, your `fetch_source` MCP tool returns the entire upstream error page, often 15 KB of HTML, together with a Python stack trace. Subagents pass these on to the coordinator, whose context fills with error markup during large research runs, and the actual cause of each failure is hard to spot.\n\nWhich error response design is most appropriate?",
+    "options": [
+      "Return only the word \"error\" for every failure, keeping the coordinator's context as small as it can possibly be.",
+      "Truncate each error response to its first 2,000 characters, so that the page header and stack trace stay readable.",
+      "Keep the full response but tell the coordinator in its system prompt to skip over any HTML when it reads error messages.",
+      "Return a concise error with category, retryability, HTTP status and a one-line cause, and keep full details in logs."
+    ],
+    "answer": 3,
+    "explanation": "Error responses consume the same context as any other tool output, so they should carry exactly what the agent needs to decide its next step. A short structured error with category, retryability and cause supports recovery, while full stack traces and error pages belong in logs for engineers rather than in the model's context.",
+    "rationale": [
+      "A bare \"error\" removes the information needed to choose between retrying, using another source or reporting a gap.",
+      "The first 2,000 characters of an error page are mostly markup and boilerplate, so truncation keeps the noise and may cut off the cause.",
+      "The tokens are consumed the moment the response arrives, and noisy context hides the cause whether or not the agent is told to skip it.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.2-009",
+    "domain": 2,
+    "task": "2.2",
+    "scenario": 3,
+    "stem": "Your `fetch_document` MCP server validates its `page_range` argument and, when the value is out of range, responds with a JSON-RPC error (`-32602`). The research client logs it and passes the subagent only \"Tool call failed\", so the subagent gives up on the document. The server team asks how the MCP specification intends this case to be reported.\n\nWhat should the server return?",
+    "options": [
+      "A JSON-RPC error with a more detailed message, because MCP reports every invalid argument at the protocol level.",
+      "A normal result holding only the valid pages and no error flag, so that the subagent carries on without stopping.",
+      "A tool result with `isError: true` and text giving the valid page range, so the model can correct the call and retry.",
+      "An HTTP 500 response from the server's transport layer, so that the client knows something went wrong inside the server."
+    ],
+    "answer": 2,
+    "explanation": "The MCP specification (version 2026-07-28) separates protocol errors, such as unknown tools or malformed requests, from tool execution errors, which include input validation problems such as a value out of range. Tool execution errors are returned in the result with `isError: true` and actionable feedback, and clients should pass them to the model so that it can self-correct and retry with adjusted parameters.",
+    "rationale": [
+      "The 2026-07-28 specification lists input validation errors, such as an out-of-range value, as tool execution errors, and clients are not required to show protocol errors to the model at all.",
+      "Quietly returning a subset without flagging it hides the mistake and can leave gaps in the analysis that the subagent never learns about.",
+      "",
+      "A transport-level failure says nothing actionable about the argument and is even less likely to reach the model in a usable form."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.2-010",
+    "domain": 2,
+    "task": "2.2",
+    "scenario": 6,
+    "stem": "Your `extract_batch` MCP tool processes 40 scanned invoices per call. When any invoice fails, for example because a scan is unreadable, the tool returns `isError: true` for the whole batch with the message \"Batch extraction failed\". The agent then resubmits all 40, and the same three unreadable scans fail again each time.\n\nWhich response design is most appropriate?",
+    "options": [
+      "Return a result for each invoice, marking each failed one with its own error category, reason and retryability.",
+      "Return `isError: false` for the whole batch and leave the failed invoices out, so the 37 good results are kept.",
+      "Keep the batch-level error but add the number of failed invoices, so the agent knows only some had problems.",
+      "Cut the batch size to one invoice per call, so that every failure only ever affects the invoice that caused it."
+    ],
+    "answer": 0,
+    "explanation": "Batch tools need per-item outcomes, because an all-or-nothing error hides which items failed and why. Item-level results with structured errors let the agent keep the 37 successful extractions, route unreadable scans to human review and retry only the items whose failures are transient.",
+    "rationale": [
+      "",
+      "Dropping failed items without flagging them silently loses three invoices from downstream accounting.",
+      "A count says that something went wrong but not which invoices, so the agent still cannot target the failures.",
+      "Single-item calls multiply round trips by 40 and still need a structured error to say whether each failure is worth retrying."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.2-011",
+    "domain": 2,
+    "task": "2.2",
+    "scenario": 6,
+    "stem": "After extraction, the agent posts each invoice to the ERP through a `submit_invoice` MCP tool. When the ERP finds the invoice number already recorded for that supplier, the tool returns \"Submission rejected\". Auditors found that the agent had 'fixed' several rejections by appending \"-A\" to the invoice number and resubmitting, creating duplicate payables.\n\nWhich error response would have prevented this?",
+    "options": [
+      "A validation error marking the invoice number field as invalid, so the agent knows which value to correct first.",
+      "A transient error with `isRetryable: true`, so that the agent resubmits the invoice unchanged later in the run.",
+      "A business-rule error with `isRetryable: false` naming the existing ERP record, so the agent flags a duplicate.",
+      "The same \"Submission rejected\" message plus a system prompt rule never to edit an invoice number on resubmission."
+    ],
+    "answer": 2,
+    "explanation": "A duplicate invoice is a business rule outcome, not bad input to be corrected, and a generic rejection invited the agent to guess at a fix. A business error that is marked non-retryable and names the existing record tells the agent that the right action is to flag a likely duplicate for review, not to alter extracted data.",
+    "rationale": [
+      "Labelling the number invalid tells the agent to change it, which is exactly the data tampering that created the duplicates.",
+      "The duplicate will still be there later, so a transient label just schedules more rejected submissions.",
+      "",
+      "A prompt rule may stop the edits but leaves the agent without the reason, so it cannot tell a duplicate from any other rejection."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.2-012",
+    "domain": 2,
+    "task": "2.2",
+    "scenario": 6,
+    "stem": "Your `save_extraction` MCP tool validates each extracted record against the downstream JSON schema and, on failure, returns `{\"isError\": true, \"message\": \"Schema validation failed\"}`. The agent retries up to three times, usually producing the same invalid record, and 6% of documents end up in the manual queue.\n\nWhich change gives the agent the best chance to self-correct?",
+    "options": [
+      "Return the full JSON schema with every error, so that the agent can compare its record against the whole specification.",
+      "Return each failing field's path, the rule it broke and the value sent, such as `line_items[2].unit_price` not a number.",
+      "Mark schema failures as non-retryable, so that every record failing validation goes straight to the manual queue.",
+      "Raise the retry limit to six attempts, so that the agent has more chances to produce a record that the schema accepts."
+    ],
+    "answer": 1,
+    "explanation": "Self-correction depends on specific, actionable feedback, and a bare failure message leaves the agent repeating the same output. Field paths, the violated constraint and the offending value point the agent at exactly what to fix, which is the kind of tool execution error the MCP specification says models can use to retry with adjusted parameters.",
+    "rationale": [
+      "Re-sending the whole schema makes the agent rediscover the problem itself and spends context without pointing at the broken field.",
+      "",
+      "Many schema failures are easy for the agent to fix, so routing all of them to people wastes the chance to self-correct.",
+      "More blind retries with the same lack of feedback mostly reproduce the same invalid record."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.2-013",
+    "domain": 2,
+    "task": "2.2",
+    "scenario": 6,
+    "stem": "Your extraction agent calls an `ocr_page` MCP tool before parsing each scanned page. When the OCR provider rate-limits the account, the tool returns `{\"isError\": true, \"message\": \"Page could not be processed\"}`, which is the same response it gives for unreadable pages. During peak hours the agent sends hundreds of perfectly legible pages to the human review queue.\n\nWhich change to the error response is most appropriate?",
+    "options": [
+      "Return `isError: false` with empty text for rate-limited pages, so the agent moves on and the queue stays clear.",
+      "Mark every OCR failure as `isRetryable: true`, so the agent retries unreadable and rate-limited pages alike.",
+      "Tell the agent in its system prompt to wait a minute and retry before it sends any page to human review.",
+      "Separate a retryable rate-limit error with a retry delay from a non-retryable error for unreadable pages."
+    ],
+    "answer": 3,
+    "explanation": "The agent's routing decision depends on why a page failed, and identical messages for a rate limit and an unreadable scan force it to treat them alike. A transient category with a suggested delay tells it to wait and retry, while a non-retryable unreadable-page error sends only genuinely bad scans to human review.",
+    "rationale": [
+      "Treating a rate limit as an empty page silently drops content from the extraction.",
+      "Retrying unreadable scans can never succeed, so a blanket retryable flag wastes calls and delays genuine reviews.",
+      "A blind wait-and-retry rule also delays every unreadable page and still cannot tell the agent which failures are temporary.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.2-014",
+    "domain": 2,
+    "task": "2.2",
+    "scenario": 1,
+    "stem": "You are redesigning the error responses of the `process_refund` MCP tool so that every failure carries an `isRetryable` flag. The agent will retry automatically only when the flag is true. The business wants no customer refunded twice, and no refund abandoned that a simple retry could have completed.\n\nWhich two failures should `process_refund` report with `isRetryable: true`?",
+    "options": [
+      "The refund exceeds the $500 limit for automated refunds and needs a team lead's approval first.",
+      "The gateway timed out after receiving the refund request, so whether it was applied is unknown.",
+      "The payment gateway returned 503 Service Unavailable before it accepted the refund request.",
+      "The order was delivered 47 days ago, outside the 30-day window in the published returns policy.",
+      "A database lock timed out while the tool was reading the order, before anything was written."
+    ],
+    "answer": [
+      2,
+      4
+    ],
+    "explanation": "Both correct failures are transient and happened before any money moved, so repeating the call is safe and may well succeed. A 503 returned before the gateway accepted the request means nothing was processed, and a lock timeout while reading the order means the tool never reached the write. Marking these as retryable lets the agent recover by itself instead of telling the customer that the refund failed.",
+    "rationale": [
+      "Retrying cannot lift a policy limit, so this permission error should be non-retryable and point the agent towards escalation for approval.",
+      "The refund may already have gone through, so an automatic retry risks refunding the customer twice, and the agent should check the order's status instead.",
+      "",
+      "The returns policy will not change on a second attempt, so this business rule violation needs a non-retryable flag and a clear explanation for the customer.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": null
+  },
+  {
+    "id": "claude-2.2-015",
+    "domain": 2,
+    "task": "2.2",
+    "scenario": 3,
+    "stem": "During large research runs the web search subagent meets two kinds of failure. Some `search_web` calls receive HTTP 429 rate-limit responses that clear within a few seconds, while sources behind a publisher's licence block fail identically on every attempt. At present the subagent passes every failure straight to the coordinator as \"search failed\", so the coordinator spends turns on retry decisions and its reports leave out blocked sources without saying so.\n\nWhich two changes to the subagent's error handling fit best?",
+    "options": [
+      "Retry rate-limited calls inside the subagent with backoff, reporting them only if every retry fails.",
+      "Forward each failure to the coordinator at once, attaching the full HTTP response body for diagnosis.",
+      "Report unresolved failures with their category, the queries attempted and any partial results found.",
+      "Drop the blocked sources quietly and return the remaining results to the coordinator as complete.",
+      "Retry every failed call up to five times, licence blocks included, before reporting anything at all."
+    ],
+    "answer": [
+      0,
+      2
+    ],
+    "explanation": "Transient failures are best handled where they happen, so retrying the rate-limited calls with backoff inside the subagent resolves most of them without spending the coordinator's turns or context. Failures the subagent cannot fix, such as licence blocks, still need to reach the coordinator, and reporting them with a category, the queries tried and any partial results lets it decide whether to look for another source or note the gap in the report.",
+    "rationale": [
+      "",
+      "Sending every failure upwards keeps the coordinator busy with transient errors it never needed to see, and raw response bodies fill its context without helping it decide.",
+      "",
+      "Hiding the failures produces reports that look complete when sources are missing, which is the problem the team already has.",
+      "Licence blocks fail the same way every time, so retrying them wastes calls and delays the report with no chance of success."
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

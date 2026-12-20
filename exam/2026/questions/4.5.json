@@ -1,0 +1,405 @@
+[
+  {
+    "id": "legris-011",
+    "domain": 4,
+    "task": "4.5",
+    "scenario": 5,
+    "stem": "Your team wants to reduce API costs. Two workflows: (1) a blocking pre-merge check that must complete before developers can merge, and (2) a technical debt report generated overnight for review the next morning. Your manager proposes switching both to the Message Batches API for 50% cost savings. How should you evaluate this proposal?",
+    "options": [
+      "Use batch processing for the technical debt reports only, and keep real-time calls for the pre-merge checks.",
+      "Switch both workflows to batch processing, and poll each batch's status to detect when it has completed.",
+      "Keep real-time calls for both workflows to avoid the problems caused by batch results arriving out of order.",
+      "Switch both to batch processing, with a fallback to real-time calls if a batch takes too long to complete."
+    ],
+    "answer": 0,
+    "explanation": "The Message Batches API can take up to 24 hours to process a batch and has no guaranteed latency, which suits an overnight report needed the next morning but not a pre-merge check that developers are waiting on. Matching each workflow to its latency requirement keeps the 50% saving where it is safe.",
+    "rationale": [
+      "",
+      "Polling only reveals when a batch has finished and cannot shorten processing that may take up to 24 hours, so developers could wait all day to merge.",
+      "Ordering is no obstacle, because every result carries its `custom_id`, so the overnight report can safely take the batch discount.",
+      "A fallback makes developers wait out the timeout before a synchronous call runs anyway, so the blocking check is slower and barely cheaper."
+    ],
+    "source": "legris",
+    "sourceRef": "Q11",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-065",
+    "domain": 4,
+    "task": "4.5",
+    "scenario": 6,
+    "stem": "A compliance team runs a weekly audit that analyses 50,000 contract documents for regulatory clauses. The audit results are reviewed by a compliance analyst every Monday morning. The team is considering the Message Batches API. A colleague raises a concern: \"What if a batch fails partway through the 50,000 documents?\" How should partial batch failures be handled?",
+    "options": [
+      "Always resubmit the entire batch of 50,000 documents, since tracking which individual requests failed adds complexity.",
+      "Use each request's `custom_id` to identify the documents whose results errored or expired, and resubmit only those in a new batch.",
+      "Set a shorter processing window when creating the batch so that it completes sooner and is less exposed to failures.",
+      "Switch to real-time API calls with retry logic, since the batch API is not suitable for mission-critical compliance work."
+    ],
+    "answer": 1,
+    "explanation": "Every batch result carries the `custom_id` of its request, so the team can identify exactly which documents errored or expired and resubmit only those, keeping the results that succeeded. The failure of one request does not affect the processing of the others, so a partial failure never means starting the whole audit again.",
+    "rationale": [
+      "Reprocessing documents that already succeeded pays again for results the team already has and erodes the batch saving.",
+      "",
+      "The API offers no setting to shorten the processing window, and a shorter window would not make individual requests fail less often.",
+      "A weekly audit reviewed on Monday is non-blocking and latency tolerant, which is exactly the kind of workload batching suits."
+    ],
+    "source": "legris",
+    "sourceRef": "Q65",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.5-001",
+    "domain": 4,
+    "task": "4.5",
+    "scenario": 5,
+    "stem": "A nightly CI job submits 8,000 test-generation requests to the Message Batches API. One night a refactor of the request builder produced a malformed `messages` array, and the team found out only the next morning, when every request came back `errored` and the generated tests were a day late.\n\nWhich safeguard best prevents a repeat?",
+    "options": [
+      "Rely on the batch creation call to reject malformed requests, and alert the team whenever that call returns an error.",
+      "Send one request built by the same code to the Messages API before submitting, and abort the batch if it is rejected.",
+      "Split the job into eighty batches of 100 requests so that a malformed request affects only a small share of the night's work.",
+      "Poll the batch every minute and cancel it as soon as the first request in it finishes with an `errored` result."
+    ],
+    "answer": 1,
+    "explanation": "The Message Batches API validates each request's `params` asynchronously and reports validation errors only when processing of the entire batch has ended, so a malformed request shape can cost a full processing cycle before anyone notices. Anthropic's documentation recommends dry-running the request shape against the Messages API first, which rejects a malformed request immediately. One synchronous call per run is a negligible cost compared with losing a night's batch.",
+    "rationale": [
+      "Batch creation does not validate each request's parameters up front, so the call succeeds even when every request is malformed.",
+      "",
+      "Every request comes from the same builder, so all eighty smaller batches would fail in exactly the same way.",
+      "Request validation errors are reported only when the whole batch has ended, so polling cannot surface them early."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.5-002",
+    "domain": 4,
+    "task": "4.5",
+    "scenario": 5,
+    "stem": "Your team generates unit tests for 9,000 modules each weekend through the Message Batches API. The last time the prompt was rewritten, 22% of the generated test files failed to compile, mostly because of the same two mistakes with the project's mocking library, and fixing the prompt took three rounds of resubmitting failures and waiting for results. A new prompt for a revised test framework is now ready, and this weekend's tests must be available by Monday morning.\n\nWhat is the best way to roll out the new prompt?",
+    "options": [
+      "Submit all 9,000 modules with the new prompt, then use each `custom_id` to resubmit the failures once the results have arrived.",
+      "Submit the modules as 90 batches of 100 over the weekend, correcting the prompt between batches as their results come back.",
+      "Try the new prompt on about 100 varied modules, fix any recurring mistakes, and batch all 9,000 once the sample compiles cleanly.",
+      "Add a checklist of the mocking library's rules to the new prompt and ask Claude to check every test against it before answering."
+    ],
+    "answer": 2,
+    "explanation": "A prompt flaw in a large batch multiplies into thousands of failures, and each round of fixes costs another resubmission and another processing cycle of up to 24 hours. Trying the prompt first on a small sample that spans the kinds of module in the monorepo exposes recurring mistakes quickly and cheaply, so the full run achieves a high first-pass success rate and only genuine edge cases need resubmitting.",
+    "rationale": [
+      "Resubmitting by `custom_id` is the right way to handle the failures that remain, but relying on it here repeats the costly rounds the team has already been through.",
+      "Each batch can take up to 24 hours, so waiting for one batch's results before fixing the prompt for the next cannot get through 90 batches in a weekend.",
+      "",
+      "Extra guidance may help, but without trying the prompt on a sample first, any remaining mistakes still surface only after all 9,000 modules have run."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.5-003",
+    "domain": 4,
+    "task": "4.5",
+    "scenario": 5,
+    "stem": "Your release process needs generated regression tests for each merged pull request within 18 hours of the merge, so that they run against the next morning's release candidate. To halve the cost, a colleague proposes collecting merged pull requests and submitting them to the Message Batches API every hour, noting that most batches finish within an hour, so tests would normally be ready about two hours after a merge.\n\nHow should you assess this proposal?",
+    "options": [
+      "Adopt it, since submitting every hour means each pull request waits at most an hour, which is well within the 18-hour deadline.",
+      "Adopt it but submit every six hours to cut overhead, since six hours of waiting plus typical processing fits within 18 hours.",
+      "Adopt it if each `custom_id` includes the merge time, so that the batch processes the oldest pull requests before the others.",
+      "Keep synchronous calls for this step, since a batch can take up to 24 hours, so no submission interval can guarantee 18 hours."
+    ],
+    "answer": 3,
+    "explanation": "Submission frequency controls only how long a request waits before processing starts. It cannot shorten processing itself, which can take up to 24 hours with no latency SLA, so the worst case for any batch exceeds the 18-hour deadline whatever the interval. This step needs the synchronous API, unless the deadline can be relaxed to at least 24 hours plus the submission interval and any post-processing.",
+    "rationale": [
+      "The hourly schedule bounds only the wait before submission, and processing may then take up to 24 hours, which alone exceeds the deadline.",
+      "Typical processing time is not guaranteed, so a worst-case pull request could wait six hours and then need up to 24 more.",
+      "A `custom_id` only labels a request so its result can be matched, and it has no effect on processing order or speed.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.5-004",
+    "domain": 4,
+    "task": "4.5",
+    "scenario": 5,
+    "stem": "You are designing a weekly technical-debt report on the Message Batches API. Each of 600 modules needs its own analysis, and a final request must combine all 600 analyses into a ranked summary, so a colleague proposes putting all 601 requests into one batch with the summary request listed last.\n\nWhat is wrong with this design, and what should you do instead?",
+    "options": [
+      "Batch requests are processed independently, so run the 600 analyses as one batch and submit the summary after their results arrive.",
+      "Results can arrive in any order, so give the summary a `custom_id` that sorts last and the batch will then process it after the others.",
+      "The summary needs the other results, so its prompt should instruct Claude to read the module analyses from the same batch first.",
+      "Multi-stage work cannot use batching at all, so run all 601 requests synchronously and accept the loss of the 50% discount."
+    ],
+    "answer": 0,
+    "explanation": "Each request in a Message Batch is processed independently and concurrently, with no data passing between requests, so the summary would run without ever seeing the module analyses. Dependent steps need separate stages, with the second built from the first stage's results, and both stages can still use batching because the report is weekly. Matching the stage-one results by `custom_id` lets the summary request include exactly the analyses it needs.",
+    "rationale": [
+      "",
+      "A `custom_id` only labels a request so its result can be matched, and it has no effect on when or in what order requests are processed.",
+      "Requests in a batch cannot read one another's output, so no prompt instruction can give the summary access to the analyses.",
+      "Both stages are latency tolerant and can each run as a batch, so giving up the discount is unnecessary."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.5-005",
+    "domain": 4,
+    "task": "4.5",
+    "scenario": 5,
+    "stem": "Your nightly test-generation workflow runs Claude in an agentic loop with client-side tools that read source files and execute the test suite, using the results to fix failing tests. To halve the cost, a colleague proposes sending each module's task as a single request in a Message Batch with the same tool definitions.\n\nWhat is the key limitation of this proposal?",
+    "options": [
+      "Tool definitions are rejected in batch requests, so the request would fail validation before Claude produced any tests.",
+      "A batch request cannot pause for your code to run a client tool and resume, so a `tool_use` response ends that request.",
+      "Batch results are returned in a random order, so the generated tests could not be matched back to their source modules.",
+      "Batch requests cannot include a system prompt, so the project's testing conventions could not be supplied to Claude."
+    ],
+    "answer": 1,
+    "explanation": "The Message Batches API does not support multi-turn tool calling within a single request, so when Claude asks for a client-side tool the result comes back with a `tool_use` stop reason and the loop goes no further. The workflow should either stay synchronous or be restructured so that context is gathered up front, tests are generated in single-turn batch requests, and failures are run locally and fed into a follow-up batch. Current releases do accept tool definitions in batch requests and run Anthropic's server tools, such as web search, inside them, but a tool your own code implements still cannot be executed mid-request.",
+    "rationale": [
+      "Batch requests accept tool definitions, so the requests would be processed rather than rejected at validation.",
+      "",
+      "Every result carries its `custom_id`, so results can be matched to modules regardless of the order they arrive in.",
+      "Batch requests support system prompts, so the testing conventions could be supplied exactly as in a standard call."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.5-006",
+    "domain": 4,
+    "task": "4.5",
+    "scenario": 5,
+    "stem": "Your CI pipeline submits a Message Batch each night to classify that day's test failures and stores only the batch ID. A reliability report runs on the first day of each month and downloads the previous month's results by batch ID, but the results for the first day or two of each month are no longer available.\n\nWhat is the most appropriate fix?",
+    "options": [
+      "Run the monthly report a few days earlier so that it falls inside the window in which the earliest batches are kept.",
+      "Re-submit the requests from the missing days so that their results are regenerated whenever the report needs them.",
+      "Retrieve each batch's results as soon as the batch ends and store them in your own database, keyed by each request's `custom_id`.",
+      "Ask Anthropic support to extend result retention for the workspace so that batches remain available for longer."
+    ],
+    "answer": 2,
+    "explanation": "Message Batch results are available for 29 days after the batch is created, after which the batch can still be viewed but its results can no longer be downloaded. Any workflow that needs results later than that must retrieve and persist them promptly once the batch ends, which also decouples reporting from the API. Keying the stored rows by `custom_id` keeps each classification tied to the failure it describes.",
+    "rationale": [
+      "Moving the report earlier trades one gap for another, because batches from the end of the month would not have run yet.",
+      "Re-running old requests costs money and may not reproduce the original classifications, since the codebase has moved on.",
+      "",
+      "The documentation describes no way to extend the 29-day window, and storing results yourself works for any reporting period without relying on an exception."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.5-007",
+    "domain": 4,
+    "task": "4.5",
+    "scenario": 6,
+    "stem": "Your extraction system has two workloads, a customer-facing onboarding form where users upload an ID document and wait on screen for the extracted fields, and a re-extraction of 1.8 million archived documents under a new schema. Noting that most batches finish in under an hour, a colleague proposes sending both through the Message Batches API.\n\nHow should you respond?",
+    "options": [
+      "Batch both workloads, since most batches complete within an hour and onboarding users can be emailed their results afterwards.",
+      "Use synchronous calls for both workloads, because batch results arrive in an unpredictable order that breaks record matching.",
+      "Batch the onboarding form in small batches of ten requests, since smaller batches are processed with a guaranteed low latency.",
+      "Use the Message Batches API for the archive re-extraction only, and keep synchronous calls for the onboarding form, where users wait on screen."
+    ],
+    "answer": 3,
+    "explanation": "Most batches do finish within an hour, but that is typical behaviour rather than a guarantee, and the Message Batches API allows up to 24 hours with no latency SLA. A user waiting on screen needs a synchronous call, while the archive re-extraction is latency tolerant, high volume and a natural fit for the 50% batch discount. Matching the API to each workload's latency requirement is the decision that matters, not the average speed.",
+    "rationale": [
+      "Changing the onboarding experience to suit the API sacrifices a product requirement, and typical completion times are not a service level.",
+      "Each batch result carries its `custom_id`, so ordering is no reason to give up the discount on the archive.",
+      "Batch size does not buy a latency guarantee, and any batch may take up to 24 hours to process.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.5-008",
+    "domain": 4,
+    "task": "4.5",
+    "scenario": 6,
+    "stem": "Scanned supplier documents arrive continuously, and your contract requires their extracted data to be loaded into the downstream ERP within 30 hours of arrival. You plan to use the Message Batches API, and validating and loading the results takes about two hours after each batch ends.\n\nWhat is the longest interval between batch submissions that still guarantees the deadline?",
+    "options": [
+      "Every 4 hours, because a document can wait a full interval before submission and then need up to 24 hours plus 2 for loading.",
+      "Every 6 hours, because batch processing takes at most 24 hours and that leaves 6 hours of the 30-hour deadline for waiting.",
+      "Every 24 hours, because most batches finish within an hour, which leaves several hours of margin against the deadline.",
+      "Every 2 hours, because each document must allow time for the batch, for loading, and for one full resubmission after an error."
+    ],
+    "answer": 0,
+    "explanation": "In the worst case a document arrives just after a submission, waits a full interval, and then needs the whole 24-hour processing window plus two hours of loading, so the interval can be at most 30 minus 24 minus 2, which is 4 hours. Planning against typical completion times would breach the contract on any day a batch uses its full window, because the Message Batches API has no latency SLA. Documents that fail and need resubmitting would face another processing cycle, so they need a faster path, such as a synchronous call, to stay inside the deadline.",
+    "rationale": [
+      "",
+      "This ignores the two hours of loading after the batch ends, so a worst-case document would land at 32 hours.",
+      "Typical completion is not guaranteed, and a document that waited 24 hours for submission could need up to another 24 to process.",
+      "A batch resubmission needs up to another 24 hours, so two-hour intervals neither guarantee that a retry fits nor are needed for the first pass."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.5-009",
+    "domain": 4,
+    "task": "4.5",
+    "scenario": 6,
+    "stem": "Your batch job submits 40,000 invoice extraction requests and, when results arrive, writes them to the database by pairing the results file line by line with the input list. Finance reports that some invoices carry another supplier's extracted totals, and the input files have paths such as `suppliers/ACME Ltd/INV 2026-0412.pdf`.\n\nWhat is the most effective fix?",
+    "options": [
+      "Use each file path as its `custom_id` so that the results file names the document directly without a mapping table.",
+      "Give each request a `custom_id` like `inv-000123` that maps to the file path in your own table, and join results on it.",
+      "Sort the results file by message ID before pairing it with the input list, so that the two sequences line up again.",
+      "Submit the invoices in batches of 1,000 rather than 40,000 so that results are returned in the same order as the input list."
+    ],
+    "answer": 1,
+    "explanation": "Batch results can be returned in any order, so pairing them with the input list by position attaches results to the wrong invoices, and Anthropic's documentation says to match results using `custom_id`. A `custom_id` must be 1 to 64 characters drawn from letters, digits, hyphens and underscores, so a short generated ID mapped to the file path in your own table works where the raw path would not. Joining on that ID makes the order of results irrelevant.",
+    "rationale": [
+      "The paths contain slashes, spaces and full stops, which are not allowed in a `custom_id`, so these values would fail validation.",
+      "",
+      "Message IDs have no relationship to the order of the input list, so sorting by them does not restore the original pairing.",
+      "Results can come back in any order whatever the batch size, so smaller batches would still mismatch some invoices."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.5-010",
+    "domain": 4,
+    "task": "4.5",
+    "scenario": 6,
+    "stem": "Your synchronous extraction agent calls a client-side `lookup_vendor` tool, backed by your vendor database, to resolve each invoice's supplier to an internal vendor ID. You are moving a backlog of 250,000 invoices to the Message Batches API, and in a pilot most results end with a `tool_use` stop reason and no extracted record.\n\nWhat is the most effective way to restructure the work for batching?",
+    "options": [
+      "Add a system prompt instruction telling Claude to wait for the `lookup_vendor` result before it completes each invoice extraction.",
+      "Move the `lookup_vendor` call into a `PreToolUse` hook so that the batch can resolve vendor IDs during processing.",
+      "Extract the supplier name and address in the batch, then resolve the vendor ID deterministically in your own code afterwards.",
+      "Increase `max_tokens` on each batch request so that Claude has room to finish the extraction after calling the tool."
+    ],
+    "answer": 2,
+    "explanation": "A batch request cannot execute a tool mid-request and continue with the result, so a request that needs `lookup_vendor` ends with Claude's tool call and never produces the record. Because the lookup is a deterministic database query, the cleanest design has Claude extract the supplier details in a single turn and lets your code resolve the vendor ID afterwards. If matching needed Claude's judgement, a second stage built from these results could include candidate vendors in each prompt.",
+    "rationale": [
+      "Claude cannot wait for a result that nothing will deliver, because no code of yours runs between turns inside a batch request.",
+      "Hooks run inside an Agent SDK process, not inside Message Batches processing, so they cannot service a tool call mid-request.",
+      "",
+      "The requests stopped because Claude asked for a tool, not because they ran out of tokens, so more output room changes nothing."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.5-011",
+    "domain": 4,
+    "task": "4.5",
+    "scenario": 6,
+    "stem": "Your team submitted 400,000 contracts as four Message Batches using a newly written extraction prompt. Validation rejected 18% of the results, mostly for the same three field-level mistakes, and fixing the prompt meant resubmitting 72,000 documents and waiting for another processing cycle. The next corpus, 600,000 leases, is due next month.\n\nWhat should the team do differently?",
+    "options": [
+      "Submit the full corpus at once and rely on `custom_id` to resubmit failures, since resubmissions also get the 50% discount.",
+      "Send the leases through synchronous calls instead, so that prompt problems are noticed and fixed after the first few results.",
+      "Submit the leases as 600 batches of 1,000 so that a faulty prompt can be fixed between batches as results come in.",
+      "Refine the prompt on a few hundred representative leases until first-pass validation is high, then submit the full corpus."
+    ],
+    "answer": 3,
+    "explanation": "A prompt flaw in a large batch multiplies into thousands of failures, each needing a resubmission and another processing cycle of up to 24 hours. Iterating on a representative sample first, quickly and cheaply, fixes the common mistakes before the large run, so the full submission achieves a high first-pass success rate and only genuine edge cases need resubmitting. The sample should cover the variety of documents in the corpus, not just typical leases.",
+    "rationale": [
+      "The discount makes resubmission cheaper but not free, and each round still costs a processing cycle and repeats avoidable mistakes.",
+      "Running 600,000 leases synchronously doubles the cost when a small sample would have exposed the prompt problems.",
+      "Splitting the corpus does not test the prompt first, so either many batches run on the flawed prompt or the job crawls while waiting between them.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.5-012",
+    "domain": 4,
+    "task": "4.5",
+    "scenario": 6,
+    "stem": "Results for a 50,000-document extraction batch show 46,900 `succeeded`, 2,600 `expired`, 380 `errored` with an `invalid_request_error` because the document exceeded the model's context window, and 120 `errored` with an internal server error. Each request's `custom_id` identifies its document.\n\nWhat is the most appropriate resubmission plan?",
+    "options": [
+      "Resubmit expired and server-error requests unchanged, and split the over-length documents into chunks before resubmitting.",
+      "Resubmit all 3,100 failed requests unchanged in a new batch, since every failure type is transient and a retry is free.",
+      "Resubmit only the expired requests, because an `errored` result means the document itself cannot be processed by the model.",
+      "Resubmit the entire batch of 50,000 documents so that every result is produced under identical conditions and timing."
+    ],
+    "answer": 0,
+    "explanation": "Expired requests never reached the model and internal server errors are transient, so both can be resubmitted as they are, selected by `custom_id`. Documents rejected as too long will fail the same way every time, so they need modifying, typically by chunking, before they go back in. Anthropic does not bill for errored or expired requests, and resubmitting only the failures avoids paying again for the 46,900 that succeeded.",
+    "rationale": [
+      "",
+      "Over-length documents fail deterministically, so resubmitting them unchanged repeats the same error.",
+      "Server errors are transient and over-length documents can be chunked, so treating every `errored` result as final abandons recoverable work.",
+      "Reprocessing documents that already succeeded pays twice for results you already have and gains nothing."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.5-013",
+    "domain": 4,
+    "task": "4.5",
+    "scenario": 6,
+    "stem": "Twenty minutes after submitting a 90,000-document Message Batch, you discover that the extraction prompt maps `effective_date` to the signature date instead of the commencement date. The batch is still `in_progress`, and the corrected results are needed within two days.\n\nWhat should you do?",
+    "options": [
+      "Update the system prompt on the in-progress batch so that the requests not yet processed use the corrected field mapping.",
+      "Cancel the batch, discard any partial results from the faulty prompt, and submit a new batch with the corrected prompt.",
+      "Let the batch finish, then correct each `effective_date` in post-processing by replacing it with the commencement date.",
+      "Submit a second batch with the corrected prompt alongside the first and keep whichever result arrives first for each document."
+    ],
+    "answer": 1,
+    "explanation": "A Message Batch cannot be modified after submission, so the documented path is to cancel it and submit a new one. Cancellation may not take effect immediately, and the ended batch can contain partial results for requests processed before it stopped, which here used the faulty mapping and should be discarded. With a two-day deadline, a fresh batch fits comfortably within its processing window of up to 24 hours.",
+    "rationale": [
+      "Batches cannot be edited once submitted, so there is no way to change the prompt for requests that are still pending.",
+      "",
+      "The commencement date was never extracted, so post-processing has no correct value to substitute for the wrong one.",
+      "Running both batches pays for 90,000 faulty extractions, and keeping whichever result arrives first lets many of them through."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.5-014",
+    "domain": 4,
+    "task": "4.5",
+    "scenario": 5,
+    "stem": "A platform team runs several Claude workloads in CI on the standard Messages API and wants to move suitable ones to the Message Batches API for its 50% discount. Most batches finish within an hour, but processing can take up to 24 hours.\n\nWhich two workloads are good candidates for the Message Batches API?",
+    "options": [
+      "Generating draft unit tests overnight for each module changed that day, for developers to review the next morning.",
+      "Reviewing each pull request before it merges, where the merge button stays disabled until the review has completed.",
+      "An overnight job in which Claude runs the test suite through a client-side tool and iterates until the tests pass.",
+      "Posting a summary comment within five minutes of a pull request opening, so that its author sees it before review.",
+      "A weekly audit of 40 repositories for deprecated API usage, compiled into a report for the Friday design meeting."
+    ],
+    "answer": [
+      0,
+      4
+    ],
+    "explanation": "Overnight test generation for review the next morning and a weekly audit compiled for a Friday meeting both tolerate a wait of up to 24 hours, so they gain the 50% saving at no cost to anyone. The other workloads either block a developer, need a response within minutes, or need Claude to call a client-side tool and continue within one request, which a batch request cannot do. Current docs do allow tool definitions in batch requests, but each round trip to your own tool still needs a new request.",
+    "rationale": [
+      "",
+      "The merge stays blocked until the review returns, and a batch may take up to 24 hours, so blocking pre-merge checks belong on the synchronous API.",
+      "The job relies on running a client-side tool mid-request and continuing, which a single batch request cannot do.",
+      "A five-minute target needs a latency guarantee that the Message Batches API does not offer, even though most batches finish sooner.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": null
+  },
+  {
+    "id": "claude-4.5-015",
+    "domain": 4,
+    "task": "4.5",
+    "scenario": 6,
+    "stem": "A colleague's design for re-extracting 200,000 archived contracts under a new schema through the Message Batches API includes the decisions below. The legal team needs the results within a week, and the new extraction prompt has not yet been run on any real contracts.\n\nWhich two decisions are sound?",
+    "options": [
+      "Give each request a client-side `lookup_party` tool, so that Claude can resolve counterparty IDs from the CRM in the batch.",
+      "Use each contract's archive ID, such as `C-0048213`, as its `custom_id`, and join the results back to contracts on that ID.",
+      "Run the prompt on a few hundred representative contracts first, refining it until validation passes, then submit the rest.",
+      "Tell the legal team that results will be ready two hours after submission, since most batches finish well within an hour.",
+      "If any request in a batch fails, resubmit the whole batch so that all 200,000 results come from one consistent run."
+    ],
+    "answer": [
+      1,
+      2
+    ],
+    "explanation": "Batch results can come back in any order, so a `custom_id` that identifies each contract is what lets the pipeline join results to documents and resubmit only the requests that failed. Refining the prompt on a representative sample before submitting the full corpus raises the first-pass success rate and avoids paying for, and waiting on, large resubmissions. Both decisions hold on their own and fit comfortably within a one-week deadline.",
+    "rationale": [
+      "A batch request cannot pause for your code to run a client tool and continue, so counterparty IDs should be resolved in code after extraction.",
+      "",
+      "",
+      "The Message Batches API has no latency guarantee and allows up to 24 hours, so a two-hour promise could be broken by any slow batch.",
+      "Resubmitting everything pays again for the requests that succeeded, when only the failed ones, identified by `custom_id`, need resubmitting."
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

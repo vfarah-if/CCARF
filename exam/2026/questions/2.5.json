@@ -1,0 +1,377 @@
+[
+  {
+    "id": "legris-039",
+    "domain": 2,
+    "task": "2.5",
+    "scenario": 4,
+    "stem": "A developer productivity agent needs to find all TypeScript files in a project that import from a deprecated module named `legacy-auth`. The project has thousands of files across many directories, and the agent has the Read, Write, Edit, Bash, Grep and Glob tools.\n\nWhich combination of built-in tools is most appropriate for this task?",
+    "options": [
+      "Use `Bash` to run `find . -name \"*.ts\"` and then `Bash` again to run `grep` on each file found.",
+      "Use `Glob` to find all `.ts` files, then use `Read` to open each file and check whether it contains the import.",
+      "Use `Grep` to search for the import pattern across all TypeScript files in the codebase.",
+      "Use `Read` on the project root directory to get a file listing, then recursively `Read` each subdirectory."
+    ],
+    "answer": 2,
+    "explanation": "Grep is the built-in tool for searching file contents, and a single search scoped to TypeScript files with its `glob` or `type` parameter finds every import of `legacy-auth` without enumerating files first. Current Claude Code on macOS, Linux and WSL leaves Grep out by default and searches with `grep` through Bash unless the tool is named in `--tools`, `--allowedTools` or the equivalent Agent SDK options, but the exam guide treats Grep as the tool for content search.",
+    "rationale": [
+      "Running `grep` once per file through Bash launches thousands of separate commands where one dedicated content search does the job.",
+      "Reading every file to check for an import is far slower and spends context on each file, when Grep searches contents directly.",
+      "",
+      "Read opens files, not directories, so it cannot walk the project tree."
+    ],
+    "source": "legris",
+    "sourceRef": "Q39",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-040",
+    "domain": 2,
+    "task": "2.5",
+    "scenario": 4,
+    "stem": "A developer productivity agent needs to update a configuration value in a file. The value appears in a block of code that contains several nearly identical lines. When the agent uses `Edit`, the tool returns an error: \"Match not unique: found 3 occurrences of the target text.\"\n\nWhat is the correct fallback approach?",
+    "options": [
+      "Use `Bash` to run a `sed` command that replaces every occurrence of the target text in the file at the same time.",
+      "Use `Read` to see the surrounding lines, then retry `Edit` with a longer `old_string` that includes enough context to match only once.",
+      "Use `Write` to overwrite the entire file with a corrected version, based on the contents loaded by `Read`.",
+      "Use `Grep` to locate the line number of each occurrence, then use `Edit` with a line number parameter to target the correct one."
+    ],
+    "answer": 1,
+    "explanation": "When `Edit` reports a non-unique match, the targeted fix is to read the file and extend `old_string` with enough surrounding context to identify the one occurrence to change. If no amount of context makes the match unique, the exam guide's fallback is `Read` followed by `Write` of the full file.",
+    "rationale": [
+      "Replacing every occurrence changes all three lines when only one should change, and it bypasses the dedicated editing tool.",
+      "",
+      "Rewriting the whole file is the fallback for when no unique anchor exists, and here the lines are only nearly identical, so added context can still single out the right one.",
+      "`Edit` has no line number parameter, because it locates its target by exact text matching alone."
+    ],
+    "source": "legris",
+    "sourceRef": "Q40",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.5-001",
+    "domain": 2,
+    "task": "2.5",
+    "scenario": 2,
+    "stem": "A production log shows `LedgerSyncError: cursor drift exceeds 500 entries`, and a developer asks Claude Code to find where this error is raised in a 6,000-file repository they have never worked in. The session has Read, Edit, Write, Bash, Grep and Glob available.\n\nWhat is the most effective first step?",
+    "options": [
+      "Use Glob with a pattern such as `**/*ledger*` to find files whose names mention the ledger, then Read each one for the error.",
+      "Read the application's main entry point and follow its imports until reaching the module that raises the error message.",
+      "Use Grep to search file contents for a distinctive fragment such as `cursor drift exceeds`, then Read the files that match.",
+      "Use Bash to start the application locally and reproduce the failure, so that the stack trace shows where the error is raised."
+    ],
+    "answer": 2,
+    "explanation": "Grep is the built-in tool for searching file contents, so it finds an error message, function name or import statement wherever it appears. Searching for a distinctive fragment of the message is the fastest route to an entry point, after which Read can follow the surrounding code.",
+    "rationale": [
+      "File names may not mention the ledger at all, and reading every match is slower than searching file contents for the message itself.",
+      "Tracing imports from the entry point could take dozens of reads, when a content search can locate the message directly.",
+      "",
+      "Reproducing a production data condition locally is slow and uncertain, and it is unnecessary when the message text is searchable."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.5-002",
+    "domain": 2,
+    "task": "2.5",
+    "scenario": 2,
+    "stem": "Your team is moving component tests to a new runner, and you ask Claude Code to list every React component test file in a monorepo before it edits the runner configuration. The files follow the naming convention `*.test.tsx` but are spread across 30 packages at varying depths. The session has Read, Edit, Write, Bash, Grep and Glob available.\n\nWhich tool use is most appropriate?",
+    "options": [
+      "Use Grep to search for `describe(` across the repository, treating every file that contains it as a component test.",
+      "Use Glob with the pattern `**/*.test.tsx` to match every test file by its path, whichever directory it sits in.",
+      "Use Read on each package's root directory to list its contents, then Read subdirectories until every test is found.",
+      "Read the current runner configuration and infer the full list of test files from the patterns declared in its settings."
+    ],
+    "answer": 1,
+    "explanation": "Glob matches file paths against patterns, which makes it the right tool when files are identified by name or extension. `**/*.test.tsx` finds the test files at any depth in one call, whereas Grep searches file contents and answers a different question.",
+    "rationale": [
+      "A content match includes non-test files and other kinds of test, and misses component tests written without `describe` blocks.",
+      "",
+      "Read opens files rather than listing directories, and walking 30 packages one level at a time would be slow even with a listing tool.",
+      "The configuration shows which patterns the runner uses, not which files actually exist, and it may not match the naming convention."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.5-003",
+    "domain": 2,
+    "task": "2.5",
+    "scenario": 2,
+    "stem": "Claude Code needs to rename the local variable `pendingLedgerRows` to `queuedLedgerRows` throughout `src/billing/reconcile.ts`, where it appears 23 times. No other identifier in the file contains the string `pendingLedgerRows`, and no other file uses it.\n\nWhich approach is most efficient and reliable?",
+    "options": [
+      "Call Edit 23 times, each with enough surrounding context in `old_string` to identify exactly one occurrence of the variable.",
+      "Read the file, then use Write to save a full copy of it in which every occurrence of the variable has been renamed by hand.",
+      "Use Bash to run `sed -i` on the file, replacing the old variable name with the new one wherever it appears in the text.",
+      "Call Edit once with `old_string` as `pendingLedgerRows`, `new_string` as `queuedLedgerRows` and `replace_all` set to true."
+    ],
+    "answer": 3,
+    "explanation": "Edit requires `old_string` to be unique unless `replace_all` is set, in which case it replaces every occurrence. Because the identifier is distinctive and confined to one file, a single replace-all edit is the precise and efficient choice.",
+    "rationale": [
+      "Twenty-three separate edits would work but are slow and error-prone when a single replace-all edit does the same job safely.",
+      "Rewriting the whole file for a rename risks accidental changes elsewhere in it, when a targeted edit touches only the matches.",
+      "Shelling out to `sed` bypasses Edit's exact-match checks and the clear, reviewable diff that the file-editing tools provide.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.5-004",
+    "domain": 2,
+    "task": "2.5",
+    "scenario": 2,
+    "stem": "Asked to change the default retry limit from 3 to 5 in an 1,800-line module, Claude Code used Write to save a complete new version of the file. The diff shows the constant changed, but also reformatted comments, a reordered import block and a final function cut off part-way through its body.\n\nWhich practice would have prevented this?",
+    "options": [
+      "Use Edit with an `old_string` covering the constant's line, so that only that text changes and the rest of the file is untouched.",
+      "Raise the session's output token limit, so that Write has room to reproduce the entire module without cutting it off.",
+      "Read the whole module again immediately before calling Write, so that the regenerated file matches the original closely.",
+      "Split the module into several smaller files first, so that any later Write only has to reproduce a few hundred lines."
+    ],
+    "answer": 0,
+    "explanation": "Edit performs an exact string replacement, so a one-line change touches only that line. Write replaces a file's entire contents and suits new files or deliberate full rewrites, where regenerating everything is the intent.",
+    "rationale": [
+      "",
+      "More output budget might avoid the truncation, but it still regenerates 1,800 lines and invites the unrelated reformatting seen in the diff.",
+      "Rereading does not change the method, and regenerating the full file still risks drift anywhere in its 1,800 lines.",
+      "Restructuring the codebase to accommodate a poor tool choice is over-engineering for a one-line change."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.5-005",
+    "domain": 2,
+    "task": "2.5",
+    "scenario": 2,
+    "stem": "A hand-maintained test fixture contains 30 byte-identical JSON blocks, and Claude Code must change the `status` value in the twelfth block only. Edit fails because the target text is not unique, and extending `old_string` with surrounding lines still matches several blocks, because the neighbouring blocks are identical too.\n\nWhat is the most reliable way to make the change?",
+    "options": [
+      "Call Edit with `replace_all` set to true, so that the tool stops rejecting the change because the target is not unique.",
+      "Read the whole fixture, then use Write to save the complete file with only the twelfth block's `status` value changed.",
+      "Keep retrying Edit with progressively longer `old_string` values until the tool accepts one of them as unique.",
+      "Call Edit with a `line_number` parameter that points at the twelfth block, so the replacement applies only there."
+    ],
+    "answer": 1,
+    "explanation": "When Edit cannot find a unique anchor, Read followed by Write is the reliable fallback. Reading gives the exact current contents, and writing the full file back with the one intended change removes any ambiguity about which occurrence is modified.",
+    "rationale": [
+      "Replace-all would change the `status` value in all 30 blocks, when only the twelfth block should change.",
+      "",
+      "When neighbouring blocks are byte-identical, no amount of surrounding context makes the match unique, so the retries cannot succeed.",
+      "Edit has no line number parameter, because it locates its target by exact text matching alone."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.5-006",
+    "domain": 2,
+    "task": "2.5",
+    "scenario": 2,
+    "stem": "A developer asks Claude Code where the `FEATURE_BETA_CHECKOUT` flag is read. A repository-wide Grep returns no matches, but the developer knows the flag appears in `config/generated/flags.ts`, a file produced at build time and listed in `.gitignore`.\n\nWhat is the most likely explanation?",
+    "options": [
+      "Grep matches case-insensitively by default, so the uppercase flag name was normalised and then missed within the file.",
+      "Grep searches only the file type named in its `type` parameter, and with no `type` set it skips all TypeScript files.",
+      "Grep stops after opening its first 100 files, so a file nested three directories deep is never reached by the search.",
+      "Grep skips files listed in `.gitignore`, so the generated file is excluded unless its path is passed directly."
+    ],
+    "answer": 3,
+    "explanation": "Grep is built on ripgrep and respects `.gitignore`, so build outputs and other ignored files are excluded from repository-wide searches. Passing the generated file's path to Grep, or reading the file directly, finds the flag.",
+    "rationale": [
+      "Grep is case-sensitive unless told otherwise, and case-insensitive matching would find more results rather than fewer.",
+      "Without a `type` or `glob` filter Grep searches every file type, so TypeScript files are not skipped by default.",
+      "Grep has no such file cap, and a limit on output would truncate a list of results rather than return zero matches.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.5-007",
+    "domain": 2,
+    "task": "2.5",
+    "scenario": 2,
+    "stem": "Before opening a pull request, a developer asks Claude Code to review only the files changed on the current branch relative to `main`. The branch has 14 commits, and the developer has also edited other files locally without committing them, which must not be reviewed.\n\nWhich tool use gives Claude the correct file list?",
+    "options": [
+      "Use Glob with `**/*`, relying on its modification-time ordering to put the branch's changed files at the top.",
+      "Use Grep to search file headers for the developer's name, treating each file that mentions it as part of the branch.",
+      "Use Bash to run `git diff --name-only main...HEAD`, which lists exactly the files changed by the branch's commits.",
+      "Use Read on the `.git` directory to list recent objects, then match those objects back to the files they belong to."
+    ],
+    "answer": 2,
+    "explanation": "The dedicated file tools cover searching and editing, while Bash is the right choice for questions that only another program can answer, such as version control queries. `git diff --name-only main...HEAD` returns the files changed on the branch since it diverged from `main`, and it excludes uncommitted work.",
+    "rationale": [
+      "Modification time also reflects uncommitted local edits and other activity, so it cannot show what the branch's commits changed.",
+      "Author names in file headers say nothing reliable about which files this particular branch modified.",
+      "",
+      "Read cannot list directories, and decoding git's object store by hand is error-prone when git can report the answer directly."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.5-008",
+    "domain": 2,
+    "task": "2.5",
+    "scenario": 4,
+    "stem": "Your Agent SDK assistant is asked how a password reset email gets sent in a 3,000-file legacy Java codebase. Its current approach is to Glob `**/*.java` and Read files in batches, and it usually exhausts its context after about 200 files without reaching an answer.\n\nWhich exploration strategy should it use instead?",
+    "options": [
+      "Grep for distinctive terms such as `resetPassword` or the email template name, then Read the matching files and follow their calls.",
+      "Read every file under `src/main` in alphabetical order, writing a one-line summary of each to a notes file for reference.",
+      "Glob for files with `Email` or `Mail` in their names, and Read all of them before looking at any other part of the code.",
+      "Move to a model with a larger context window and keep the batch approach, so more of the 3,000 files fit before the limit."
+    ],
+    "answer": 0,
+    "explanation": "Codebase understanding is best built incrementally. A content search for distinctive identifiers finds the few places where the feature starts, and reading outwards from those entry points through imports and calls keeps context focused on relevant code.",
+    "rationale": [
+      "",
+      "Reading thousands of files upfront spends most of the budget on code unrelated to the question, even if notes are kept.",
+      "Name-based guesses miss logic in files with other names and still read many mail-related classes that are irrelevant.",
+      "A larger window delays the failure but keeps the wasteful strategy of reading code before knowing where to look."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.5-009",
+    "domain": 2,
+    "task": "2.5",
+    "scenario": 4,
+    "stem": "Your agent is planning a migration away from the `legacyHttp` client. Grep for `legacyHttp` finds only 4 files, but the team knows more than 100 modules depend on it, because `src/lib/net/index.ts` wraps the client and re-exports its functions under the names `get`, `post` and `requestWithRetry`.\n\nWhat should the agent do to find every real usage?",
+    "options": [
+      "Repeat the Grep for `legacyHttp` with case-insensitive matching enabled, so that differently capitalised references are found.",
+      "Glob for `**/net/**` to find files located near the wrapper, and treat each of them as a module that uses the legacy client.",
+      "Grep for the word `get` across the codebase, since it is likely to be the most widely used of the wrapper's three exports.",
+      "Read `src/lib/net/index.ts` to list every name it exports, then Grep for imports of each name from the wrapper."
+    ],
+    "answer": 3,
+    "explanation": "When a module is wrapped and re-exported under new names, searching for the original name only finds the wrapper and its few direct users. Identifying every exported name first and then searching for imports of each one across the codebase traces all of the real usages.",
+    "rationale": [
+      "The missing usages never mention `legacyHttp` in any capitalisation, because they import the wrapper's renamed functions instead.",
+      "File location says nothing about usage, and callers of the wrapper live throughout the codebase rather than beside it.",
+      "A bare `get` matches thousands of unrelated identifiers, and it ignores `post` and `requestWithRetry` entirely.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.5-010",
+    "domain": 2,
+    "task": "2.5",
+    "scenario": 4,
+    "stem": "Your agent must diagnose an overnight crash using `logs/worker.log`, a 600 MB file with about four million lines. Its first attempt to Read the whole file returned an error telling it to read a portion of the file instead.\n\nWhat is the most effective approach?",
+    "options": [
+      "Use Bash to `cat` the whole log into the conversation, which avoids Read's size limit and shows every line at once.",
+      "Grep the log for `FATAL` or the crash timestamp with line numbers, then Read with `offset` and `limit` around each match.",
+      "Read the log repeatedly from the top with ever larger `limit` values until the crash appears somewhere in the output.",
+      "Use Glob to find the log's path again, then retry the Read call with the full absolute path instead of a relative one."
+    ],
+    "answer": 1,
+    "explanation": "For very large files, search first and then read selectively. Grep with line numbers pinpoints the relevant lines, and Read's `offset` and `limit` parameters load only the surrounding section, which preserves context for the analysis itself.",
+    "rationale": [
+      "Bash returns only about 30,000 characters inline and saves the rest to a file, so the agent would see the start of the log rather than the crash and would still have to search for it.",
+      "",
+      "Paging from the start reads hundreds of megabytes of irrelevant lines and may exhaust context long before the crash.",
+      "The error concerned the file's size rather than its path, so a different form of the path would return the same error."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.5-011",
+    "domain": 2,
+    "task": "2.5",
+    "scenario": 4,
+    "stem": "You are building an Agent SDK assistant that answers new engineers' questions about a codebase. Security requires that it can never modify files or run commands, but it must be able to find files by name, search their contents and read them.\n\nWhich tool configuration best meets this requirement?",
+    "options": [
+      "Give the agent every built-in tool, and state clearly in the system prompt that it must never edit files or run commands.",
+      "Give the agent Read and Bash, so it can read files directly and use shell commands such as `find` and `grep` to search.",
+      "Give the agent only Read, Grep and Glob, so it can find, search and read files without any tool that changes them.",
+      "Give the agent Read, Write, Grep and Glob, and set the permission mode so that every Write call needs approval first."
+    ],
+    "answer": 2,
+    "explanation": "Read, Grep and Glob cover finding, searching and reading files without any ability to modify the codebase or execute commands. Granting only the tools a role needs enforces the security requirement structurally instead of relying on instructions or approval prompts. Naming Grep and Glob in the Agent SDK tool options also restores them on macOS, Linux and WSL, where current releases otherwise leave them out and search through Bash.",
+    "rationale": [
+      "A prompt instruction cannot guarantee the requirement while Edit, Write and Bash remain available to the agent.",
+      "Bash can run any command, including ones that modify files, so it breaks the rule that the agent can never change anything.",
+      "",
+      "Write is not needed to answer questions, and relying on approval prompts adds risk compared with not granting the tool at all."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.5-012",
+    "domain": 2,
+    "task": "2.5",
+    "scenario": 4,
+    "stem": "Your agent is sizing a migration away from the `moment` date library in a 12,000-file repository and needs the list of files that call `moment(` so that it can split the work across subagents. Its first Grep, run in `content` mode, returned 9,000 matching lines and consumed a large share of its context.\n\nWhich adjustment best serves this goal?",
+    "options": [
+      "Run Grep in `files_with_matches` mode, which returns only the paths of the matching files without any line content.",
+      "Run Grep in `content` mode with three lines of context around each match, so that each usage can be judged before splitting.",
+      "Run Grep in `content` mode but keep only the first 50 results, so that the output stays small enough to fit in context.",
+      "Use Glob with the pattern `**/*moment*` to find files related to the library, then assign those files to the subagents."
+    ],
+    "answer": 0,
+    "explanation": "Grep's output mode should match the question being asked. `files_with_matches`, which is the default, returns just the matching paths, which is exactly what is needed to divide files between subagents, while `content` mode belongs to the later stage where each usage is examined.",
+    "rationale": [
+      "",
+      "Context lines multiply the output it was trying to reduce, and per-line detail is not needed to divide files between subagents.",
+      "Capping the output returns an incomplete list, so files beyond the first 50 matches would be missing from the plan.",
+      "Glob matches file names, and most files that call `moment(` do not have the library's name anywhere in their path."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.5-013",
+    "domain": 2,
+    "task": "2.5",
+    "scenario": 4,
+    "stem": "Your agent generates boilerplate for a new refunds endpoint. It must create `src/handlers/refunds.ts` from a template and register the handler by adding one entry to the `handlers` array in the existing 900-line `src/handlers/index.ts`.\n\nWhich combination of tool calls is most appropriate?",
+    "options": [
+      "Write both files, regenerating the complete 900-line `index.ts` with the new handler entry included in its `handlers` array.",
+      "Write the new `refunds.ts` file, then Edit `index.ts` using an `old_string` from the `handlers` array to add the entry.",
+      "Copy an existing handler with Bash, then Edit both files with `replace_all` set to true to swap the old name for the new.",
+      "Use Bash heredocs to create `refunds.ts` and to append the registration line to the end of `index.ts` in one command."
+    ],
+    "answer": 1,
+    "explanation": "Write is the tool for creating a new file with its full contents, and Edit is the tool for a targeted change to an existing one. Anchoring the Edit on text in the `handlers` array inserts the entry exactly where it belongs and leaves the rest of the file untouched.",
+    "rationale": [
+      "Regenerating a 900-line file for a one-line insertion risks unintended changes anywhere in it, which a targeted Edit avoids.",
+      "",
+      "Replace-all in `index.ts` would also rename the existing handler's registration, breaking that endpoint instead of adding one.",
+      "Appending puts the entry after the end of the file's code rather than inside the `handlers` array, so the handler is never registered."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.5-014",
+    "domain": 2,
+    "task": "2.5",
+    "scenario": 4,
+    "stem": "Your platform team's Agent SDK agent is preparing an upgrade of the Terraform AWS provider in a 9,000-file monorepo. It must first list every Terraform module, each identified by a file named `main.tf`, and then find which `.tf` files still use the deprecated `aws_s3_bucket_object` resource. The agent has Read, Write, Edit, Bash, Grep and Glob.\n\nWhich two tool uses should the agent make for these steps?",
+    "options": [
+      "Glob with the pattern `**/*aws_s3_bucket_object*` to find the files that use the deprecated resource",
+      "Glob with the pattern `**/main.tf` to list every module's main file, wherever it sits in the tree",
+      "Grep for `aws_s3_bucket_object` limited to `*.tf` files, returning only the paths of matching files",
+      "Read every `.tf` file in the repository in turn and note which of them mention the deprecated resource",
+      "Bash running `find . -name '*.tf' -exec cat {} +` so that the agent can scan all the Terraform code"
+    ],
+    "answer": [
+      1,
+      2
+    ],
+    "explanation": "The two steps need different tools. Finding files by name is a path-matching job, so Glob with `**/main.tf` lists every module's main file at any depth. Finding which files use a resource is a content search, so Grep for `aws_s3_bucket_object` restricted to `.tf` files returns just the paths to work on, without loading file contents into context.",
+    "rationale": [
+      "Glob matches file paths, not file contents, and resource names do not appear in Terraform file names, so this pattern finds nothing useful.",
+      "",
+      "",
+      "Reading thousands of files one by one spends a large share of context on files that never use the resource, when a content search finds the right ones directly.",
+      "Printing every Terraform file into the conversation floods the context, which is exactly the cost a targeted Grep avoids."
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

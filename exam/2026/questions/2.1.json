@@ -1,0 +1,452 @@
+[
+  {
+    "id": "legris-002",
+    "domain": 2,
+    "task": "2.1",
+    "scenario": 1,
+    "stem": "Production logs show the agent frequently calls `get_customer` when users ask about orders, instead of calling `lookup_order`. Both tools have minimal descriptions and accept similar identifier formats. What's the most effective first step to improve tool selection reliability?",
+    "options": [
+      "Add few-shot examples to the system prompt demonstrating correct tool selection patterns, with 5-8 examples.",
+      "Expand each tool's description with the input formats it handles, example queries, edge cases and when to use it over the other.",
+      "Implement a routing layer that parses user input before each turn and pre-selects the appropriate tool based on detected keywords.",
+      "Consolidate both tools into a single `lookup_entity` tool that accepts any identifier and internally determines which backend to query."
+    ],
+    "answer": 1,
+    "explanation": "Tool descriptions are the primary mechanism the model uses to choose between tools, and two minimal descriptions for tools that accept similar identifiers leave it guessing. Expanding each description with input formats, example queries, edge cases and the boundary with the similar tool fixes the root cause directly and cheaply, which is what a first step should do.",
+    "rationale": [
+      "Few-shot examples add tokens to every request and patch the symptom while the tool descriptions themselves stay indistinguishable.",
+      "",
+      "A keyword routing layer is over-engineered for a first step and brittle against phrasings it does not anticipate.",
+      "Merging the tools means redesigning the interface and backend logic, which is more effort than a first step warrants when the descriptions are the cause."
+    ],
+    "source": "legris",
+    "sourceRef": "Q2",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-030",
+    "domain": 2,
+    "task": "2.1",
+    "scenario": 1,
+    "stem": "Your customer support agent has a `lookup_order` tool that is called at the right times, but frequently returns errors. Logs show the agent passes free-text descriptions like \"order from last Tuesday\" instead of the required ISO-8601 timestamp format. The tool description reads: \"Retrieves order details given a date or identifier.\" No examples or format constraints are provided.\n\nWhat change to the tool definition would most directly reduce these input format errors?",
+    "options": [
+      "Add the accepted input formats, format constraints and example inputs to the tool description, so the model knows how to format calls.",
+      "Add a line to the system prompt telling the agent \"Always use ISO-8601 format whenever you call lookup_order.\"",
+      "Add input schema validation to `lookup_order` that rejects malformed inputs and returns an error message to the agent.",
+      "Split `lookup_order` into `lookup_order_by_id` and `lookup_order_by_date`, so that each tool has a narrower purpose."
+    ],
+    "answer": 0,
+    "explanation": "The agent already picks the right tool, so the failure is in how it fills the input, and the description gives no format or examples. Putting format constraints, accepted values and example inputs in the tool description gives the model that guidance at the moment it builds the call. For format-sensitive parameters the Claude API's optional `input_examples` field can add schema-validated examples as well.",
+    "rationale": [
+      "",
+      "A system prompt line sits away from the tool definition and is more fragile than format guidance in the description the model consults when it builds the call.",
+      "Validation catches malformed inputs only after they are sent, so the agent still makes the mistake and spends extra turns on error cycles.",
+      "Splitting the tool addresses disambiguation, but the agent already chooses correctly, so the date format problem would remain."
+    ],
+    "source": "legris",
+    "sourceRef": "Q30",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-031",
+    "domain": 2,
+    "task": "2.1",
+    "scenario": 1,
+    "stem": "Your customer support agent has three tools with overlapping names and descriptions: `get_account_info` (\"Get information about the account\"), `fetch_account_details` (\"Fetch account details\"), and `retrieve_customer_record` (\"Retrieve customer information\"). All three call different backend systems with different data. The agent frequently picks the wrong tool.\n\nWhich approach most effectively resolves the misrouting?",
+    "options": [
+      "Add a system prompt instruction listing all three tools and specifying exactly when each should be used based on the request type.",
+      "Rename each tool after its distinct data source, and rewrite its description to say what it returns, which backend it queries and when to use it.",
+      "Consolidate all three into one `get_customer_data` tool with a `source` parameter that names the backend system to query.",
+      "Keep the current tools but have the agent call all three on every account question, then merge the responses in post-processing."
+    ],
+    "answer": 1,
+    "explanation": "When names and descriptions overlap, the model has no signal to tell the tools apart, so it misroutes. Renaming each tool after its backend and describing what it returns, where the data comes from and when to use it removes the overlap at its source, which is the remedy the exam guide gives for this pattern.",
+    "rationale": [
+      "A system prompt list may reduce misrouting, but the tool names and descriptions stay indistinguishable at the point where the model chooses.",
+      "",
+      "One tool with a `source` parameter moves the same routing decision into a parameter value without making the choice any clearer.",
+      "Calling every tool on every question triples backend load and context use, and merging three different datasets does not tell the agent which one answers the question."
+    ],
+    "source": "legris",
+    "sourceRef": "Q31",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.1-001",
+    "domain": 2,
+    "task": "2.1",
+    "scenario": 1,
+    "stem": "Your support agent's system prompt includes the line \"Whenever the customer mentions a refund, call `process_refund`.\" The `process_refund` description correctly says that it issues a new refund and must not be used to check status. Logs show the agent calling `process_refund` when customers ask \"has my refund come through yet?\", creating duplicate refund requests that finance has to reverse.\n\nWhat is the most effective fix?",
+    "options": [
+      "Add a warning in capital letters to the `process_refund` description saying it must never be used for status checks.",
+      "Replace the keyword rule with intent-based guidance, so status questions go to `lookup_order` instead of a refund.",
+      "Add a `confirm` parameter to `process_refund` that the agent must set to true before the tool creates a new refund.",
+      "Add five few-shot examples of status questions to the system prompt while keeping the existing keyword rule in place."
+    ],
+    "answer": 1,
+    "explanation": "A keyword-triggered instruction in the system prompt overrides an otherwise well-written tool description, because the agent follows the explicit rule whenever the word appears. The exam guide calls for reviewing system prompts for keyword-sensitive instructions, and replacing this one with guidance about the customer's intent removes the unintended association.",
+    "rationale": [
+      "The description already states the boundary, and the system prompt rule wins however emphatically the description is written.",
+      "",
+      "An agent that misreads the request would simply set the flag, so the extra parameter adds friction without fixing the misrouting.",
+      "Examples that contradict an explicit rule leave the agent with conflicting guidance, and the keyword rule still fires on every mention of a refund."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.1-002",
+    "domain": 2,
+    "task": "2.1",
+    "scenario": 1,
+    "stem": "`process_refund` takes a free-text `reason` parameter described as \"Why the refund is being issued.\" Finance reporting requires one of six codes (`DAMAGED`, `LATE_DELIVERY`, `WRONG_ITEM`, `NOT_AS_DESCRIBED`, `DUPLICATE_CHARGE` and `GOODWILL`), and a nightly job rejects about 30% of refunds because the agent wrote phrases such as \"box arrived crushed\".\n\nWhich change to the tool interface most directly fixes this?",
+    "options": [
+      "Add a post-processing script that maps the agent's free-text reasons to the nearest finance code before the nightly job.",
+      "Add a system prompt paragraph that lists the six finance codes and asks the agent to use one whenever it issues a refund.",
+      "Split `process_refund` into six tools, one per reason code, so that the agent picks the code by picking the tool to call.",
+      "Define `reason` as an enum of the six codes in the input schema, and describe in the parameter when each code applies."
+    ],
+    "answer": 3,
+    "explanation": "Constraining the parameter to an enum in the input schema makes the valid values part of the interface, and per-code guidance in the parameter description tells the agent which one fits. Anthropic's tool design guidance is to describe expected inputs clearly and enforce them with strict data models, rather than accept free text that downstream systems cannot parse.",
+    "rationale": [
+      "Guessing codes from free text after the fact introduces silent misclassification into finance reporting instead of capturing the right code at source.",
+      "Guidance in the system prompt is weaker than a schema constraint and sits away from the tool where the decision is made, so drift continues.",
+      "Six near-identical tools multiply the selection problem and duplicate the refund logic for what is really a single parameter.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.1-003",
+    "domain": 2,
+    "task": "2.1",
+    "scenario": 3,
+    "stem": "In your research system the document analysis subagent has two tools, `analyze_content` (\"Analyses content and returns key information\") and `analyze_document` (\"Analyses a document and returns key information\"). `analyze_content` was built to parse web search results, and `analyze_document` parses uploaded PDFs. The subagent chooses between them almost at random.\n\nWhich change most directly resolves the misrouting?",
+    "options": [
+      "Rename `analyze_content` to `extract_web_results`, and rewrite both descriptions around the input each expects and returns.",
+      "Merge both tools into one `analyze` tool with a `type` parameter, and let the subagent decide which type each input is.",
+      "Add a line to the subagent's system prompt explaining that web content and documents are analysed by different tools.",
+      "Add a routing step that inspects each input's file extension before the subagent chooses between the two existing analysis tools."
+    ],
+    "answer": 0,
+    "explanation": "Near-identical names and descriptions give the model nothing to tell the tools apart, so selection becomes a coin toss. Renaming the web tool to reflect its purpose and rewriting both descriptions around their distinct inputs and outputs removes the overlap at its source, which is the remedy the exam guide gives for this pattern.",
+    "rationale": [
+      "",
+      "A generic tool with a `type` parameter moves the same ambiguous decision into a parameter value instead of resolving it.",
+      "A general note leaves the tool names and descriptions indistinguishable, so the model still has no reliable signal at the point of choice.",
+      "A bespoke routing step is heavier than fixing two descriptions, and web results do not reliably carry file extensions to route on."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.1-004",
+    "domain": 2,
+    "task": "2.1",
+    "scenario": 3,
+    "stem": "The document analysis subagent has one generic tool, `analyze_document(document, instructions)`. The synthesis agent expects claim-level data with source quotes, but the tool's output varies between free-text summaries, bullet lists and tables depending on how the subagent phrases `instructions`, and checking claims against their sources is often skipped entirely.\n\nWhich redesign best addresses these problems?",
+    "options": [
+      "Add an `output_format` parameter to `analyze_document` that accepts `summary`, `list` or `table` as values on each call.",
+      "Expand the `analyze_document` description with examples of good instructions for summaries, extraction and claim checks.",
+      "Split it into `extract_data_points`, `summarize_content` and `verify_claim_against_source`, each with a defined contract.",
+      "Have the synthesis agent normalise whatever shape `analyze_document` returns before it uses that data in the final report."
+    ],
+    "answer": 2,
+    "explanation": "A generic tool whose behaviour depends on free-form instructions has no stable contract, so its outputs vary and steps such as verification are easy to skip. Purpose-specific tools with defined input and output contracts make each operation explicit and selectable, which is the split the exam guide uses as its example.",
+    "rationale": [
+      "A format switch still leaves one tool doing three jobs without a defined contract, and it does nothing to make claim verification a distinct step.",
+      "Better examples may improve phrasing, but the output still depends on free-text instructions and verification remains optional.",
+      "",
+      "Normalising inconsistent output downstream treats the symptom and adds a fragile parsing step instead of fixing the interface."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.1-005",
+    "domain": 2,
+    "task": "2.1",
+    "scenario": 3,
+    "stem": "The web search subagent's `search_web` tool returns the full HTML of the top 10 pages for every query, often more than 60,000 tokens. The subagent runs out of context after two or three searches, and most of the HTML is navigation menus and adverts that it never uses.\n\nWhich tool interface change is most appropriate?",
+    "options": [
+      "Cut the results to two pages per query, so that the full HTML of every search fits within the subagent's available context window.",
+      "Have `search_web` return titles, URLs, dates and snippets, and add a `fetch_page` tool returning one page's cleaned text.",
+      "Move the subagent to a model with a larger context window and keep the full HTML, so that no page content is ever lost.",
+      "Tell the subagent in its system prompt to skim the HTML and ignore menus and adverts when it reads each search result."
+    ],
+    "answer": 1,
+    "explanation": "Tool responses should fit the agent's context budget, returning high-signal information and letting the agent ask for detail when it needs it. Splitting discovery (concise results) from retrieval (one cleaned page at a time) lets the subagent scan many results and read only what matters, in line with Anthropic's guidance on token-efficient tool responses.",
+    "rationale": [
+      "Cutting to two results sacrifices research coverage and still wastes most of each response on markup.",
+      "",
+      "A larger window only postpones the problem, since every token of menus and adverts is still read and paid for.",
+      "The tokens are consumed as soon as the tool returns, so asking the subagent to ignore them saves nothing."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.1-006",
+    "domain": 2,
+    "task": "2.1",
+    "scenario": 3,
+    "stem": "Your coordinator delegates to subagents defined in the Agent SDK's `agents` option. The web search agent's description is \"Finds information\" and the document analysis agent's description is \"Helps with research\". When users attach PDFs and ask for a summary, the coordinator often sends the task to the web search agent, which searches the internet instead of reading the files.\n\nWhat is the most effective fix?",
+    "options": [
+      "Give the web search agent the `Read` tool as well, so that it can handle attached PDFs when the coordinator sends them.",
+      "Add a coordinator rule that any message containing the word PDF must always go to the document analysis agent.",
+      "Merge the two subagents into one research agent with both toolsets, so that the coordinator no longer has to choose.",
+      "Rewrite each subagent's description to state what it handles, the inputs it expects and when to use it over the other."
+    ],
+    "answer": 3,
+    "explanation": "The coordinator chooses a subagent from its description in much the same way the model chooses a tool, so vague descriptions cause misrouting. Descriptions that state each agent's purpose, expected inputs and boundary with the other give the coordinator the signal it needs without weakening specialisation.",
+    "rationale": [
+      "Spreading tools beyond an agent's speciality makes its tool selection less reliable and leaves the routing problem unsolved.",
+      "A keyword rule creates brittle associations, missing attachments described differently and misrouting messages that merely mention a PDF.",
+      "Merging the agents gives up the specialisation the architecture relies on, and one agent holding every tool selects tools less reliably.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.1-007",
+    "domain": 2,
+    "task": "2.1",
+    "scenario": 3,
+    "stem": "Your coordinator's system prompt says \"If the question includes 'latest' or 'current', use the web search agent.\" The document analysis agent has a clear description covering the curated internal report library, which is updated daily. Questions such as \"What is the latest figure in our Q3 market report?\" go to web search, which returns unrelated public articles.\n\nWhat should you change first?",
+    "options": [
+      "Add the internal report library to the web search agent's tools, so that its searches can also return the internal reports.",
+      "Expand the document analysis agent's description with more detail about what the internal report library contains.",
+      "Replace the keyword rule with guidance based on where the information lives, and let agent descriptions drive delegation.",
+      "Add more trigger words to the rule, such as 'our' and 'internal', that send matching questions to document analysis."
+    ],
+    "answer": 2,
+    "explanation": "The keyword instruction overrides the document analysis agent's accurate description whenever 'latest' appears, regardless of where the answer lives. Replacing keyword triggers with guidance about the information source removes the unintended association, which is why the exam guide warns that keyword-sensitive instructions can override well-written descriptions.",
+    "rationale": [
+      "Giving web search access to internal reports blurs the agents' roles and hides the faulty rule instead of fixing it.",
+      "The description is already accurate, and the explicit keyword rule takes precedence however detailed it becomes.",
+      "",
+      "More keywords stack brittle rules on top of each other and will misroute the next phrasing nobody anticipated."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.1-008",
+    "domain": 2,
+    "task": "2.1",
+    "scenario": 4,
+    "stem": "Your developer agent has the built-in `Grep` tool and an MCP tool, `code_search`, whose description is \"Searches code.\" `code_search` queries a cross-repository index that resolves symbol definitions and every call site across 40 services. When engineers ask where `PaymentClient.charge` is used, the agent runs `Grep` in the current repository only and misses most call sites.\n\nWhich change most directly improves tool selection?",
+    "options": [
+      "Remove `Grep` from the agent's tools, so that it has no choice but to use `code_search` for every search it runs.",
+      "Expand the `code_search` description to cover its cross-repository index, its output and when to prefer it to `Grep`.",
+      "Rename `code_search` to `grep_all_repos` so that the agent links it with the familiar built-in tool when it searches.",
+      "Add a `PreToolUse` hook that blocks every `Grep` call and returns a message telling the agent to use `code_search`."
+    ],
+    "answer": 1,
+    "explanation": "With a two-word description, the agent has no reason to prefer the MCP tool over the familiar built-in one. Describing what `code_search` can do that `Grep` cannot (cross-repository symbol resolution), what it returns and when to choose it gives the agent the information it needs at the moment of selection.",
+    "rationale": [
+      "`Grep` remains the right tool for exact pattern searches in the working tree, so removing it trades one failure for another.",
+      "",
+      "The new name implies plain-text grep behaviour, hiding the symbol resolution that makes the tool valuable, and still says nothing about when to use it.",
+      "Blocking every `Grep` call is heavy-handed enforcement for a selection problem caused by a thin description."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.1-009",
+    "domain": 2,
+    "task": "2.1",
+    "scenario": 4,
+    "stem": "Your internal MCP server exposes one tool, `repo_admin(action, repo, branch)`, where `action` can be `list_branches`, `create_branch`, `delete_branch` or `force_push`, and the description lists the actions in one sentence. After the agent deleted a release branch while trying to list branches, the platform team wants a safer interface.\n\nWhich redesign fits best?",
+    "options": [
+      "Keep `repo_admin`, and add a sentence to its description asking the agent to double-check `action` before each call.",
+      "Keep `repo_admin`, and add a `dry_run` parameter that defaults to false so the agent can preview risky actions.",
+      "Move the list of valid actions into the system prompt, where the agent can review them before calling `repo_admin`.",
+      "Split it into separate tools such as `list_branches` and `delete_branch`, each with its own description and inputs."
+    ],
+    "answer": 3,
+    "explanation": "A multi-action tool hides very different risk levels behind one name and one parameter, so a single mistaken value turns a read into a destructive write. Purpose-specific tools give each operation its own description and inputs, and let read-only tools be granted freely while destructive ones are restricted or require approval. Anthropic's tool guidance favours grouping related operations behind an `action` parameter to reduce selection ambiguity, but that suits operations of similar risk, whereas separate tools let permission rules and annotations such as `readOnlyHint` apply to each operation.",
+    "rationale": [
+      "A request to double-check is advisory and leaves reads and destructive writes one parameter value apart.",
+      "A preview that is off by default protects nothing in the case that went wrong, where the agent did not realise it was choosing a destructive action.",
+      "Relocating the action list does not separate the operations, so the same parameter mistake can still delete a branch.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.1-010",
+    "domain": 2,
+    "task": "2.1",
+    "scenario": 4,
+    "stem": "Your agent investigates production incidents with an MCP tool, `get_logs(service)`, which returns every log line from the past 24 hours, often 200,000 lines. Responses are cut off at the client's size limit, the agent reasons from whichever lines survive, and it frequently misses the error that started the incident.\n\nWhich change to the tool interface is most effective?",
+    "options": [
+      "Add time range, severity and text filters, paginate results, and say in truncated responses how to narrow the query.",
+      "Raise the client's response size limit so that the full 24 hours of log lines reach the agent in a single response.",
+      "Have `get_logs` return a random sample of 500 lines from the period, so that each response fits within the limit.",
+      "Tell the agent in its system prompt to read the logs carefully and focus on the earliest errors in the lines it gets."
+    ],
+    "answer": 0,
+    "explanation": "Tools that can return huge outputs should let the agent ask for exactly what it needs through filtering, range selection and pagination. When a response must be truncated, saying so and suggesting how to narrow the query steers the agent towards efficient calls, which is the approach Anthropic recommends for token-efficient tools.",
+    "rationale": [
+      "",
+      "A higher limit floods the context with irrelevant lines and still fails on the next, larger incident.",
+      "Random sampling will usually drop the handful of lines that matter, such as the first error, while hiding that anything was dropped.",
+      "No instruction lets the agent read lines it never received, so a prompt cannot fix silent truncation."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.1-011",
+    "domain": 2,
+    "task": "2.1",
+    "scenario": 4,
+    "stem": "Your MCP server exposes `find_symbol(name)` and `get_symbol_source(symbol_ref)`. `find_symbol` returns internal numeric references such as `48213`, but its description does not mention them, and the `symbol_ref` parameter is described only as \"the symbol\". The agent keeps passing names such as `OrderService.cancel` to `get_symbol_source`, which fails.\n\nWhich change most directly fixes the chaining failure?",
+    "options": [
+      "Add a system prompt rule telling the agent always to call `find_symbol` before it calls `get_symbol_source`.",
+      "Retry failed `get_symbol_source` calls inside the MCP server, using the closest symbol name that the server can find.",
+      "Document what `find_symbol` returns, and describe `symbol_ref` as the numeric reference from it, with an example.",
+      "Merge both tools into one that returns the full source of every matching symbol, so no reference is passed on."
+    ],
+    "answer": 2,
+    "explanation": "Tools that are meant to be chained need explicit contracts, so the agent can see that one tool's output is the next tool's input. Describing the returned reference and naming the parameter precisely, for example renaming it `symbol_id` and giving a sample value, removes the ambiguity that leads the agent to pass names.",
+    "rationale": [
+      "Calling the tools in order does not help if the agent still does not know which part of the output to pass, which is the actual failure.",
+      "Silent fuzzy matching can return the wrong symbol's source without telling the agent that its input was invalid.",
+      "",
+      "Returning full source for every match can flood the context for common names, and it removes a useful two-step lookup instead of documenting it."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.1-012",
+    "domain": 2,
+    "task": "2.1",
+    "scenario": 6,
+    "stem": "Your extraction pipeline gives Claude two tools, `extract_invoice` (\"Extracts data from invoices\") and `extract_receipt` (\"Extracts data from receipts\"). Credit notes and pro forma invoices make up 8% of documents, and Claude routes them inconsistently, so downstream accounting books some credit notes as new charges.\n\nWhat is the most effective change?",
+    "options": [
+      "Add a third generic tool, `extract_other`, for any document that Claude cannot confidently class as invoice or receipt.",
+      "Expand both descriptions to define the documents each covers, with explicit rules for credit notes and pro formas.",
+      "Add few-shot examples of typical invoices and receipts to the system prompt, leaving both tool descriptions as they are.",
+      "Have downstream accounting reject records with a negative total and send them back to staff for manual re-keying."
+    ],
+    "answer": 1,
+    "explanation": "Minimal descriptions leave edge cases undefined, so the model guesses, and guesses differently each time. Stating each tool's scope, typical inputs and how boundary cases such as credit notes and pro formas are handled gives the model a rule to apply, which is the role the exam guide assigns to tool descriptions.",
+    "rationale": [
+      "A catch-all tool gives uncertain documents somewhere to go without defining how credit notes should be extracted, so their sign and meaning are still lost.",
+      "",
+      "Examples of typical invoices and receipts do not say where credit notes and pro formas belong, which is exactly where routing fails.",
+      "Rejecting negative totals catches some symptoms late and adds manual work, while misrouted pro formas pass through unnoticed."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.1-013",
+    "domain": 2,
+    "task": "2.1",
+    "scenario": 6,
+    "stem": "Your `record_contract_terms` extraction tool has a field called `date`, described as \"The contract date.\" Contracts typically show a signature date, an effective date and a termination date. Reviewers find that `date` holds a different one of these from contract to contract, and the renewals team has missed two notice deadlines as a result.\n\nWhich change to the tool definition best addresses this?",
+    "options": [
+      "Add a system prompt sentence asking Claude to use whichever contract date seems most important to the business.",
+      "Keep the `date` field and require ISO 8601 format, so that every extracted value can be parsed reliably by downstream code.",
+      "Replace `date` with a free-text `dates` field where Claude lists every date it finds in the contract with a label.",
+      "Replace `date` with `signature_date`, `effective_date` and `termination_date`, each described with where it appears."
+    ],
+    "answer": 3,
+    "explanation": "An ambiguous field name and description invite inconsistent interpretations, and no amount of formatting fixes a semantic ambiguity. Unambiguously named fields, each described with what it means and where it is usually found, make the expected input explicit, in line with Anthropic's advice to name parameters unambiguously.",
+    "rationale": [
+      "\"Most important\" is itself ambiguous, so Claude would still pick different dates for different contracts.",
+      "A consistent format makes values parseable but does not settle which date the field should contain.",
+      "Free-text lists move the ambiguity downstream, where code must work out which labelled date the renewals team needs.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.1-014",
+    "domain": 2,
+    "task": "2.1",
+    "scenario": 6,
+    "stem": "Your extraction service uses one tool, `extract_fields`, whose schema has 140 optional properties covering invoices, purchase orders, bills of lading and customs declarations. Claude often fills invoice properties when reading purchase orders, and outputs are full of nulls that downstream validation struggles to interpret.\n\nWhich redesign is most appropriate?",
+    "options": [
+      "Classify each document first, then extract with a tool for that type whose schema holds only the fields it needs.",
+      "Mark all 140 properties as required, so that Claude must consider every field explicitly for each document it reads.",
+      "Note in each property's description which document types it belongs to, and keep the single shared extraction tool.",
+      "Strip null values from the output after extraction, so that validation only ever receives the fields that were filled."
+    ],
+    "answer": 0,
+    "explanation": "One generic tool with a sprawling optional schema has no clear contract for any document type, which invites cross-type contamination. Purpose-specific extraction tools, each with a focused schema, give every call a defined input and output contract, and a classification step decides which one applies.",
+    "rationale": [
+      "",
+      "Making every property required pressures Claude to invent values for fields that do not exist in the document.",
+      "Per-property notes help a little, but the model still works through 140 fields for every document and the output contract stays tangled.",
+      "Stripping nulls hides which fields were absent and does nothing to stop invoice values appearing in purchase order records."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.1-015",
+    "domain": 2,
+    "task": "2.1",
+    "scenario": 4,
+    "stem": "Your developer productivity agent connects to two MCP servers. The Jira server's `search_issues` tool is described as \"Searches tickets\", and the incident server's `search_incidents` tool is described as \"Searches tickets and incidents\". The system prompt also says \"When an engineer mentions an outage, search tickets first.\" Engineers who ask what caused last month's payment outage get Jira feature requests instead of incident timelines and post-mortems.\n\nWhich two changes would each directly reduce this misrouting?",
+    "options": [
+      "Reorder the tool definitions so that `search_incidents` appears before `search_issues` in the list.",
+      "Replace the keyword instruction about outages with guidance based on what each data source holds.",
+      "Set `tool_choice` to `{\"type\": \"any\"}` so that the agent must call one of the tools on every turn.",
+      "Rewrite both descriptions to state what each source contains and when to use it over the other.",
+      "Add a system prompt line telling the agent to think carefully before it chooses a search tool."
+    ],
+    "answer": [
+      1,
+      3
+    ],
+    "explanation": "The misrouting has two independent causes, and fixing either one reduces it. The keyword instruction ties the word \"outage\" to searching tickets, which pulls the agent towards `search_issues` whatever the descriptions say, so replacing it with guidance about where each kind of information lives removes that pull. The near-identical descriptions give the model nothing to tell the tools apart, so rewriting them to say what each source holds, and when to use one over the other, lets the descriptions do their job as the main selection signal.",
+    "rationale": [
+      "Tool order is not how the model chooses between tools, and with overlapping descriptions and a keyword rule it would still misroute.",
+      "",
+      "The agent is already calling a search tool for these questions, and `any` only forces some tool call without changing which tool is chosen.",
+      "",
+      "A general reminder to be careful gives the model no new information to tell the tools apart, and the keyword rule still points outage questions at tickets."
+    ],
+    "source": "claude",
+    "reviewed": null
+  },
+  {
+    "id": "claude-2.1-016",
+    "domain": 2,
+    "task": "2.1",
+    "scenario": 6,
+    "stem": "Your extraction pipeline gives Claude a `convert_currency` tool, described only as \"Converts currency\", that converts invoice totals into sterling for the finance ledger. Its `amount` and `currency` parameters are both free-text strings. Logs show that about 12% of calls fail because Claude passes values such as \"€1.234,50\" or \"1,234.50 EUR\" in `amount`, and that Claude also calls the tool on invoices already in sterling, adding a wasted round trip to 60% of documents.\n\nWhich two changes to the tool definition address these problems?",
+    "options": [
+      "Type `amount` as a number and `currency` as an ISO 4217 code, with an example call in the description.",
+      "Retry each failed call automatically with the same arguments until the conversion service accepts it.",
+      "Have the tool strip every character except digits from `amount` before it converts the value given.",
+      "Force `convert_currency` with `tool_choice` on every request so that each total always passes through it.",
+      "State in the description that the tool is only for non-sterling totals and is not needed for GBP ones."
+    ],
+    "answer": [
+      0,
+      4
+    ],
+    "explanation": "Each problem has its own fix in the tool definition. Typing `amount` as a number and `currency` as an ISO 4217 code, with an example call, tells Claude the exact input format, so it stops passing locale-formatted strings with currency symbols. Stating that the tool is only for totals not already in sterling gives Claude the boundary it lacks, so it skips the call for GBP invoices instead of converting them into themselves.",
+    "rationale": [
+      "",
+      "Retrying with identical arguments repeats the same malformed input, so every retry fails in the same way.",
+      "Stripping separators silently changes values, turning \"€1.234,50\" into 123450, so failed calls become wrong ledger entries instead of disappearing.",
+      "Forcing the tool on every request guarantees the wasted call on sterling invoices instead of removing it.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

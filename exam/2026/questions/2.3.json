@@ -1,0 +1,429 @@
+[
+  {
+    "id": "legris-009",
+    "domain": 2,
+    "task": "2.3",
+    "scenario": 3,
+    "stem": "The synthesis agent frequently needs to verify specific claims while combining findings. Currently, this creates 2-3 round trips per task, increasing latency by 40%. 85% of verifications are simple fact-checks; 15% require deeper investigation. What's the most effective approach to reduce overhead while maintaining reliability?",
+    "options": [
+      "Give the synthesis agent a scoped `verify_fact` tool for simple lookups, and keep routing complex verifications through the coordinator to web search.",
+      "Have the synthesis agent accumulate all verification needs and return them as a batch to the coordinator at the end of its pass.",
+      "Give the synthesis agent access to all web search tools so it can handle any verification need directly without round-trips.",
+      "Have the web search agent proactively cache extra context around each source during initial research, anticipating what the synthesis agent might need to verify."
+    ],
+    "answer": 0,
+    "explanation": "A scoped `verify_fact` tool covers the 85% of simple checks without a round trip, while the 15% that need deeper investigation still go through the coordinator to the web search agent. This gives the synthesis agent a limited cross-role tool for a high-frequency need, in line with least privilege, without handing it the full search toolset.",
+    "rationale": [
+      "",
+      "Batching every verification until the end of the pass creates a blocking dependency, so synthesis cannot use the verified facts while it works.",
+      "The full web search toolset over-provisions the synthesis agent and invites it to start new research instead of synthesising.",
+      "Speculative caching cannot anticipate every claim that will need checking, and it bloats the findings passed to synthesis."
+    ],
+    "source": "legris",
+    "sourceRef": "Q9",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-035",
+    "domain": 2,
+    "task": "2.3",
+    "scenario": 3,
+    "stem": "You are building a multi-agent research system with a synthesis agent whose sole job is combining findings from subagents and producing a structured report. You have given the synthesis agent access to all 18 tools in your system: web search, file reading, database queries, email sending, calendar access, and more, reasoning that more tools provide more flexibility.\n\nWhat problem does this configuration most likely introduce?",
+    "options": [
+      "The synthesis agent will stop calling tools altogether, because it is overwhelmed by having so many choices to weigh.",
+      "Tools outside its specialisation make misuse more likely, such as the synthesis agent starting new web searches instead of synthesising findings.",
+      "Eighteen tool schemas will exceed the context window limit for tool definitions, so every request fails with an API error.",
+      "The additional tools will slow down the synthesis agent because the model must read all tool descriptions before producing output."
+    ],
+    "answer": 1,
+    "explanation": "Tools outside an agent's role degrade its tool selection and tempt it to do work that belongs elsewhere. A synthesis agent holding web search will sometimes start new searches instead of working with the findings it was given, which breaks the intended workflow, so each agent should hold only the tools its role needs.",
+    "rationale": [
+      "This overstates the effect, because the agent still calls tools but calls the wrong ones more often.",
+      "",
+      "Eighteen tools with typical schemas fit comfortably in context, so this is not a realistic failure mode.",
+      "Tool definitions do add input tokens, but the main problem is degraded tool selection rather than speed."
+    ],
+    "source": "legris",
+    "sourceRef": "Q35",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-036",
+    "domain": 2,
+    "task": "2.3",
+    "scenario": 1,
+    "stem": "Your customer support system's `draft_response` agent runs on Claude Haiku 4.5 through the Messages API. Its final request in each conversation must produce a structured JSON summary by calling the `generate_summary` tool, and you want to guarantee that call every time, not optionally.\n\nWhich `tool_choice` configuration for that final request achieves this?",
+    "options": [
+      "Set `tool_choice` to `{\"type\": \"auto\"}` so that the model decides for itself whether the summary tool is needed.",
+      "Set `tool_choice` to `{\"type\": \"any\"}` so that the model must call a tool, though it may choose a different one.",
+      "Set `tool_choice` to `{\"type\": \"tool\", \"name\": \"generate_summary\"}` so that the model must call that tool.",
+      "Remove every other tool from the agent's tool list, so that `generate_summary` is the only tool it can call."
+    ],
+    "answer": 2,
+    "explanation": "Forced tool selection with `{\"type\": \"tool\", \"name\": \"generate_summary\"}` guarantees that the request calls that specific tool. Forced selection works on models such as Claude Haiku 4.5 and Sonnet 4.6 (though not with manual extended thinking), whereas Claude Opus 5.5, Sonnet 5.5, Fable 5.1 and 5.2 and Mythos 5.1 and 5.2 reject it with a 400 error.",
+    "rationale": [
+      "`auto` lets the model reply in text without calling any tool, so the summary is not guaranteed.",
+      "`any` guarantees a tool call but not which tool, so the model could call a different one.",
+      "",
+      "With a single tool and `tool_choice` left at `auto`, the model can still answer in text, and removing tools strips ones the agent needs for its drafting steps."
+    ],
+    "source": "legris",
+    "sourceRef": "Q36",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.3-001",
+    "domain": 2,
+    "task": "2.3",
+    "scenario": 1,
+    "stem": "Your support system uses a triage agent that classifies requests and a refund specialist agent whose prompt holds the refund policy checks (order age, prior refunds and amount limits). During prototyping the triage agent was also given `process_refund` for convenience. An audit of 4,000 conversations finds that in 6% of them the triage agent issued the refund itself, skipping every policy check.\n\nWhich change most directly prevents this?",
+    "options": [
+      "Remove `process_refund` from the triage agent's tool list, so that refunds can only be issued by the refund specialist that applies the policy checks.",
+      "Add an instruction to the triage agent's system prompt telling it to pass every refund request to the refund specialist instead of calling `process_refund`.",
+      "Add a PostToolUse hook that records every refund the triage agent issues, so that the finance team can review and reverse them in a weekly audit.",
+      "Merge the triage agent and the refund specialist into one agent that holds all four tools, so that the policy checks and the refund tool sit together."
+    ],
+    "answer": 0,
+    "explanation": "Least privilege is the most direct control here. If the triage agent does not hold `process_refund`, it cannot skip the specialist's policy checks, and the existing handoff becomes the only route to a refund. Each agent should hold only the tools its role needs.",
+    "rationale": [
+      "",
+      "A prompt instruction is probabilistic, and the triage agent already departs from the intended workflow in 6% of conversations while the tool remains available to it.",
+      "Recording refunds after they are issued detects the problem days later rather than preventing the unchecked refunds from happening.",
+      "Merging the agents widens a single agent's tool set and loses the specialisation, which makes misuse more likely rather than less."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.3-002",
+    "domain": 2,
+    "task": "2.3",
+    "scenario": 1,
+    "stem": "Your support agent originally had four MCP tools (`get_customer`, `lookup_order`, `process_refund` and `escalate_to_human`). A platform team then connected three shared internal MCP servers, adding 19 tools for inventory, HR records and marketing campaigns, none of which any support workflow uses. Since the change the agent calls `get_inventory_level` when customers ask where their order is, and first-contact resolution has dropped from 82% to 74%.\n\nWhat is the most effective fix?",
+    "options": [
+      "Rewrite the descriptions of all 23 tools so that each one explains in detail when it should and should not be used by the agent.",
+      "Add few-shot examples to the system prompt that show the agent choosing `lookup_order` over `get_inventory_level` for order queries.",
+      "Move the agent to a larger model with a bigger context window, so that it can reason more carefully across all 23 of its tools.",
+      "Limit the support agent's tool set to the tools its support workflows actually use, and keep the 19 unrelated tools off this agent entirely."
+    ],
+    "answer": 3,
+    "explanation": "Giving an agent many tools outside its role increases decision complexity and degrades tool selection. Because none of the 19 added tools serve support work, removing them restores the small, relevant tool set the agent performed well with. Descriptions and examples help with genuine overlaps between needed tools, but they cannot match removing tools the agent should never call.",
+    "rationale": [
+      "Better descriptions reduce confusion between tools the agent genuinely needs, but they leave 19 irrelevant choices in every decision the agent makes.",
+      "Examples patch the one confusion already observed and leave the agent exposed to every other wrong choice among the 19 unrelated tools.",
+      "A larger model does not remove the root cause, which is an oversized tool set full of tools the agent has no reason to hold.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.3-003",
+    "domain": 2,
+    "task": "2.3",
+    "scenario": 1,
+    "stem": "During prototyping your support agent was given a generic `call_backend` tool that accepts any internal REST path, HTTP method and JSON body. A security review finds two test conversations in which the agent called `POST /accounts/{id}/close` after a customer said they were 'done with this company'. The agent only needs to read customer and order records and to issue refunds within policy.\n\nWhat is the most appropriate change?",
+    "options": [
+      "Keep `call_backend` but add a system prompt rule that lists the only paths and methods the agent may call during support work.",
+      "Replace `call_backend` with narrow tools such as `get_customer` and `lookup_order` that each expose one validated operation.",
+      "Keep `call_backend` and log every request it makes, so that destructive calls can be spotted and rolled back by operations staff.",
+      "Keep `call_backend` but send each call it makes through `escalate_to_human`, so that a person approves every request before it runs."
+    ],
+    "answer": 1,
+    "explanation": "A generic tool gives the agent capabilities far beyond its role, and a prompt cannot reliably fence them off. Replacing it with constrained tools that each perform one validated operation removes account closure from the agent's reach entirely, while keeping the reads and refunds it genuinely needs.",
+    "rationale": [
+      "A prompt allowlist is probabilistic, and the tool still accepts any path, so a misjudged call can still close a customer's account.",
+      "",
+      "Logging detects a destructive call after it has happened rather than preventing it, and some actions cannot be cleanly rolled back.",
+      "Sending every backend call to a person would wreck first-contact resolution, because routine reads would also wait for approval."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.3-004",
+    "domain": 2,
+    "task": "2.3",
+    "scenario": 1,
+    "stem": "Before the main agent runs, a routing step makes a single Messages API call on Claude Haiku 4.5 with three tools, `route_billing`, `route_returns` and `route_account`, and `tool_choice` left at its default. In 7% of requests the model replies with a friendly greeting in text instead of calling a tool, so the router has nothing to dispatch. Every message must go to exactly one of the three queues, and the right queue is not known in advance.\n\nWhich configuration change best fixes this?",
+    "options": [
+      "Set `tool_choice` to `{\"type\": \"tool\", \"name\": \"route_billing\"}`, so that the model always returns a call the router can dispatch.",
+      "Keep `tool_choice` at `auto` and add a system prompt line stating that every reply must be a call to one of the routing tools.",
+      "Set `tool_choice` to `{\"type\": \"any\"}`, so that the model must call one of the routing tools but still decides which.",
+      "Keep `tool_choice` at `auto` and retry the request whenever the reply contains text, until the model eventually calls a tool."
+    ],
+    "answer": 2,
+    "explanation": "`{\"type\": \"any\"}` requires the model to call one of the provided tools without dictating which, which is exactly what a router with an unknown destination needs. The default `auto` lets the model answer in plain text, which is the failure being observed. Haiku 4.5 accepts `any`, but Claude Opus 5.5, Sonnet 5.5 and the newest Fable and Mythos models reject forced tool use with a 400 error.",
+    "rationale": [
+      "Forcing one named tool guarantees a call but sends every message to billing, whatever the customer actually asked about.",
+      "A prompt instruction makes a tool call more likely but cannot guarantee it, so a share of requests would still come back as text.",
+      "",
+      "Retrying treats the symptom, adds latency and cost, and offers no guarantee that a later attempt will return a tool call."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.3-005",
+    "domain": 2,
+    "task": "2.3",
+    "scenario": 3,
+    "stem": "Your document analysis subagent receives a list of source URLs from the web search subagent and has a general-purpose `fetch_url` tool. Traces show it following links inside those pages to cookie banners, login walls and unrelated blog posts, so that a typical run fetches 40 pages for 8 sources and its context fills with irrelevant text.\n\nWhich change best addresses this?",
+    "options": [
+      "Add a PostToolUse hook that truncates each `fetch_url` result to 2,000 tokens, so that irrelevant pages take up less context.",
+      "Add a system prompt instruction telling the subagent to fetch only the URLs it was given and never to follow links within them.",
+      "Enable automatic context compaction for the subagent, so that older pages are summarised once its context window nears the limit.",
+      "Replace `fetch_url` with a `load_document` tool that accepts only URLs from the assigned source list and rejects others."
+    ],
+    "answer": 3,
+    "explanation": "Swapping a generic tool for a constrained one enforces the subagent's scope in code. A `load_document` tool that validates each URL against the assigned sources makes off-list fetches impossible, which removes the cause of the context bloat rather than managing its effects.",
+    "rationale": [
+      "Truncation shrinks each irrelevant page but still lets the subagent fetch it, and it may also cut useful content from genuine sources.",
+      "A prompt instruction is probabilistic, and the generic tool still allows any fetch whenever the subagent judges a link worth following.",
+      "Compaction manages the symptom after irrelevant pages have already been fetched and paid for, and it may discard useful detail.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.3-006",
+    "domain": 2,
+    "task": "2.3",
+    "scenario": 3,
+    "stem": "You define the synthesis subagent with the Agent SDK as an `AgentDefinition` that contains a `description` and a detailed `prompt`, and no other fields. Production traces show the synthesis subagent regularly calling `WebSearch` and `WebFetch` part-way through combining the findings it was given, and reports now cite material that no other subagent reviewed.\n\nWhat is the most likely cause?",
+    "options": [
+      "Because the definition omits `tools`, the subagent inherits every tool available to subagents, including the web tools.",
+      "The subagent's `description` is too vague, so the coordinator is sending it search tasks that belong to the web search subagent.",
+      "Web tools are always available to every subagent, and they can only be withheld by a PreToolUse hook that blocks each call.",
+      "The coordinator's `allowedTools` list includes the web tools, and that list overrides any tools a subagent definition declares."
+    ],
+    "answer": 0,
+    "explanation": "When an `AgentDefinition` omits `tools`, the subagent inherits every tool available to subagents. Listing only what synthesis needs, such as `Read` plus any scoped verification tool, stops it drifting into new research. Claude Code subagent files behave the same way when their `tools` frontmatter is left out.",
+    "rationale": [
+      "",
+      "A vague description affects which tasks the coordinator delegates, but it would not make the subagent start searching in the middle of a synthesis task.",
+      "Web tools are not always present, because a `tools` list or a `disallowedTools` entry on the definition removes them without any hook.",
+      "`allowedTools` pre-approves tools for use and does not override or widen the tool list that a subagent definition declares."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.3-007",
+    "domain": 2,
+    "task": "2.3",
+    "scenario": 3,
+    "stem": "Your report generation subagent formats the final cited report. In about 2% of reports it finds a source link that returns a 404 and needs a replacement URL for the same document. An engineer proposes giving the report generation subagent the web search subagent's full toolset (`web_search`, `fetch_url` and `extract_pdf`) so that it can repair these links itself.\n\nWhat is the best approach?",
+    "options": [
+      "Adopt the proposal, because the full search toolset removes a coordinator round trip every time a broken link is found.",
+      "Keep its tools unchanged and have it flag broken links in its result, so that the coordinator can route them to the web search subagent.",
+      "Have the web search subagent re-check every source link just before each report is generated, so no broken link reaches formatting.",
+      "Let the report generation subagent spawn its own private web search subagent whenever it finds a broken link during formatting."
+    ],
+    "answer": 1,
+    "explanation": "Cross-role tools are worth adding only for frequent needs, and then only in a narrow form. A need that arises in 2% of reports is best handled through the existing coordinator route, which keeps the report generation subagent's tool set small and its role clear. Giving it the full search toolset invites it to research instead of format.",
+    "rationale": [
+      "Granting three search tools for a 2% case over-provisions the subagent and raises the risk that it starts new research while formatting.",
+      "",
+      "Re-checking every link on every report adds cost and latency to all runs in order to save a round trip in a small minority of them.",
+      "Nested delegation hides the work from the coordinator, which loses its view of the sources and duplicates the web search subagent's role."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.3-008",
+    "domain": 2,
+    "task": "2.3",
+    "scenario": 3,
+    "stem": "Your coordinator agent was configured with the `Task` tool plus every tool its subagents use, namely `web_search`, `fetch_url`, `extract_pdf` and `format_citation`. Traces show the coordinator running searches and reading PDFs itself in 60% of tasks instead of delegating, and its context fills with raw page text long before synthesis begins.\n\nWhich change most effectively restores the intended delegation pattern?",
+    "options": [
+      "Add a system prompt instruction telling the coordinator to delegate all searching and reading and never to do that work itself.",
+      "Enable context compaction for the coordinator, so that the raw page text it gathers is summarised before synthesis begins.",
+      "Remove the `Task` tool from the coordinator, so that it completes each task directly with the specialised tools it already has.",
+      "Give the coordinator only the `Task` tool and any light tools it needs, leaving search and reading tools with the subagents."
+    ],
+    "answer": 3,
+    "explanation": "A coordinator that holds its subagents' tools will often do the work itself, because a direct tool call is the easiest path. Restricting the coordinator to delegation (the `Task` tool, which current Claude Code and Agent SDK releases call the `Agent` tool) makes delegation the only route to research and keeps raw content inside subagent contexts.",
+    "rationale": [
+      "A prompt instruction is probabilistic while the tools stay available, so the coordinator would still bypass delegation in some tasks.",
+      "Compaction treats the context symptom but leaves the coordinator doing specialist work that it should be delegating to subagents.",
+      "Removing delegation turns the coordinator into one overloaded agent, which is the opposite of the intended architecture.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.3-009",
+    "domain": 2,
+    "task": "2.3",
+    "scenario": 3,
+    "stem": "Your synthesis step runs its own Messages API loop on Claude Sonnet 4.6 with two tools, `verify_fact` and `submit_report`, and the loop ends when `submit_report` is called. To guarantee a structured report, the team set `tool_choice` to `{\"type\": \"tool\", \"name\": \"submit_report\"}` on every request. Since then `verify_fact` is never called, and reports contain claims that nobody checked.\n\nWhich configuration best meets both goals?",
+    "options": [
+      "Keep forcing `submit_report` on every request, and add a prompt instruction to verify each claim before submitting the report.",
+      "Set `tool_choice` to `auto` on every request, and parse the final report from the model's text once it stops calling tools.",
+      "Set `tool_choice` to `{\"type\": \"any\"}` on every request, so each turn calls a tool and the model picks verify or submit.",
+      "Force `verify_fact` on the first request and `submit_report` on the second, so every report gets one verification pass first."
+    ],
+    "answer": 2,
+    "explanation": "Forcing `submit_report` on every request means the model can never choose `verify_fact`, so verification cannot happen. With `any`, every turn must produce a tool call, the model decides when a claim needs checking, and the loop still ends only through the structured `submit_report` call.",
+    "rationale": [
+      "While `submit_report` is forced, no instruction can make the model call `verify_fact`, because the forced tool is the only permitted call.",
+      "With `auto` the model may finish in prose, which throws away the structured report that downstream steps rely on.",
+      "",
+      "A fixed two-step sequence verifies exactly one claim per report, however many claims the findings actually contain."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.3-010",
+    "domain": 2,
+    "task": "2.3",
+    "scenario": 6,
+    "stem": "Your extraction pipeline runs a Messages API loop on Claude Haiku 4.5 with three tools, `extract_metadata`, `lookup_vendor` and `convert_currency`. The enrichment tools depend on the issuer and currency that `extract_metadata` returns, but with `tool_choice` at `auto` about 15% of runs call `lookup_vendor` first with a guessed vendor name. A system prompt instruction to call `extract_metadata` first has not changed the rate.\n\nWhat is the most effective fix?",
+    "options": [
+      "Force `extract_metadata` with `tool_choice` on every request in the loop, so that metadata is always present before enrichment.",
+      "Force `extract_metadata` with `tool_choice` on the first request only, then switch to `auto` so later turns can call enrichment tools.",
+      "Set `tool_choice` to `{\"type\": \"any\"}` on the first request, so that the model has to begin the loop with a tool call.",
+      "Remove both enrichment tools from the request, so that `extract_metadata` is the only tool the model is able to call at all."
+    ],
+    "answer": 1,
+    "explanation": "Forced tool selection guarantees that the first call is `extract_metadata`, and switching back to `auto` for the follow-up turns lets the model call the enrichment tools with real values. This turns an ordering preference that the prompt could not enforce into a guarantee for the one step that matters. Haiku 4.5 accepts forced selection, whereas Claude Opus 5.5, Sonnet 5.5 and the newest Fable and Mythos models reject it with a 400 error.",
+    "rationale": [
+      "Forcing the same tool on every turn stops the model from ever calling the enrichment tools, so the loop repeats metadata extraction.",
+      "",
+      "`any` guarantees some tool call on the first turn but not which one, so `lookup_vendor` can still go first with a guessed name.",
+      "Removing the enrichment tools enforces the order only by dropping the enrichment steps that the pipeline needs."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.3-011",
+    "domain": 2,
+    "task": "2.3",
+    "scenario": 6,
+    "stem": "Your invoice extraction call on Claude Sonnet 4.6 used `tool_choice` set to `auto`, and before each `record_invoice` call the model usually wrote a sentence explaining any ambiguous fields, which human reviewers relied on. To stop occasional text-only replies, the team switched to forcing `record_invoice`. Tool calls are now guaranteed, but the explanatory sentences have vanished from every response.\n\nWhat is the best way to restore the explanations while keeping the guaranteed call?",
+    "options": [
+      "Add a system prompt instruction asking the model to explain any ambiguous fields in text before it makes the forced call.",
+      "Raise `max_tokens` on the request, so that the model has enough output budget left to explain before it calls the tool.",
+      "Add an `ambiguity_notes` property to the `record_invoice` schema, so that the explanation arrives inside the forced call.",
+      "Change `tool_choice` from the forced tool to `{\"type\": \"any\"}`, so the model is free to write text before it calls one."
+    ],
+    "answer": 2,
+    "explanation": "When `tool_choice` forces a tool, the response starts with the `tool_use` block and Claude writes no text first, even when asked. Moving the explanation into a schema field keeps both the guaranteed call and the reviewers' notes, and makes the notes structured and easy to route. Ask for a short explanation or supporting evidence in such a field rather than step-by-step reasoning.",
+    "rationale": [
+      "With a forced tool the response begins at the tool call, so an instruction to write text first is not followed.",
+      "The missing text has nothing to do with output budget, since forced tool use skips any preamble whatever `max_tokens` is set to.",
+      "",
+      "`any` also forces a tool call, so the response still begins with the `tool_use` block and contains no explanation."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.3-012",
+    "domain": 2,
+    "task": "2.3",
+    "scenario": 6,
+    "stem": "Your extraction agent has three tools, `extract_fields`, `validate_against_schema` and `write_record`, the last of which inserts a record into the finance system. The prompt tells the agent to validate before writing, but logs show 3% of records written without a passing validation, and two contained totals that did not match their line items. Downstream teams need every stored record to have passed schema and arithmetic validation.\n\nWhich design change best meets this requirement?",
+    "options": [
+      "Remove `write_record` from the agent, and have application code write each record only after the validation step returns a pass.",
+      "Strengthen the system prompt with capitalised wording and an example of the agent always calling `validate_against_schema` first.",
+      "Keep `write_record` with the agent, and add a nightly job that finds records which failed validation and deletes them.",
+      "Give `write_record` a required `validated` boolean, so that the agent has to state that validation passed before each insert."
+    ],
+    "answer": 0,
+    "explanation": "A step that must always precede a write should be enforced in code rather than left to the model's tool choices. Taking `write_record` away from the agent and letting the application write only validated output makes the ordering deterministic, while the agent keeps the tools it needs for extraction and self-checking.",
+    "rationale": [
+      "",
+      "Stronger wording may reduce the rate but cannot guarantee it, and the requirement is that every stored record passed validation.",
+      "Deleting bad records hours later means downstream systems may consume them first, so the requirement is still broken.",
+      "The agent sets the boolean itself, so the flag records the model's claim rather than proving that validation actually passed."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.3-013",
+    "domain": 2,
+    "task": "2.3",
+    "scenario": 6,
+    "stem": "Your pipeline sends every document to one extraction call on Claude Haiku 4.5 that offers 14 tools, one per document type (`extract_invoice`, `extract_credit_note`, `extract_purchase_order` and so on). Evaluation shows that 11% of credit notes are extracted with `extract_invoice`, losing the credit-specific fields, and similar confusion appears between other near-identical types.\n\nWhich architecture change most effectively reduces these selection errors?",
+    "options": [
+      "Rewrite all 14 tool descriptions so that each explains how its document type differs from every other similar type.",
+      "Merge the 14 tools into one `extract_document` tool whose schema holds every type's fields, all marked as optional.",
+      "Classify each document in a dedicated first call, then extract with only the matching type's tool offered and forced.",
+      "Add a `confidence` field to each tool, and send any document scored below 0.8 to a person for manual extraction."
+    ],
+    "answer": 2,
+    "explanation": "Offering 14 similar tools in a single decision is what produces the confusion. Splitting the work so that a first call only classifies, and a second call sees one tool chosen by code from that classification, reduces each decision to a far simpler one and lets you force the correct schema.",
+    "rationale": [
+      "Better descriptions help at the margin, but the model still has to choose among 14 near-identical options in a single step.",
+      "A single all-optional schema drops the per-type required fields, so missing credit-note data would no longer be caught.",
+      "",
+      "Routing low-confidence cases to people adds review load without fixing the selection step, and models can be confidently wrong."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.3-014",
+    "domain": 2,
+    "task": "2.3",
+    "scenario": 3,
+    "stem": "Before delegating, your coordinator makes one Messages API call on Claude Haiku 4.5 that offers a single tool, `plan_subqueries`, whose input schema holds the list of sub-questions to research. With `tool_choice` left at its default, about 5% of responses contain only prose such as \"Here is how I would break this down\", and the orchestration code, which expects a `tool_use` block, fails.\n\nWhich two `tool_choice` settings would guarantee a `tool_use` block in every response to this call?",
+    "options": [
+      "`{\"type\": \"auto\"}`, together with a system prompt line saying that the tool must always be called",
+      "`{\"type\": \"any\"}`, which requires a call to one of the offered tools, here only `plan_subqueries`",
+      "`{\"type\": \"none\"}`, which stops the model from mixing prose with its tool call in one response",
+      "`{\"type\": \"auto\", \"disable_parallel_tool_use\": true}`, so the reply holds a single tool call",
+      "`{\"type\": \"tool\", \"name\": \"plan_subqueries\"}`, which forces a call to that specific tool"
+    ],
+    "answer": [
+      1,
+      4
+    ],
+    "explanation": "With only one tool offered, both settings that force tool use meet the requirement. `any` obliges the model to call one of the available tools, and because `plan_subqueries` is the only one, every response contains that call. Forcing `{\"type\": \"tool\", \"name\": \"plan_subqueries\"}` names the tool outright and gives the same guarantee, and it keeps doing so even if other tools are later added to the call.",
+    "rationale": [
+      "`auto` still lets the model decide whether to call a tool, and a prompt instruction lowers the rate of prose replies without guaranteeing a call.",
+      "",
+      "`none` prevents the model from calling any tool, so every response would be prose, the opposite of what the orchestration code needs.",
+      "Disabling parallel tool use caps how many tools are called, but under `auto` the model can still answer in prose with no call at all.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": null
+  },
+  {
+    "id": "claude-2.3-015",
+    "domain": 2,
+    "task": "2.3",
+    "scenario": 1,
+    "stem": "Your support system routes returns to a returns subagent that was given all 22 tools on the platform, including billing tools such as `update_payment_method` and `issue_invoice_credit`. Audits show it issuing invoice credits instead of refunds in 9% of returns, which is the billing subagent's job. It also needs the customer's loyalty tier in about 40% of returns, because the tier sets the length of the returns window.\n\nWhich two changes to the returns subagent's tools fit best?",
+    "options": [
+      "Keep all 22 tools and add a prompt instruction telling it never to use any of the billing tools.",
+      "Remove every customer data tool, so that each loyalty tier check is routed through the coordinator.",
+      "Limit its tools to the returns workflow, such as `lookup_order`, `process_refund` and escalation.",
+      "Give it a narrow, read-only `get_loyalty_tier` tool for the tier check it needs in many returns.",
+      "Merge the returns and billing subagents into one agent that holds both sets of tools together."
+    ],
+    "answer": [
+      2,
+      3
+    ],
+    "explanation": "Scoping the returns subagent to the tools its role needs removes the billing tools it has been misusing, and a smaller tool set also makes its selection more reliable. For the frequent tier check, a narrow read-only `get_loyalty_tier` tool is a scoped cross-role tool that saves a coordinator round trip in 40% of returns, while genuine billing work still goes through the coordinator to the billing subagent.",
+    "rationale": [
+      "A prompt instruction leaves all 22 tools in place, so selection stays unreliable and the misuse is discouraged rather than prevented.",
+      "Routing a check needed in 40% of returns through the coordinator adds a round trip to a high-frequency step that one narrow tool handles directly.",
+      "",
+      "",
+      "Combining both roles gives one agent even more tools to choose between, which makes selection less reliable and invites the same misuse."
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

@@ -1,0 +1,284 @@
+[
+  {
+    "id": "legris-072",
+    "domain": 5,
+    "task": "5.3",
+    "scenario": 3,
+    "stem": "Your web search subagent encounters a timeout while fetching results for a competitor analysis. The engineering team implements a change so the subagent catches the timeout internally and returns an empty result set with `status: \"success\"` and `results: []`. The coordinator receives this and the synthesis agent produces a report that is missing the competitive section entirely, with no indication anything went wrong.\n\nWhat is the main problem with this approach?",
+    "options": [
+      "Reporting the timeout as an empty success hides the failure, so the coordinator cannot recover and incomplete work passes as complete.",
+      "The synthesis agent failed to notice the empty section and should have re-triggered the search subagent directly to fill it.",
+      "The coordinator failed to reject the empty result set, since a subagent should never be allowed to return no results at all.",
+      "The timeout threshold is set too low, so the subagent gives up before the search provider can return any real results."
+    ],
+    "answer": 0,
+    "explanation": "Returning an empty result set as success when the search actually timed out is the silent suppression anti-pattern. It removes the coordinator's ability to retry, try an alternative source or annotate the report with a coverage gap, so the missing section reaches the user with no warning. The subagent should instead report the timeout as an access failure, with what it attempted and any partial results.",
+    "rationale": [
+      "",
+      "The synthesis agent lacks the tools and context to re-run searches, and an empty success gives it no reason to think anything failed.",
+      "Empty results are valid when a search genuinely finds nothing, so rejecting them all treats the symptom while the subagent keeps misreporting failures as success.",
+      "A longer timeout makes failures rarer but still disguises any that do occur as a successful empty search."
+    ],
+    "source": "legris",
+    "sourceRef": "Q72",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.3-001",
+    "domain": 5,
+    "task": "5.3",
+    "scenario": 1,
+    "stem": "Your `lookup_order` MCP tool catches database connection timeouts and returns `{\"orders\": []}`, the same response it gives when a customer genuinely has no orders. During a 20-minute database incident, the agent told 140 customers that it could find no orders on their account, and several were advised to dispute the charge with their bank.\n\nWhich change most directly prevents this?",
+    "options": [
+      "Instruct the agent to call `lookup_order` a second time whenever it returns an empty list, before replying to the customer.",
+      "Return timeouts as an error that says whether retrying may help, and keep the empty list for queries that ran.",
+      "Raise the database timeout in `lookup_order` so that slow queries have more time to finish during periods of heavy load.",
+      "Instruct the agent to escalate to a human whenever `lookup_order` returns no orders for a customer's account."
+    ],
+    "answer": 1,
+    "explanation": "An access failure and a valid empty result mean very different things, and collapsing them into one response leaves the agent no way to tell them apart. Returning the timeout as an error result (in MCP, a tool result with `isError` set) that states the failure type and whether a retry may help lets the agent retry or tell the customer about a temporary problem. An empty list then continues to mean that the query ran and found nothing.",
+    "rationale": [
+      "A second call cannot tell a timeout from a genuine absence either, so the agent is no better informed and every genuine empty costs an extra call.",
+      "",
+      "A longer timeout makes failures less frequent but still disguises any that do happen as a customer with no orders.",
+      "Valid empty results are common, for example when a customer contacts you from a different email, so escalating them all overloads humans while still never revealing an outage."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.3-002",
+    "domain": 5,
+    "task": "5.3",
+    "scenario": 1,
+    "stem": "A customer returns three items costing £40, £25 and £60, and the agent calls `process_refund` once for all three. The payment gateway refunds the first two items but declines the third because the card has expired, and the tool returns only `{\"error\": \"Refund failed\"}`. The agent retries the whole call, and the customer receives a second refund for the first two items.\n\nWhich change most directly lets the agent recover correctly and tell the customer accurately what happened?",
+    "options": [
+      "Instruct the agent never to retry `process_refund`, and escalate every failed refund to a human for manual handling.",
+      "Add idempotency keys to `process_refund` so that a repeated call cannot refund the same item a second time.",
+      "Reverse any successful refunds when one item fails, so the tool returns a single clean failure that is safe to retry.",
+      "Return each item's outcome, with refund IDs for successes and the reason and retry advice for the failed item."
+    ],
+    "answer": 3,
+    "explanation": "An error from a multi-part operation needs to carry its partial results. Reporting that the first two refunds succeeded (with their refund IDs) and that the third was declined for an expired card, which a retry will not fix, lets the agent leave the completed refunds alone and either ask the customer for another refund method or escalate that single item. The customer then hears exactly what was refunded and what still needs attention.",
+    "rationale": [
+      "Banning retries stops the duplicates but escalates many cases the agent could finish, and the agent still cannot tell the customer which items were refunded.",
+      "Idempotency keys are good practice and prevent the duplicates, but the agent still sees only 'Refund failed' and cannot explain or resolve the expired card.",
+      "Reversing completed refunds undoes valid work and still hides the reason for the failure, so a retry fails again on the expired card.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.3-003",
+    "domain": 5,
+    "task": "5.3",
+    "scenario": 1,
+    "stem": "Your support agent delegates billing questions to a billing subagent that calls the billing API. About 4% of billing API calls return HTTP 503, and nearly all of them succeed when retried after a second or two. The subagent reports every 503 straight to the coordinator, which tells the customer that billing is down and escalates, and most of these escalations turn out to be unnecessary.\n\nWhich change best handles these failures?",
+    "options": [
+      "Have the billing subagent retry transient failures with backoff and report to the coordinator only if they persist.",
+      "Have the coordinator start a fresh billing subagent and repeat the whole task whenever the subagent reports any error.",
+      "Have the billing subagent return the customer's last cached billing data, marked as current, whenever the API fails.",
+      "Have the coordinator wait 30 seconds before telling the customer about any billing error the subagent reports."
+    ],
+    "answer": 0,
+    "explanation": "Transient failures are best handled locally by the subagent that meets them, because a bounded retry with backoff absorbs brief 503s without involving the coordinator or the customer. Only failures the subagent cannot resolve are propagated, together with what was attempted and any partial results. This reserves escalation for genuine outages and keeps the coordinator's decisions based on meaningful errors.",
+    "rationale": [
+      "",
+      "Restarting the whole subagent is a heavier retry at the wrong level, discarding work already done and adding delay for a blip a simple retry would fix.",
+      "Presenting stale data as current suppresses the failure and can give the customer a wrong balance.",
+      "Delaying the message fixes nothing, because the coordinator still receives every transient blip as a failure and still escalates it."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.3-004",
+    "domain": 5,
+    "task": "5.3",
+    "scenario": 1,
+    "stem": "Your account subagent returns 'Account lookup unavailable' to the coordinator whenever `get_customer` does not succeed, and the coordinator always apologises and escalates. Logs show that 61% of these failures are 'no account found' for the email the customer typed, often because of a typo, 27% are rate-limit responses and 12% are expired service credentials.\n\nWhich change gives the coordinator what it needs to respond appropriately?",
+    "options": [
+      "Report the failure type, the email searched and whether a retry may help, so the coordinator can choose a recovery.",
+      "Have the coordinator retry the account subagent three times before escalating any failure it reports to a human.",
+      "Instruct the coordinator to ask the customer to confirm their email address whenever an account lookup fails.",
+      "Log the full error details to the monitoring system while keeping the subagent's message to the coordinator unchanged."
+    ],
+    "answer": 0,
+    "explanation": "A generic status such as 'unavailable' hides the context the coordinator needs to recover. With the failure type and the query attempted, the coordinator can ask the customer to check the email when no account was found, retry shortly after a rate limit, and escalate only the credential failures that need an engineer. Note that 'no account found' is a valid empty result rather than an outage, and it should be reported as one.",
+    "rationale": [
+      "",
+      "Retrying cannot fix a mistyped email or expired credentials, so most retries are wasted before the same escalation happens.",
+      "Asking about the email fits only the not-found cases, and it sends customers in rate-limit and credential cases on a pointless check.",
+      "Monitoring logs help engineers after the fact but leave the coordinator with the same generic message during the conversation."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.3-005",
+    "domain": 5,
+    "task": "5.3",
+    "scenario": 1,
+    "stem": "A customer asks the agent for a return label for order C-551, a missing loyalty-points credit and a change of delivery address. The loyalty service's MCP tool throws an unhandled exception, which the agent harness catches at the top level by ending the session and showing 'Something went wrong, please contact us again later.' The return label and address change could both have been completed.\n\nWhich change best handles failures like this?",
+    "options": [
+      "Restart the session from the beginning automatically whenever any tool raises an unhandled exception.",
+      "Catch the loyalty error and report all three requests as complete, so that the customer is not worried by it.",
+      "Remove the loyalty tool from the agent until the loyalty service has been stable for a full week.",
+      "Return the failure as a tool error so the agent finishes the other requests and escalates the loyalty one."
+    ],
+    "answer": 3,
+    "explanation": "Terminating the whole workflow because one component failed throws away work the agent could still complete. Catching the exception at the tool boundary and returning it as a structured tool error lets the agent finish the return label and address change, tell the customer plainly that the loyalty credit could not be checked, and escalate or log a follow-up for that part alone. Suppressing the error and aborting everything are both anti-patterns.",
+    "rationale": [
+      "Restarting repeats the steps already taken and calls the same failing service again, so the customer still leaves without a resolution.",
+      "Reporting a failed request as complete is silent suppression, and the customer will discover the missing credit later.",
+      "Removing the tool does not stop customers asking about loyalty points, and it gives up the many calls that succeed.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.3-006",
+    "domain": 5,
+    "task": "5.3",
+    "scenario": 3,
+    "stem": "When your web search subagent fails, it returns `{\"status\": \"error\", \"message\": \"search unavailable\"}`, so the coordinator can only abort the task or rerun it blindly. In a recent run the subagent had completed five of its eight queries before the search provider began rate-limiting it, and those five result sets were discarded along with the error.\n\nWhich error response design best supports the coordinator's recovery?",
+    "options": [
+      "Return the five completed result sets as a success and leave out the three queries that could not be run.",
+      "Raise an exception that stops the research job, so that no report is produced from an incomplete search.",
+      "Return the failure type, which queries failed, the five completed result sets and possible alternatives.",
+      "Have the subagent keep retrying the failed queries until the provider accepts them, however long that takes."
+    ],
+    "answer": 2,
+    "explanation": "Structured error context lets the coordinator make an informed recovery decision. Knowing that the failure was rate limiting, which three queries failed and what alternatives exist (waiting, another provider, narrower queries), while keeping the five completed result sets, means the coordinator can retry only what is missing or proceed with a noted gap. A generic message forces it to choose between discarding good work and guessing.",
+    "rationale": [
+      "Presenting partial results as complete hides the gap, so the report will silently lack coverage of three queries.",
+      "Ending the whole job over a recoverable rate limit throws away useful work and leaves the user with nothing.",
+      "",
+      "Unbounded retries against a rate-limited provider can stall the job indefinitely, and the coordinator never learns why."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.3-007",
+    "domain": 5,
+    "task": "5.3",
+    "scenario": 3,
+    "stem": "Your research system produced a report on EU battery regulation after two of nine priority sources were unavailable, because a paywalled journal returned HTTP 403 and a regulator's site timed out. The subagents reported both failures correctly, but the synthesis subagent wrote the report as if coverage were complete, and a reviewer found that the regulatory section rests on a single secondary blog post.\n\nWhich change to the synthesis output best addresses this?",
+    "options": [
+      "Annotate coverage, showing which findings have strong support and which topics have gaps because sources were unavailable.",
+      "Leave out any section whose primary sources were unavailable, so the report contains only well-supported material.",
+      "Withhold the report until every priority source is available, so the user never receives an incomplete analysis.",
+      "Add a closing note that some sources may have been unavailable during research, without naming any particular source."
+    ],
+    "answer": 0,
+    "explanation": "Error propagation does not end at the coordinator, and the final output should tell readers how far to trust each part. Coverage annotations that mark well-supported findings and identify gaps (here, the regulatory section, naming the unavailable regulator site and journal) let the reader judge the evidence and know what to verify. The failures were already reported correctly, so the remaining fix lies in how synthesis presents them.",
+    "rationale": [
+      "",
+      "Dropping the section silently removes a topic the user asked about, and the reader cannot tell that anything is missing.",
+      "Blocking the whole report on two sources discards useful findings and may never finish if a source stays unavailable.",
+      "A generic disclaimer gives no indication of which sections are affected, so the reader still cannot tell what to trust."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.3-008",
+    "domain": 5,
+    "task": "5.3",
+    "scenario": 3,
+    "stem": "Your coordinator runs its subagents with `await Promise.all(subagentTasks)`. When the document analysis subagent fails on one corrupted PDF out of 23, the rejection aborts the whole research job after 40 minutes and discards the completed web search and analysis results.\n\nWhich change best handles this failure?",
+    "options": [
+      "Retry the entire research job up to three times whenever any subagent fails, and report an error after that.",
+      "Have the document analysis subagent skip unreadable files and report that it analysed all of the documents.",
+      "Validate every PDF before the job starts and cancel the job if any file fails, before work is spent on it.",
+      "Collect each subagent's outcome separately, continue with the successes and pass the failure on for annotation."
+    ],
+    "answer": 3,
+    "explanation": "Terminating an entire workflow because one task failed is an anti-pattern. Settling each subagent task independently (for example with `Promise.allSettled`) keeps the completed work, and the coordinator records the failed document with its context so that synthesis can note the gap or another extraction method can be tried on that file. One corrupted input then costs one document rather than the whole job.",
+    "rationale": [
+      "The same corrupted PDF fails on every attempt, so full retries multiply the cost and still end in an error.",
+      "Claiming full coverage while skipping files is silent suppression, so the report will appear complete when it is not.",
+      "Checking files up front can catch bad inputs, but cancelling the job over one of them is the same abort-everything behaviour applied earlier.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.3-009",
+    "domain": 5,
+    "task": "5.3",
+    "scenario": 3,
+    "stem": "Asked for randomised controlled trials of a therapy in children, your academic search subagent correctly finds no matching studies but returns `{\"status\": \"error\", \"message\": \"no results\"}`. The coordinator treats this as a failure, reruns the search six times with reformulated queries, and the final report states that the literature search failed rather than that no such trials were found.\n\nWhat is the most effective change?",
+    "options": [
+      "Limit the coordinator to two retries for any failed search, so that less time and budget are spent on reruns.",
+      "Have the subagent broaden the query automatically until it finds studies, so that it always has results to return.",
+      "Report a search that ran and found nothing as a success with zero results and the details of what was searched.",
+      "Instruct the synthesis subagent to leave failed searches out of the report rather than mentioning them at all."
+    ],
+    "answer": 2,
+    "explanation": "A valid empty result is a finding rather than a failure, and it must be reported differently from an access failure. Returning success with zero results, the query and the databases searched lets the coordinator record that no trials were found and move on, and lets the report state this absence of evidence accurately. Error statuses should be reserved for searches that could not be run.",
+    "rationale": [
+      "Fewer retries reduce the waste, but the result is still labelled a failure and the report still misstates what was found.",
+      "Broadening the query changes the research question and pulls in studies that do not meet the user's criteria.",
+      "",
+      "Omitting the search loses a meaningful finding, since the absence of such trials is exactly what the user needs to know."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.3-010",
+    "domain": 5,
+    "task": "5.3",
+    "scenario": 3,
+    "stem": "Your document analysis subagent processes a 40-page industry report, but text extraction fails on pages 13 to 40, which are scanned tables. It returns an analysis of the first 12 pages with `status: \"complete\"`, and the final report states that the industry report contains no cost data, although its cost tables are on page 27.\n\nWhich change most directly prevents this?",
+    "options": [
+      "Mark the whole document as failed whenever any page cannot be read, so that none of its partial analysis is used.",
+      "Return the partial analysis with the pages processed, the page range that failed and the reason extraction failed.",
+      "Instruct the synthesis subagent never to state that a source lacks a type of information, whatever the analysis says.",
+      "Reanalyse the whole document with a larger model so that the second pass covers the content more thoroughly."
+    ],
+    "answer": 1,
+    "explanation": "Partial results are valuable only when their limits travel with them. Reporting that 12 of 40 pages were processed, that pages 13 to 40 failed and that the cause was scanned images lets the coordinator retry those pages with OCR or another method, and lets synthesis qualify its claims instead of treating silence as absence. Marking a partial result as complete is a quieter form of suppressing the error.",
+    "rationale": [
+      "Discarding the 12 readable pages throws away valid analysis and still gives the coordinator no detail to recover with.",
+      "",
+      "A blanket ban on absence claims also blocks legitimate ones and leaves the root cause, the false 'complete' status, in place.",
+      "A larger model does not fix a text extraction failure, and without completeness information nobody knows a rerun is needed."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.3-011",
+    "domain": 5,
+    "task": "5.3",
+    "scenario": 3,
+    "stem": "The research system's coordinator delegates to web search, document analysis and synthesis subagents. A design review lists five ways the system currently handles failures and asks the team to remove the behaviours that undermine recovery.\n\nWhich two behaviours are anti-patterns?",
+    "options": [
+      "When the search provider times out, the search subagent returns an empty result list with a success status.",
+      "The document analysis subagent retries a 503 from the document store twice, with backoff, before reporting it.",
+      "The search subagent reports a query that ran and matched nothing as a success with zero results and the query used.",
+      "The coordinator cancels the whole research job, discarding completed work, when any one subagent reports a failure.",
+      "A subagent that cannot recover returns the failure type, the query it tried, partial results and possible alternatives."
+    ],
+    "answer": [
+      0,
+      3
+    ],
+    "explanation": "Returning an empty result list as a success after a timeout hides the failure, so the coordinator cannot retry or annotate the gap and the report silently loses coverage. Cancelling the whole job on a single subagent failure throws away completed work when the coordinator could have continued and recorded the gap. Silent suppression and whole-workflow termination are the two failure-handling anti-patterns, and each is a problem on its own.",
+    "rationale": [
+      "",
+      "Retrying a transient failure locally and propagating only what cannot be resolved is the recommended pattern.",
+      "A query that ran and found nothing is a valid empty result, and reporting it as a success keeps it distinct from an access failure.",
+      "",
+      "Structured error context of this kind is what lets the coordinator choose a sensible recovery."
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

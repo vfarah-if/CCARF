@@ -1,0 +1,10 @@
+dist/
+node_modules/
+.DS_Store
+
+# Official documents kept locally for reference, not redistributed
+exam/*/sources/*.pdf
+exam/*/sources/exam-guide-*.txt
+
+# Hands-on labs cloned from other repositories; work happens here but stays out of this repo
+labs/

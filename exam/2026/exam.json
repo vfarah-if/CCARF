@@ -1,0 +1,509 @@
+{
+  "edition": "2026",
+  "code": "CCAR-F",
+  "title": "Claude Certified Architect (Foundations)",
+  "guideVersion": "Exam guide v1.1, effective November 2026 (blueprint unchanged since v1.0, July 2026)",
+  "exam": {
+    "questions": 60,
+    "minutes": 120,
+    "scenariosPerExam": 4,
+    "questionsPerScenario": 15,
+    "options": 4,
+    "scaleMin": 100,
+    "scaleMax": 1000,
+    "passScaled": 720,
+    "multiResponse": {
+      "options": 5,
+      "select": 2,
+      "basis": "The guide says items may be multiple-response and state how many to select; five options with two correct, scored all or nothing, is a common certification convention, not an official detail"
+    }
+  },
+  "bank": {
+    "targetPerScenario": 75
+  },
+  "domains": [
+    {
+      "id": 1,
+      "name": "Agentic Architecture & Orchestration",
+      "short": "Agentic architecture",
+      "weight": 27
+    },
+    {
+      "id": 2,
+      "name": "Tool Design & MCP Integration",
+      "short": "Tool design & MCP",
+      "weight": 18
+    },
+    {
+      "id": 3,
+      "name": "Claude Code Configuration & Workflows",
+      "short": "Claude Code config",
+      "weight": 20
+    },
+    {
+      "id": 4,
+      "name": "Prompt Engineering & Structured Output",
+      "short": "Prompting & output",
+      "weight": 20
+    },
+    {
+      "id": 5,
+      "name": "Context Management & Reliability",
+      "short": "Context & reliability",
+      "weight": 15
+    }
+  ],
+  "tasks": [
+    {
+      "id": "1.1",
+      "domain": 1,
+      "target": 18,
+      "scenarios": [
+        1,
+        3,
+        4
+      ],
+      "title": "Design and implement agentic loops for autonomous task execution",
+      "multiTarget": 2
+    },
+    {
+      "id": "1.2",
+      "domain": 1,
+      "target": 18,
+      "scenarios": [
+        3,
+        1,
+        4
+      ],
+      "title": "Orchestrate multi-agent systems with coordinator-subagent patterns",
+      "multiTarget": 2
+    },
+    {
+      "id": "1.3",
+      "domain": 1,
+      "target": 18,
+      "scenarios": [
+        3,
+        4,
+        2
+      ],
+      "title": "Configure subagent invocation, context passing, and spawning",
+      "multiTarget": 2
+    },
+    {
+      "id": "1.4",
+      "domain": 1,
+      "target": 17,
+      "scenarios": [
+        1,
+        6,
+        3
+      ],
+      "title": "Implement multi-step workflows with enforcement and handoff patterns",
+      "multiTarget": 2
+    },
+    {
+      "id": "1.5",
+      "domain": 1,
+      "target": 17,
+      "scenarios": [
+        1,
+        4,
+        6
+      ],
+      "title": "Apply Agent SDK hooks for tool call interception and data normalisation",
+      "multiTarget": 2
+    },
+    {
+      "id": "1.6",
+      "domain": 1,
+      "target": 17,
+      "scenarios": [
+        3,
+        4,
+        5,
+        2
+      ],
+      "title": "Design task decomposition strategies for complex workflows",
+      "multiTarget": 1
+    },
+    {
+      "id": "1.7",
+      "domain": 1,
+      "target": 17,
+      "scenarios": [
+        2,
+        4,
+        1
+      ],
+      "title": "Manage session state, resumption, and forking",
+      "multiTarget": 1
+    },
+    {
+      "id": "2.1",
+      "domain": 2,
+      "target": 17,
+      "scenarios": [
+        1,
+        4,
+        3,
+        6
+      ],
+      "title": "Design effective tool interfaces with clear descriptions and boundaries",
+      "multiTarget": 2
+    },
+    {
+      "id": "2.2",
+      "domain": 2,
+      "target": 17,
+      "scenarios": [
+        1,
+        3,
+        6
+      ],
+      "title": "Implement structured error responses for MCP tools",
+      "multiTarget": 2
+    },
+    {
+      "id": "2.3",
+      "domain": 2,
+      "target": 16,
+      "scenarios": [
+        3,
+        6,
+        1
+      ],
+      "title": "Distribute tools appropriately across agents and configure tool choice",
+      "multiTarget": 2
+    },
+    {
+      "id": "2.4",
+      "domain": 2,
+      "target": 16,
+      "scenarios": [
+        4,
+        2
+      ],
+      "title": "Integrate MCP servers into Claude Code and agent workflows",
+      "multiTarget": 1
+    },
+    {
+      "id": "2.5",
+      "domain": 2,
+      "target": 15,
+      "scenarios": [
+        4,
+        2
+      ],
+      "title": "Select and apply built-in tools (Read, Write, Edit, Bash, Grep, Glob) effectively",
+      "multiTarget": 1
+    },
+    {
+      "id": "3.1",
+      "domain": 3,
+      "target": 15,
+      "scenarios": [
+        2,
+        4,
+        5
+      ],
+      "title": "Configure CLAUDE.md files with appropriate hierarchy, scoping, and modular organisation",
+      "multiTarget": 2
+    },
+    {
+      "id": "3.2",
+      "domain": 3,
+      "target": 15,
+      "scenarios": [
+        2,
+        5,
+        4
+      ],
+      "title": "Create and configure custom slash commands and skills",
+      "multiTarget": 2
+    },
+    {
+      "id": "3.3",
+      "domain": 3,
+      "target": 15,
+      "scenarios": [
+        2,
+        4
+      ],
+      "title": "Apply path-specific rules for conditional convention loading",
+      "multiTarget": 1
+    },
+    {
+      "id": "3.4",
+      "domain": 3,
+      "target": 15,
+      "scenarios": [
+        2,
+        4
+      ],
+      "title": "Determine when to use plan mode vs direct execution",
+      "multiTarget": 1
+    },
+    {
+      "id": "3.5",
+      "domain": 3,
+      "target": 15,
+      "scenarios": [
+        2,
+        6,
+        5
+      ],
+      "title": "Apply iterative refinement techniques for progressive improvement",
+      "multiTarget": 1
+    },
+    {
+      "id": "3.6",
+      "domain": 3,
+      "target": 15,
+      "scenarios": [
+        5
+      ],
+      "title": "Integrate Claude Code into CI/CD pipelines",
+      "multiTarget": 2
+    },
+    {
+      "id": "4.1",
+      "domain": 4,
+      "target": 15,
+      "scenarios": [
+        5,
+        6
+      ],
+      "title": "Design prompts with explicit criteria to improve precision and reduce false positives",
+      "multiTarget": 1
+    },
+    {
+      "id": "4.2",
+      "domain": 4,
+      "target": 15,
+      "scenarios": [
+        6,
+        5,
+        1
+      ],
+      "title": "Apply few-shot prompting to improve output consistency and quality",
+      "multiTarget": 1
+    },
+    {
+      "id": "4.3",
+      "domain": 4,
+      "target": 15,
+      "scenarios": [
+        6,
+        5
+      ],
+      "title": "Enforce structured output using tool use and JSON schemas",
+      "multiTarget": 2
+    },
+    {
+      "id": "4.4",
+      "domain": 4,
+      "target": 15,
+      "scenarios": [
+        6,
+        5
+      ],
+      "title": "Implement validation, retry, and feedback loops for extraction quality",
+      "multiTarget": 2
+    },
+    {
+      "id": "4.5",
+      "domain": 4,
+      "target": 15,
+      "scenarios": [
+        6,
+        5
+      ],
+      "title": "Design efficient batch processing strategies",
+      "multiTarget": 2
+    },
+    {
+      "id": "4.6",
+      "domain": 4,
+      "target": 15,
+      "scenarios": [
+        5,
+        6,
+        2,
+        3
+      ],
+      "title": "Design multi-instance and multi-pass review architectures",
+      "multiTarget": 1
+    },
+    {
+      "id": "5.1",
+      "domain": 5,
+      "target": 12,
+      "scenarios": [
+        1,
+        3,
+        2
+      ],
+      "title": "Manage conversation context to preserve critical information across long interactions",
+      "multiTarget": 2
+    },
+    {
+      "id": "5.2",
+      "domain": 5,
+      "target": 12,
+      "scenarios": [
+        1,
+        6
+      ],
+      "title": "Design effective escalation and ambiguity resolution patterns",
+      "multiTarget": 1
+    },
+    {
+      "id": "5.3",
+      "domain": 5,
+      "target": 11,
+      "scenarios": [
+        3,
+        1
+      ],
+      "title": "Implement error propagation strategies across multi-agent systems",
+      "multiTarget": 1
+    },
+    {
+      "id": "5.4",
+      "domain": 5,
+      "target": 11,
+      "scenarios": [
+        4,
+        2
+      ],
+      "title": "Manage context effectively in large codebase exploration",
+      "multiTarget": 1
+    },
+    {
+      "id": "5.5",
+      "domain": 5,
+      "target": 11,
+      "scenarios": [
+        6,
+        5,
+        1
+      ],
+      "title": "Design human review workflows and confidence calibration",
+      "multiTarget": 1
+    },
+    {
+      "id": "5.6",
+      "domain": 5,
+      "target": 10,
+      "scenarios": [
+        3,
+        6
+      ],
+      "title": "Preserve information provenance and handle uncertainty in multi-source synthesis",
+      "multiTarget": 1
+    }
+  ],
+  "scenarios": [
+    {
+      "id": 1,
+      "name": "Customer Support Resolution Agent",
+      "primaryDomains": [
+        1,
+        2,
+        5
+      ],
+      "text": "You are building a customer support resolution agent using the Claude Agent SDK. The agent handles high-ambiguity requests like returns, billing disputes, and account issues. It has access to your backend systems through custom Model Context Protocol (MCP) tools (get_customer, lookup_order, process_refund, escalate_to_human). Your target is 80%+ first-contact resolution while knowing when to escalate."
+    },
+    {
+      "id": 2,
+      "name": "Code Generation with Claude Code",
+      "primaryDomains": [
+        3,
+        5
+      ],
+      "text": "You are using Claude Code to accelerate software development. Your team uses it for code generation, refactoring, debugging, and documentation. You need to integrate it into your development workflow with custom slash commands, CLAUDE.md configurations, and understand when to use plan mode vs direct execution."
+    },
+    {
+      "id": 3,
+      "name": "Multi-Agent Research System",
+      "primaryDomains": [
+        1,
+        2,
+        5
+      ],
+      "text": "You are building a multi-agent research system using the Claude Agent SDK. A coordinator agent delegates to specialised subagents: one searches the web, one analyses documents, one synthesises findings, and one generates reports. The system researches topics and produces comprehensive, cited reports."
+    },
+    {
+      "id": 4,
+      "name": "Developer Productivity with Claude",
+      "primaryDomains": [
+        2,
+        3,
+        1
+      ],
+      "text": "You are building developer productivity tools using the Claude Agent SDK. The agent helps engineers explore unfamiliar codebases, understand legacy systems, generate boilerplate code, and automate repetitive tasks. It uses the built-in tools (Read, Write, Bash, Grep, Glob) and integrates with Model Context Protocol (MCP) servers."
+    },
+    {
+      "id": 5,
+      "name": "Claude Code for Continuous Integration",
+      "primaryDomains": [
+        3,
+        4
+      ],
+      "text": "You are integrating Claude Code into your Continuous Integration/Continuous Deployment (CI/CD) pipeline. The system runs automated code reviews, generates test cases, and provides feedback on pull requests. You need to design prompts that provide actionable feedback and minimise false positives."
+    },
+    {
+      "id": 6,
+      "name": "Structured Data Extraction",
+      "primaryDomains": [
+        4,
+        5
+      ],
+      "text": "You are building a structured data extraction system using Claude. The system extracts information from unstructured documents, validates the output using JavaScript Object Notation (JSON) schemas, and maintains high accuracy. It must handle edge cases gracefully and integrate with downstream systems."
+    }
+  ],
+  "facts": [
+    {
+      "fact": "60 items in 120 minutes, from 4 scenarios drawn at random out of 6",
+      "basis": "official exam guide v1.1",
+      "url": "https://cc.sj-cdn.net/instructor/6nizmqk8tpzpfjvt6qmmav7rh/public/1794946250/Claude_Certified_Architect_-_Foundations_Exam_Guide.pdf"
+    },
+    {
+      "fact": "Multiple-choice and multiple-response items, and each item states how many responses to select (all 12 official sample questions are single answer with 4 options)",
+      "basis": "official exam guide v1.1",
+      "url": "https://cc.sj-cdn.net/instructor/6nizmqk8tpzpfjvt6qmmav7rh/public/1794946250/Claude_Certified_Architect_-_Foundations_Exam_Guide.pdf"
+    },
+    {
+      "fact": "Scaled score from 100 to 1,000 with a pass at 720, set by a standard-setting study against a fixed standard",
+      "basis": "official exam guide v1.1",
+      "url": "https://cc.sj-cdn.net/instructor/6nizmqk8tpzpfjvt6qmmav7rh/public/1794946250/Claude_Certified_Architect_-_Foundations_Exam_Guide.pdf"
+    },
+    {
+      "fact": "Score report gives pass or fail, the scaled score and percent correct per domain",
+      "basis": "official exam guide v1.1",
+      "url": "https://cc.sj-cdn.net/instructor/6nizmqk8tpzpfjvt6qmmav7rh/public/1794946250/Claude_Certified_Architect_-_Foundations_Exam_Guide.pdf"
+    },
+    {
+      "fact": "Proctored by Pearson VUE, online through OnVUE or at a test centre, with government photo ID",
+      "basis": "official exam guide v1.1 and Pearson VUE",
+      "url": "https://www.pearsonvue.com/us/en/anthropic.html"
+    },
+    {
+      "fact": "Fee of $125 per attempt, with retakes after 14, 30 and 90 days and at most 4 attempts in 12 months",
+      "basis": "official exam guide v1.1",
+      "url": "https://cc.sj-cdn.net/instructor/6nizmqk8tpzpfjvt6qmmav7rh/public/1794946250/Claude_Certified_Architect_-_Foundations_Exam_Guide.pdf"
+    },
+    {
+      "fact": "Credential valid for 12 months, renewed through a free assessment that is not proctored",
+      "basis": "official exam guide v1.1",
+      "url": "https://cc.sj-cdn.net/instructor/6nizmqk8tpzpfjvt6qmmav7rh/public/1794946250/Claude_Certified_Architect_-_Foundations_Exam_Guide.pdf"
+    },
+    {
+      "fact": "Open to people at Claude Partner Network organisations, registering with a company email address",
+      "basis": "official, Pearson VUE programme page",
+      "url": "https://www.pearsonvue.com/us/en/anthropic.html"
+    }
+  ],
+  "guideUrl": "https://cc.sj-cdn.net/instructor/6nizmqk8tpzpfjvt6qmmav7rh/public/1794946250/Claude_Certified_Architect_-_Foundations_Exam_Guide.pdf"
+}

@@ -1,2 +1,74 @@
-# CCARF
-Exam practise
+# CCAR-F practice exam
+
+An unofficial practice kit for the **Claude Certified Architect (Foundations)** certification. It recreates the exam as closely as public information allows, with a large bank of scenario-based questions, full explanations for every answer, a study guide, and everything needed to refresh the bank when the exam guide changes.
+
+> The 77 original questions are by [Olivier Legris](https://www.alterhq.com), Claude Ambassador and co-founder of [Alter](https://www.alterhq.com), published as a community practice exam (`Claude Certification Exam.md`, kept unchanged in this repo). The remaining questions were written and independently reviewed with Claude. This project is not affiliated with or endorsed by Anthropic, and it is not part of the Claude Ambassador programme.
+
+## Start practising
+
+You need [Node.js](https://nodejs.org) 22 or later. There is nothing to install.
+
+```bash
+make serve
+```
+
+Then open http://localhost:8080. If that port is busy, run `make serve PORT=8091`. Your history is kept in the browser, so it survives a reload.
+
+Run `make` on its own to see every command.
+
+## What the app does
+
+- **Mock exam.** 60 questions in 120 minutes, drawn from 4 of the 6 scenarios with 15 questions each and balanced to the domain weights. You can flag questions, jump between them and review before submitting, and it submits itself when time runs out. Nothing is marked until the end, as in the real exam.
+- **Results and answer review.** An approximate scaled score against the 720 pass mark, accuracy by domain, scenario and task, then every question with your choice, the correct answer, why it is right and why your choice was wrong.
+- **Practice.** Choose domains, tasks or scenarios, the number of questions, and whether to see the answer straight away. New questions are preferred, and a missed-questions deck brings back anything you got wrong until you answer it correctly twice in a row.
+- **Question bank.** Browse and search every question with its answer and reasoning.
+- **History and readiness.** Every session is saved, with a checklist that tells you when you are ready to book (three mocks in a row at 800 or more, every domain at 70% or more, missed deck cleared).
+- **Study guide.** A four-week plan, a domain cheat sheet and an exam-day checklist, also available as [STUDY-GUIDE.md](STUDY-GUIDE.md).
+
+Options are shuffled on every attempt, so you learn the concept and not the position of the answer.
+
+Most questions have one correct answer from four options. As the exam guide says the exam also uses multiple-response items, about one question in ten asks you to select two of five options, scored all or nothing, and the practice screen can drill either type on its own. The five-option, select-two format is this kit's assumption, because the guide does not publish the exact shape.
+
+### In the terminal
+
+From Claude Code in this folder, run `/cert-exam` (or `/cert-exam 30`) for a quick session that asks each question in turn and scores you at the end.
+
+## The exam at a glance
+
+| Domain | Weight |
+|---|---|
+| 1. Agentic architecture and orchestration | 27% |
+| 2. Tool design and MCP integration | 18% |
+| 3. Claude Code configuration and workflows | 20% |
+| 4. Prompt engineering and structured output | 20% |
+| 5. Context management and reliability | 15% |
+
+The six scenarios are a customer support resolution agent, code generation with Claude Code, a multi-agent research system, developer productivity with Claude, Claude Code in continuous integration, and structured data extraction. The study guide sets out the format, scoring and booking details with their sources, and marks which facts are official and which come from third parties.
+
+## Keeping it current
+
+Each exam guide edition lives in its own folder, `exam/<year>/`, so earlier editions keep working.
+
+1. Put the new official exam guide in `exam/<year>/sources/`.
+2. Run `make new-edition YEAR=<year>`. This copies the latest blueprint and carries every question forward, marked for review.
+3. In Claude Code, ask it to "run the new-exam-edition skill for <year>". It updates the blueprint from the guide, retires questions for removed tasks, re-verifies the rest, writes questions for new tasks and refreshes the study guide.
+4. Run `make check` and `make serve`, then take a short mock to confirm everything works.
+
+To add questions at any time, run `make gaps` to see where the bank is short, then ask Claude Code to use the generate-questions skill for those tasks. `make validate` checks the format, flags near-duplicates and warns when the correct answer is conspicuously the longest option.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `exam/<year>/` | Blueprint (`exam.json`), questions per task, sources and change log |
+| `app/` | The web app (plain HTML, CSS and JavaScript, no build tools) |
+| `scripts/` | Build, validation, statistics, import, picker and new-edition scripts |
+| `tests/` | Unit tests for question selection, scoring and option shuffling |
+| `STUDY-GUIDE.md` | The study guide, also shown in the app |
+| `LABS.md` | Hands-on labs and how to set them up; the labs themselves live in `labs/`, which git ignores |
+| `.claude/skills/` | Claude Code skills for the terminal exam, writing questions and the yearly refresh |
+| `Claude Certification Exam.md` | Olivier Legris's original practice exam |
+
+## Disclaimer
+
+This is an unofficial community resource, not affiliated with or endorsed by Anthropic. Scaled scores are an approximation of the real exam's scoring, and questions are practice material written from public information, not real exam content. The certification itself is administered separately by Anthropic and its testing partner.

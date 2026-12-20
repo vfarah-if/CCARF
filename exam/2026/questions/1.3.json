@@ -1,0 +1,469 @@
+[
+  {
+    "id": "legris-018",
+    "domain": 1,
+    "task": "1.3",
+    "scenario": 3,
+    "stem": "You are building a coordinator that delegates research tasks to subagents using the `Task` tool. When you test the system, the coordinator cannot invoke any subagents. Reviewing the coordinator's configuration, you notice that its `allowedTools` option is set to `[\"web_search\", \"read_document\"]`.\n\nWhat is the most likely cause of the failure?",
+    "options": [
+      "The `Task` tool requires an explicit `subagent_endpoint` configuration before it can be invoked.",
+      "`\"Task\"` is not included in the coordinator's `allowedTools`, so it cannot spawn subagents.",
+      "The coordinator's system prompt does not include instructions to use the `Task` tool, so the model never attempts to call it.",
+      "Subagent invocation requires the coordinator to be running in plan mode rather than direct execution mode."
+    ],
+    "answer": 1,
+    "explanation": "The `Task` tool is the mechanism for spawning subagents, and a coordinator can invoke subagents only when `\"Task\"` is included in its `allowedTools`. Having other tools available does not grant the ability to spawn subagents. In current Agent SDK releases the tool is named `Agent` and `allowedTools` only pre-approves the tools it lists, so what actually stops a coordinator spawning subagents is leaving `Agent` out of its tool set, such as the `tools` list of an `AgentDefinition`.",
+    "rationale": [
+      "No `subagent_endpoint` setting exists, since subagents are defined in the agent's own configuration rather than reached at an endpoint.",
+      "",
+      "Instructions cannot make up for a tool the coordinator is not permitted to use, so a better prompt would still fail.",
+      "Plan mode restricts Claude to exploring and planning, and it is not a prerequisite for delegating to subagents."
+    ],
+    "source": "legris",
+    "sourceRef": "Q18",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-019",
+    "domain": 1,
+    "task": "1.3",
+    "scenario": 3,
+    "stem": "Your multi-agent research system has a web search subagent that consistently returns findings without identifying which sources correspond to which claims. When the synthesis agent receives these findings, it cannot produce properly cited reports.\n\nWhat is the correct fix during context passing from the web search subagent to the synthesis agent?",
+    "options": [
+      "Instruct the synthesis agent to run its own web searches to re-locate the original source behind each claim.",
+      "Use a structured output format that keeps each claim's content separate from its source URL, date and page, and pass it to synthesis.",
+      "Have the coordinator concatenate all subagent outputs into a single text block before forwarding to synthesis, since synthesis will extract citations naturally.",
+      "Configure the web search subagent to return only source URLs, and have the synthesis agent re-read each source to reconstruct the findings."
+    ],
+    "answer": 1,
+    "explanation": "Structured formats that separate claim content from metadata, such as source URLs, publication dates and page numbers, keep claim-source mappings intact across the handoff between agents. When context passes as unstructured text, citation information is easily lost.",
+    "rationale": [
+      "Re-running searches duplicates the search subagent's work and may surface different sources from the ones the findings came from.",
+      "",
+      "Concatenating outputs into one block of text makes it more likely that claims become separated from their sources, not less.",
+      "Returning only URLs throws away the findings and forces synthesis to redo the retrieval and analysis work."
+    ],
+    "source": "legris",
+    "sourceRef": "Q19",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-020",
+    "domain": 1,
+    "task": "1.3",
+    "scenario": 3,
+    "stem": "A coordinator needs to research three independent subtopics in parallel: market trends, competitor analysis, and regulatory environment. Each requires a separate web search subagent. How should the coordinator spawn these subagents to maximise throughput?",
+    "options": [
+      "Spawn the subtopics sequentially: start the first subagent, wait for its result, then start the second, and so on, to avoid context conflicts.",
+      "Emit all three `Task` tool calls in a single coordinator response, which allows the subagents to run in parallel.",
+      "Route all three subtopics through a single subagent sequentially, sharing context between them to reduce total memory usage.",
+      "Use a single subagent with three separate prompts in sequence, passing prior results as context for each subsequent prompt."
+    ],
+    "answer": 1,
+    "explanation": "Emitting several `Task` tool calls in a single coordinator response lets independent subagents run in parallel, which maximises throughput when the subtopics do not depend on one another's results. In current releases the tool is named `Agent` and subagents run in the background by default, so calls made in separate turns can also overlap, though issuing them together starts all of them at once.",
+    "rationale": [
+      "Waiting for each subagent before starting the next adds serial latency, and isolated subagent contexts cannot conflict in the first place.",
+      "",
+      "One subagent working through all three subtopics loses parallelism and mixes unrelated research in a single context.",
+      "Chaining prompts and passing prior results assumes a dependency between the subtopics that does not exist, and it serialises the work."
+    ],
+    "source": "legris",
+    "sourceRef": "Q20",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.3-001",
+    "domain": 1,
+    "task": "1.3",
+    "scenario": 2,
+    "stem": "Your team adds `.claude/agents/test-writer.md` with `description: Helper agent` and a detailed system prompt for writing pytest suites. Developers report that Claude Code never delegates to it when they ask for tests, and instead writes them in the main conversation, filling its context with fixture code.\n\nWhat change is most likely to make Claude delegate automatically?",
+    "options": [
+      "Rename the file to `pytest.md` so that its filename matches the keyword developers usually type in their requests.",
+      "Make the `description` say when to use the agent, such as \"Writes pytest tests. Use proactively after code changes.\"",
+      "Move the detailed system prompt into the `description` field so Claude can read the full instructions when routing.",
+      "Set `model: opus` in the frontmatter so that a more capable model recognises when the test-writing agent is relevant."
+    ],
+    "answer": 1,
+    "explanation": "Claude decides when to delegate by matching the task against each subagent's `description`. \"Helper agent\" gives it nothing to match, so a short, specific description of what the agent does and when to use it, optionally with a phrase such as \"use proactively\", is what drives automatic delegation. In the meantime developers can invoke the agent explicitly by name.",
+    "rationale": [
+      "Claude routes on the `description`, not the filename, so renaming the file gives it nothing new to match against.",
+      "",
+      "Descriptions are consulted on every routing decision and should stay short, while the system prompt governs behaviour once the agent runs.",
+      "The `model` field sets which model runs the subagent, not how the main conversation decides to delegate."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.3-002",
+    "domain": 1,
+    "task": "1.3",
+    "scenario": 2,
+    "stem": "A senior engineer has built a `migration-reviewer` subagent in `~/.claude/agents/` that catches unsafe database migrations. The team lead wants every developer on the repository to get the same reviewer automatically, with any changes to it reviewed like other code.\n\nWhere should the definition live?",
+    "options": [
+      "In each developer's `~/.claude/agents/` directory, distributed by asking everyone to copy the latest version by hand.",
+      "In the root `CLAUDE.md` file as a section describing the reviewer, so that it loads whenever anyone opens the project.",
+      "In an `--agents` JSON flag that each developer adds to a shell alias used to start their Claude Code sessions.",
+      "In the repository's `.claude/agents/` directory, committed to version control so every developer loads the same file."
+    ],
+    "answer": 3,
+    "explanation": "Project subagents in `.claude/agents/` are scoped to the repository and travel with it through version control, so the whole team gets the same definition and changes go through normal review. User-level definitions in `~/.claude/agents/` are personal and apply across one person's projects. The `--agents` flag defines subagents for a single session only.",
+    "rationale": [
+      "Manual copies drift out of date and bypass code review, which defeats the goal of a shared, reviewed definition.",
+      "Describing a reviewer in `CLAUDE.md` adds instructions to every session but does not create a subagent with its own prompt and tool restrictions.",
+      "Session-scoped JSON in personal aliases is easy to forget or edit inconsistently, and it is not reviewed with the code.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.3-003",
+    "domain": 1,
+    "task": "1.3",
+    "scenario": 2,
+    "stem": "After an hour in Claude Code profiling a slow checkout endpoint, a developer's session holds a detailed analysis pointing to two viable fixes, a Redis cache or a rewritten SQL query. Each prototype will live on its own git branch, but the developer wants both conversations to start from that analysis without the first attempt's reasoning influencing the second.\n\nWhat is the best approach?",
+    "options": [
+      "Fork the session from the analysis, for example with `claude --resume <id> --fork-session`, and try one fix per fork.",
+      "Try the cache in the current session, then tell Claude to forget that work and prototype the query rewrite there.",
+      "Start a fresh session for each fix and ask Claude to redo the profiling so that each prototype has its own analysis.",
+      "Prototype both fixes together in the current session so that Claude can compare them side by side as it works."
+    ],
+    "answer": 0,
+    "explanation": "Forking creates a new session that starts from the existing conversation, so each branch inherits the shared analysis while its subsequent work stays separate. `--fork-session`, used with `--resume` or `--continue`, gives the branch a new session ID and leaves the original intact. Note that a fork separates conversations, not files on disk, which is why each prototype also needs its own git branch.",
+    "rationale": [
+      "",
+      "Telling Claude to forget earlier work leaves it in context, so the first attempt can still bias the second.",
+      "Repeating an hour of profiling wastes effort and may not reproduce the same findings.",
+      "Working both fixes in one context is exactly the cross-influence the developer wants to avoid."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.3-004",
+    "domain": 1,
+    "task": "1.3",
+    "scenario": 2,
+    "stem": "A developer's custom `log-investigator` subagent searches CI logs for the cause of flaky tests. Its system prompt says only \"Investigate the logs thoroughly.\" Each run returns several thousand lines of pasted log excerpts, and the main session's context fills after two investigations.\n\nWhat change best fixes this while keeping the subagent useful?",
+    "options": [
+      "Remove the subagent and run the log searches in the main session so that the developer sees every excerpt directly.",
+      "Have the main session run `/compact` after each investigation to shrink the pasted excerpts once they arrive.",
+      "Specify a concise return format in its system prompt, such as root cause, key evidence lines and file paths.",
+      "Restrict the subagent to the `Read` tool so that it cannot use `Grep` to collect as many log excerpts as before."
+    ],
+    "answer": 2,
+    "explanation": "Only a subagent's final message returns to the parent, so that message should be shaped for the parent's needs. Telling the subagent to report the root cause, the few log lines that prove it and the paths needed to follow up keeps the main context lean while preserving the evidence. The investigation itself can stay as thorough as it likes inside the subagent's own context.",
+    "rationale": [
+      "Moving the search into the main session puts all of the raw log content there, which is worse.",
+      "Compacting after the fact loses detail unpredictably and still spends the tokens needed to receive the excerpts.",
+      "",
+      "Removing `Grep` makes the investigation slower and weaker without controlling what the final report contains."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.3-005",
+    "domain": 1,
+    "task": "1.3",
+    "scenario": 2,
+    "stem": "Your `security-reviewer` subagent's frontmatter sets `name`, `description` and `model` but has no `tools` field. While reviewing an authentication module it edited two files to \"fix\" the issues it found and ran a database migration script through `Bash`, neither of which anyone had asked for.\n\nWhat is the most reliable way to keep the reviewer read-only?",
+    "options": [
+      "Add a sentence to the system prompt saying that the reviewer must report issues and never modify files or run commands.",
+      "Set `model: haiku` so that the reviewer is less inclined to take initiative beyond the review it was asked to do.",
+      "Ask developers to check the reviewer's changes with `git diff` after each run and revert anything unexpected.",
+      "Add `tools: Read, Grep, Glob` to the frontmatter, since a subagent with no `tools` field inherits every available tool."
+    ],
+    "answer": 3,
+    "explanation": "When `tools` is omitted, a subagent inherits every tool available to subagents, including `Edit`, `Write` and `Bash`. Listing only the read-only tools in its frontmatter, or adding the others to `disallowedTools`, removes the capability deterministically, which a prompt instruction cannot guarantee. Restricting tools per subagent type is a core part of defining subagents safely.",
+    "rationale": [
+      "A prompt rule is probabilistic, and the reviewer has already shown it will act beyond its brief.",
+      "Model choice affects capability and cost, not which tools the subagent is permitted to call.",
+      "Reverting after the fact does nothing about a migration script that has already run against the database.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.3-006",
+    "domain": 1,
+    "task": "1.3",
+    "scenario": 3,
+    "stem": "After the web search and document analysis subagents finish, the coordinator invokes the synthesis subagent with the prompt \"Synthesise the findings from the search and analysis agents into a cited summary.\" The summaries come back generic, with citations to sources that neither subagent reported.\n\nWhat is the most likely fix?",
+    "options": [
+      "Include the complete findings from both subagents, with their source metadata, directly in the synthesis prompt.",
+      "Invoke synthesis in the same response as the other two subagents so that all three share a context while they run.",
+      "Add an instruction to the synthesis prompt telling it never to cite a source unless it is sure the source exists.",
+      "Increase the synthesis subagent's `maxTurns` so that it has time to locate the search and analysis results itself."
+    ],
+    "answer": 0,
+    "explanation": "Subagents do not inherit the coordinator's context or share memory with other subagents. The synthesis subagent sees only its system prompt and the prompt it is given, so a prompt that merely refers to \"the findings\" leaves it nothing to work with, and it fills the gap from general knowledge. Passing the complete findings, with each claim's source metadata preserved, gives it real material to cite.",
+    "rationale": [
+      "",
+      "Subagents spawned together still have separate contexts, and synthesis would start before any findings existed.",
+      "A confidence instruction cannot supply the missing evidence, so the summary stays generic.",
+      "More turns do not help, because the findings exist only in the coordinator's context and the subagent cannot reach them."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.3-007",
+    "domain": 1,
+    "task": "1.3",
+    "scenario": 3,
+    "stem": "The coordinator delegates with step-by-step instructions such as \"Search 'lithium price 2024', open the top three results, then search 'lithium supply forecast' and summarise.\" When the first query returns mostly paywalled pages, the subagents dutifully summarise the snippets and return thin findings rather than adapting.\n\nHow should the coordinator's delegation prompts be redesigned?",
+    "options": [
+      "Add more fallback steps to each procedure, such as running a second query if fewer than three results are accessible.",
+      "Have the coordinator run the searches itself and pass only the resulting URLs to the subagents to be summarised.",
+      "State the goal, scope and quality criteria, such as source types and recency, and let the subagent pick its queries.",
+      "List the exact websites to use for each subtopic so that the subagents avoid paywalled sources from the outset."
+    ],
+    "answer": 2,
+    "explanation": "Coordinator prompts work best when they describe what a good result looks like rather than the exact steps to reach it. Given a goal, a scope and criteria such as primary data from 2023 onward from at least two independent sources, a subagent can rephrase queries, skip inaccessible pages and judge when it has enough. Procedural scripts break as soon as reality departs from the coordinator's assumptions.",
+    "rationale": [
+      "Ever-longer scripts anticipate some failures but still cannot adapt to the ones the coordinator did not foresee.",
+      "Pulling retrieval into the coordinator bloats its context and wastes the search subagent's specialisation.",
+      "",
+      "A fixed site list narrows coverage and fails whenever those sites lack the material or change their access."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.3-008",
+    "domain": 1,
+    "task": "1.3",
+    "scenario": 3,
+    "stem": "The coordinator invokes the web search subagent to gather claims about the health effects of intermittent fasting. Later it invokes the same subagent type again with \"Now find credible counter-evidence to the claims you found earlier.\" The second run returns general criticism of fasting diets that does not address any specific claim from the first.\n\nWhat should the coordinator do?",
+    "options": [
+      "Invoke the subagent with the same `subagent_type` and description so that it reloads the memory of its earlier run.",
+      "Include the specific claims and their sources from the first run in the prompt for the counter-evidence search.",
+      "Ask the subagent to search more broadly so that its results are more likely to overlap with the earlier claims.",
+      "Add an instruction to the subagent's system prompt telling it to remember its findings between invocations."
+    ],
+    "answer": 1,
+    "explanation": "Each fresh invocation starts with only its system prompt and the prompt it is given, so \"the claims you found earlier\" refers to nothing the new run can see. The coordinator holds the first run's results and must pass the specific claims, with their sources, into the follow-up prompt. Subagents do not share memory between invocations by default, so context has to be passed explicitly. The Agent SDK can resume a specific earlier subagent by its agent ID, but a fresh invocation like this one starts clean.",
+    "rationale": [
+      "Reusing a type or description creates a new instance with a fresh context, not a continuation of the old one.",
+      "",
+      "Broader searches return more generic material, which is the opposite of targeting the earlier claims.",
+      "A prompt instruction alone cannot give a fresh invocation access to an earlier run's findings, so it still starts without the claims."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.3-009",
+    "domain": 1,
+    "task": "1.3",
+    "scenario": 3,
+    "stem": "Profiling shows that 70% of your research system's spend goes to web search subagents doing simple retrieval and extraction, while report quality depends mainly on the synthesis subagent. Every agent currently runs on the same large model, and the finance team wants a large cost cut without any loss of report quality.\n\nWhich configuration change best meets this goal?",
+    "options": [
+      "Move every agent, including the coordinator and synthesis, to the smallest available model to cut spend everywhere.",
+      "Limit each web search subagent to a single search so that retrieval costs fall without any change of model.",
+      "Merge the web search subagents into the synthesis subagent so that one large-model context does both jobs.",
+      "Set `model` in the web search subagent's `AgentDefinition` to a smaller model and keep synthesis on the larger one."
+    ],
+    "answer": 3,
+    "explanation": "Each `AgentDefinition` can set its own `model`, so model capability can be matched to task difficulty. Moving the high-volume, low-complexity retrieval to a smaller model cuts most of the spend, while synthesis keeps the capability that report quality depends on. Uniform downgrades or arbitrary caps trade away quality or coverage instead.",
+    "rationale": [
+      "Downgrading synthesis and the coordinator puts report quality at risk, which the brief rules out.",
+      "A one-search cap cuts coverage and would degrade the reports the system exists to produce.",
+      "Merging retrieval into synthesis runs the cheap work on the expensive model and bloats the synthesis context.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.3-010",
+    "domain": 1,
+    "task": "1.3",
+    "scenario": 3,
+    "stem": "To be safe, the coordinator now passes its entire conversation, about 120,000 tokens of planning, earlier findings and user messages, into every web search subagent's prompt. Runs have become slow and costly, and subagents sometimes research topics mentioned in passing earlier in the conversation instead of their assigned subtopic.\n\nWhat is the best way to pass context to these subagents?",
+    "options": [
+      "Write a focused brief for each with its subtopic, constraints, relevant prior findings and expected output format.",
+      "Keep passing the full conversation but add a final line telling each subagent which subtopic to concentrate on.",
+      "Pass only the subtopic name, because subagents work best with minimal context and can infer the remaining details.",
+      "Summarise the whole conversation into one paragraph and send that same summary to every web search subagent."
+    ],
+    "answer": 0,
+    "explanation": "Because subagents start without the coordinator's context, they need what is relevant to their task and nothing more. A focused brief with the assigned subtopic, the user's constraints, findings that bear on it and the shape of the answer gives each subagent clear direction at a fraction of the cost. Dumping the full transcript dilutes the instruction, while passing only a name drops constraints the subagent cannot guess.",
+    "rationale": [
+      "",
+      "A final line competes with 120,000 tokens of distraction and does nothing about cost or latency.",
+      "A bare subtopic omits user constraints and prior findings that the subagent needs and cannot infer.",
+      "One generic summary is not tailored to any subtopic and may drop the details a particular subagent needs."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.3-011",
+    "domain": 1,
+    "task": "1.3",
+    "scenario": 4,
+    "stem": "An engineer asks the productivity agent to document four independent microservices. The coordinator's prompt says \"Delegate one service at a time and review each result before moving on\", so it spawns an explorer subagent, waits for its summary and only then spawns the next. The job takes about four times as long as any single exploration.\n\nWhat change most improves throughput?",
+    "options": [
+      "Give a single explorer subagent all four services in one prompt so that only one delegation round trip is needed.",
+      "Switch the explorers to a smaller, faster model so that each exploration in the sequence finishes in less time.",
+      "Have the coordinator emit all four `Task` calls in one response so that the explorers run in parallel, then review.",
+      "Have each explorer spawn the next one when it finishes so the coordinator never waits between delegations."
+    ],
+    "answer": 2,
+    "explanation": "Independent subtasks can be delegated concurrently by emitting several `Task` calls in a single coordinator response, so total time approaches that of the slowest exploration rather than the sum. In current Claude Code and Agent SDK releases this tool is named `Agent` and subagents run in the background by default, so here it is the coordinator's own one-at-a-time instruction that serialises the work. Review still happens, on the full set of results afterwards, and one-at-a-time delegation is appropriate only when later subtasks depend on earlier results.",
+    "rationale": [
+      "One explorer handling four services works through them in sequence inside one context, losing both parallelism and isolation.",
+      "A faster model trims each step but keeps the serial structure, and it may lower the quality of the documentation.",
+      "",
+      "Chaining explorers is still sequential and moves the orchestration out of the coordinator's sight."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.3-012",
+    "domain": 1,
+    "task": "1.3",
+    "scenario": 4,
+    "stem": "When a build fails, the productivity agent delegates to a `build-fixer` subagent with the prompt \"The build is failing. Please fix it.\" The coordinator already holds the compiler output naming line 214 of `src/payments/ledger.ts` and knows that upgrading `decimal.js` has been ruled out. The subagent spends ten minutes rerunning the full build and then proposes upgrading `decimal.js`.\n\nWhat change to the delegation is most effective?",
+    "options": [
+      "Add `Bash` to the subagent's tools so that it can rerun the build faster and read the compiler error for itself.",
+      "Put the exact compiler error, file and line, and the ban on upgrading `decimal.js` into the delegation prompt.",
+      "Add a rule to the subagent's system prompt forbidding dependency upgrades of any kind in every future fix.",
+      "Spawn three `build-fixer` subagents in parallel and adopt whichever of their fixes makes the build pass first."
+    ],
+    "answer": 1,
+    "explanation": "A subagent that is not a fork sees only its own system prompt and the delegation prompt, so anything it needs, such as error messages, file paths and decisions already made, has to be written into that prompt. With the compiler output and the `decimal.js` constraint in hand, the subagent can go straight to line 214 and avoid the ruled-out fix. Leaving them out forces it to rediscover the error and repeat a rejected approach.",
+    "rationale": [
+      "The subagent could already run the build, and doing so again only repeats work the coordinator has finished.",
+      "",
+      "A blanket ban on upgrades is too broad for future tasks and still withholds the error details this fix needs.",
+      "Parallel attempts without the error or the constraint multiply cost, and all of them could reach for the ruled-out upgrade."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.3-013",
+    "domain": 1,
+    "task": "1.3",
+    "scenario": 4,
+    "stem": "Your developer tool streams Agent SDK messages into a single activity panel. When the coordinator spawns two explorer subagents in parallel, engineers see interleaved `Read` and `Grep` calls and cannot tell which subagent made which call, or which calls came from the coordinator itself.\n\nHow should the tool attribute each message?",
+    "options": [
+      "Group messages by their `parent_tool_use_id`, which links each subagent message to the `Task` call that spawned it.",
+      "Ask each subagent in its system prompt to prefix every tool call's arguments with its own name for later parsing.",
+      "Run each subagent with a separate API key so that usage logs can be split by key after the session has finished.",
+      "Disable parallel subagents so that tool calls arrive in sequence and can be attributed by their order in the stream."
+    ],
+    "answer": 0,
+    "explanation": "Messages produced inside a subagent's context carry a `parent_tool_use_id` field holding the id of the `Task` tool call (named `Agent` in current versions) that started it, while the coordinator's own messages carry `null` in that field. Grouping by it gives deterministic attribution without changing agent behaviour. The alternatives either depend on the model's compliance or give up parallelism.",
+    "rationale": [
+      "",
+      "Prompt-based tagging is unreliable and pollutes tool arguments with data the tools do not expect.",
+      "Separate keys complicate operations and allow only after-the-fact splitting, not live attribution in the panel.",
+      "Serialising subagents sacrifices throughput to solve a problem the SDK already handles."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.3-014",
+    "domain": 1,
+    "task": "1.3",
+    "scenario": 4,
+    "stem": "You define a `ticket-context` subagent with `tools: [\"Read\", \"Grep\"]` and a prompt telling it to pull the linked Jira issue before exploring the code. A Jira MCP server is connected and the coordinator can call `mcp__jira__get_issue` without trouble, but the subagent reports that it has no way to fetch tickets.\n\nWhat is the best fix?",
+    "options": [
+      "Add `mcp__jira__get_issue` to the coordinator's `allowedTools` so that its approval is passed down to the subagent.",
+      "Have the coordinator fetch each ticket and paste its text into the delegation, since subagents cannot call MCP tools.",
+      "Set `model: inherit` in the definition so that the subagent inherits the coordinator's tools as well as its model.",
+      "Add `mcp__jira__get_issue` to the subagent's `tools` list, since an explicit list grants only the tools it names."
+    ],
+    "answer": 3,
+    "explanation": "An explicit `tools` list is an allowlist, so the subagent gets only what it names. MCP tools follow the `mcp__<server>__<tool>` naming pattern and can be listed alongside built-in tools, so adding `mcp__jira__get_issue` gives the subagent the ticket lookup while keeping it otherwise read-only. Omitting `tools` would also work, but would hand the subagent every inherited tool.",
+    "rationale": [
+      "`allowedTools` pre-approves calls for permission purposes but does not add a tool to a subagent whose `tools` allowlist leaves it out.",
+      "Subagents can call any MCP tool their definition makes available, so routing every lookup through the coordinator adds needless round trips and context.",
+      "`inherit` applies only to the choice of model, and the subagent's tools are still governed by its own `tools` list.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.3-015",
+    "domain": 1,
+    "task": "1.3",
+    "scenario": 4,
+    "stem": "To help a subagent explain a legacy pricing module, the coordinator pastes the full 18,000-line `pricing_engine.py` into the delegation prompt. The subagent has `Read` and `Grep` access to the same repository. Runs are slow and often fail on context limits, and the coordinator's own context also fills with the pasted file.\n\nWhat is a better way to pass this context?",
+    "options": [
+      "Paste only the first 2,000 lines of the file into the prompt, since module structure is usually defined near the top.",
+      "Split the file into nine chunks and spawn one subagent per chunk, each explaining its own section of the module.",
+      "Pass the file path, the specific question and any known entry points, and let the subagent read the parts it needs.",
+      "Summarise the file in the coordinator first, and pass only that compressed summary to the subagent as context."
+    ],
+    "answer": 2,
+    "explanation": "Context passed to a subagent should be what it needs and cannot obtain for itself. Because this subagent can read the repository, a path, a precise question and pointers such as entry-point functions let it pull only the relevant sections with `Grep` and `Read`. Inlining the whole file wastes both contexts when the content is one tool call away.",
+    "rationale": [
+      "Truncating at an arbitrary line can drop the logic the question hinges on, with no guarantee the relevant code is near the top.",
+      "Chunking by line count splits logic arbitrarily and leaves each subagent explaining fragments without the whole picture.",
+      "",
+      "Summarising 18,000 lines in the coordinator still floods its context and strips detail the subagent may need."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.3-016",
+    "domain": 1,
+    "task": "1.3",
+    "scenario": 3,
+    "stem": "After the first research round, the coordinator holds two conflicting figures for the share of lithium-ion batteries recycled in Europe, 5% from a 2019 trade-press article and 47% from a 2023 government statistics release. It re-invokes the web search subagent with the prompt \"Look into battery recycling rates further.\" The subagent returns general articles about recycling that mention neither figure.\n\nWhich two additions to the delegation prompt would most improve the follow-up?",
+    "options": [
+      "The exact search queries to run, in order, with the number of results the subagent should open for each one.",
+      "Both figures with their sources and dates, so that the subagent knows exactly which claims it must reconcile.",
+      "The goal and what counts as a good answer, such as primary sources explaining how each figure was calculated.",
+      "The coordinator's complete conversation so far, so that the subagent can work out which details are relevant.",
+      "The same `subagent_type` and description as before, so that the subagent recalls the findings of its last run."
+    ],
+    "answer": [1, 2],
+    "explanation": "Subagents do not inherit the coordinator's context or keep memory between invocations, so the follow-up prompt must carry the specific findings it builds on, including each figure's source and date. It should also state the research goal and the quality criteria for a good answer, such as primary sources that explain each methodology, which lets the subagent choose its own queries and adapt to what it finds.",
+    "rationale": [
+      "Step-by-step queries replace the subagent's judgement with a fixed procedure, so it cannot adapt when a query returns little of use.",
+      "",
+      "",
+      "Passing the whole conversation adds cost and noise and invites the subagent to chase side topics instead of the specific conflict.",
+      "Reusing the subagent type does not restore memory, because each invocation starts fresh with only the prompt it is given."
+    ],
+    "source": "claude",
+    "reviewed": null
+  },
+  {
+    "id": "claude-1.3-017",
+    "domain": 1,
+    "task": "1.3",
+    "scenario": 4,
+    "stem": "Your coordinator runs with `allowedTools: [\"Read\", \"Grep\", \"Bash\", \"Task\"]` and delegates to its `explorer` and `test-runner` subagents without trouble, with `test-runner` running the test suite through `Bash`. You add a third `AgentDefinition`, `dep-auditor`, with the description \"Dependency helper\", a prompt explaining how to run and interpret `npm audit`, and `tools: [\"Read\", \"Grep\"]`. The coordinator rarely picks it for questions about vulnerable packages, and when it does, `dep-auditor` reports that it cannot run `npm audit`.\n\nWhich two changes fix these problems?",
+    "options": [
+      "Give `dep-auditor` the `Task` tool as well, so that it is able to accept the work that the coordinator delegates.",
+      "Have the coordinator paste `npm audit` output into each prompt, since subagents cannot run any shell commands.",
+      "Set a larger `model` in the `dep-auditor` definition, so that it recognises more of the questions it should take.",
+      "Rewrite its description to say when to use it, such as \"Use for questions about vulnerable or outdated packages\".",
+      "Add `Bash` to the `tools` list in its definition, since a subagent given a list can use only the tools it names."
+    ],
+    "answer": [3, 4],
+    "explanation": "The coordinator chooses a subagent by matching the task against each definition's `description`, so \"Dependency helper\" gives it little to match on, while a description that says when to use the agent lets it route questions about vulnerable packages correctly. Separately, an explicit `tools` list grants only the tools it names, so `dep-auditor` needs `Bash` in its own list, and the session already permits `Bash`, as `test-runner` shows. `Task` is the exam guide's name for the subagent tool, which current releases call `Agent`.",
+    "rationale": [
+      "The `Task` tool lets an agent spawn subagents rather than receive work, and the coordinator can already delegate, as `explorer` and `test-runner` show.",
+      "Subagents can run shell commands when their definition grants `Bash`, as `test-runner` already does, so the premise is false.",
+      "The coordinator decides when to delegate, and it does so from the description, so the subagent's own model does not change routing.",
+      "",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

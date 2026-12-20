@@ -1,0 +1,380 @@
+[
+  {
+    "id": "legris-047",
+    "domain": 3,
+    "task": "3.5",
+    "scenario": 2,
+    "stem": "A developer asks Claude Code to reformat date strings in a data pipeline. After the first attempt, the output format is partially correct but inconsistent, with some dates formatted as `YYYY-MM-DD` and others as `MM/DD/YYYY`. Prose instructions like \"always use ISO 8601\" have been tried twice without improvement. What technique is most likely to resolve the inconsistency?",
+    "options": [
+      "Rewrite the instruction more emphatically, using capital letters and repetition to signal that ISO 8601 is mandatory.",
+      "Provide 2-3 concrete input/output examples of the exact transformation, including edge cases such as two-digit years.",
+      "Switch to plan mode so that Claude can explore the pipeline's codebase before it formats any more of the dates.",
+      "Ask Claude to generate a formatting function first, then apply it to the data in a separate second pass."
+    ],
+    "answer": 1,
+    "explanation": "Concrete input/output examples are the most effective way to communicate an expected transformation when prose instructions are interpreted inconsistently. An example such as `\"3/15/2024\" -> \"2024-03-15\"` is unambiguous in a way that \"always use ISO 8601\" is not, and including edge cases shows how the awkward inputs should be handled.",
+    "rationale": [
+      "Emphasis signals importance but does not resolve ambiguity, so Claude still has to guess how each input format should map to the output.",
+      "",
+      "Plan mode is for architectural decisions and multi-file changes, not for clarifying the expected output of a formatting rule.",
+      "A separate formatting function adds a step but still leaves the correct transformation undefined, so the function inherits the same inconsistency."
+    ],
+    "source": "legris",
+    "sourceRef": "Q47",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-048",
+    "domain": 3,
+    "task": "3.5",
+    "scenario": 2,
+    "stem": "A development team is using Claude Code to implement a new authentication module. Before any implementation begins, the team lead wants to ensure Claude surfaces potential security considerations, edge cases, and design trade-offs that the team may not have anticipated. Which iterative refinement technique is most appropriate here?",
+    "options": [
+      "Write a detailed specification document yourselves and pass it to Claude for direct implementation in one pass.",
+      "Ask Claude to interview the team about requirements, constraints and assumptions before proposing a design.",
+      "Start with a minimal implementation and iterate by describing the issues found during each code review.",
+      "Provide a complete test suite first and ask Claude to write code that passes every one of those tests."
+    ],
+    "answer": 1,
+    "explanation": "The interview pattern has Claude ask questions that surface considerations and assumptions the team may not have anticipated, before any implementation begins. It is particularly valuable for security-sensitive work, where an overlooked edge case or design trade-off is costly to discover later.",
+    "rationale": [
+      "A specification written without Claude's questions can only contain what the team has already thought of, so the gaps the lead wants surfaced stay hidden.",
+      "",
+      "Starting with an implementation defers the discovery of design issues until after code exists, when changing the design costs more.",
+      "Test-driven iteration works well for behaviour the team has already defined, but it cannot surface considerations that nobody has yet thought of."
+    ],
+    "source": "legris",
+    "sourceRef": "Q48",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-049",
+    "domain": 3,
+    "task": "3.5",
+    "scenario": 2,
+    "stem": "Claude Code generated a data transformation function that has three separate issues, namely an off-by-one error in a loop, a missing null check for an optional field, and an incorrect sort order. Each issue is in a completely different part of the function and none of them interact. What is the recommended approach for addressing these issues?",
+    "options": [
+      "Report all three issues in a single detailed message so Claude has full context for all fixes at once.",
+      "Fix them sequentially, addressing each issue in a separate message and verifying each fix before the next.",
+      "Ask Claude to regenerate the entire function from scratch rather than patching the existing code.",
+      "Address the off-by-one error and null check together since they are in loops, then fix the sort order separately."
+    ],
+    "answer": 1,
+    "explanation": "When issues are independent, sequential iteration fits, because fixing and verifying one issue at a time keeps each change small, easy to review and easy to attribute if something breaks. Sending all the issues in one detailed message is the approach for issues that interact, where Claude needs to see them together to resolve them.",
+    "rationale": [
+      "A single combined message is the approach for interacting issues, and for independent ones it only makes the resulting change larger and harder to verify.",
+      "",
+      "Regenerating the function discards the parts that already work and can introduce new defects, when three targeted fixes would do.",
+      "Grouping two fixes because of where they sit is arbitrary, since none of the issues interact, so pairing them gains nothing over fixing each in turn."
+    ],
+    "source": "legris",
+    "sourceRef": "Q49",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-051",
+    "domain": 3,
+    "task": "3.5",
+    "scenario": 2,
+    "stem": "A developer has identified seven issues in a data processing module. Two logic bugs interact because they both affect the same intermediate result, and five inconsistent variable names are scattered across multiple files. The logic bugs produce incorrect output only when both are present, while the naming violations are independent style issues. How should these issues be addressed using iterative refinement?",
+    "options": [
+      "Report all seven issues in a single message, so that Claude can resolve everything together with full context.",
+      "Send the two interacting logic bugs together in one message, then fix the naming violations one at a time.",
+      "Send one logic bug together with the five naming fixes, then send the second logic bug once that change is verified.",
+      "Fix each of the seven issues in seven separate sequential messages, verifying each fix before proceeding."
+    ],
+    "answer": 1,
+    "explanation": "Whether to batch issues depends on whether they interact. The two logic bugs affect the same intermediate result, so Claude needs both in one message to design a consistent fix, while the naming violations are independent and suit sequential iteration with each change verified before the next.",
+    "rationale": [
+      "Bundling the independent renames with the interacting bugs adds noise to the one change that needs Claude's full attention and makes the result harder to verify.",
+      "",
+      "Grouping should follow interaction, and this split separates the two bugs that must be fixed together while pairing one of them with unrelated renames.",
+      "Fixing the two logic bugs in separate messages hides their interaction from Claude, so each fix is designed without the other and is likely to be incomplete."
+    ],
+    "source": "legris",
+    "sourceRef": "Q51",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-052",
+    "domain": 3,
+    "task": "3.5",
+    "scenario": 2,
+    "stem": "A team is adding a caching layer to an existing microservice. The service was written two years ago by engineers who are no longer on the team, and its internal patterns for dependency injection and lifecycle management are unfamiliar to the current developer. Before writing any code, the developer wants to ensure Claude surfaces all relevant design considerations. Which iterative refinement technique is most appropriate?",
+    "options": [
+      "Ask Claude to implement a generic Redis cache using the framework's standard patterns, then review it for compatibility.",
+      "Have Claude read the service, then interview you on caching requirements, invalidation and failure modes.",
+      "Give Claude the service's entry-point files and ask it to write a caching design document for the team to review.",
+      "Start with a minimal proof-of-concept cache for one endpoint and iterate by describing failures found in testing."
+    ],
+    "answer": 1,
+    "explanation": "The interview pattern suits work in unfamiliar territory, because Claude asks about decisions the developer may not have thought to make, such as the cache invalidation strategy, behaviour when the cache is unavailable and how the cache fits the service's lifecycle management. Letting Claude read the service first means its questions reflect the existing dependency injection and lifecycle patterns that the developer does not know well. Answering those questions before any code is written lets the design fit both the requirements and the service.",
+    "rationale": [
+      "Generic patterns may clash with the service's unfamiliar dependency injection and lifecycle conventions, and reviewing afterwards finds the problems only once code exists.",
+      "",
+      "A design document drawn from entry-point files reflects only what Claude infers on its own, without drawing out requirements and constraints the developer has not yet thought to state.",
+      "Iterating on test failures defers discovery to runtime, when design issues such as invalidation should be settled before any code is written."
+    ],
+    "source": "legris",
+    "sourceRef": "Q52",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.5-001",
+    "domain": 3,
+    "task": "3.5",
+    "scenario": 2,
+    "stem": "Claude Code wrote a database migration that backfills a new `subscription_days` column from `started_at` and `ended_at`. For active subscriptions `ended_at` is NULL, and the first version crashed on those rows. After you asked Claude to \"handle the null case\", the new version runs but stores 0 days for every active subscription, which the billing system would read as expired.\n\nWhat is the most effective way to get the edge case right?",
+    "options": [
+      "Ask Claude again to handle the null case more carefully, stressing that the billing system depends on this column.",
+      "Ask Claude to wrap the backfill in a transaction, so that a wrong result can be rolled back after the migration runs.",
+      "Have Claude add a check after the migration that counts rows with 0 days and logs a warning whenever it finds any.",
+      "Give Claude test cases with example rows, including an active subscription, and the exact value expected for each."
+    ],
+    "answer": 3,
+    "explanation": "The prose instruction left the expected value for active subscriptions undefined, so Claude filled the gap with a plausible but wrong default. Specific test cases that pair example rows, including an active subscription with a NULL `ended_at`, with the exact expected output state the requirement unambiguously and stay in the suite to catch regressions. This is the technique for edge cases that a prose instruction has failed to pin down.",
+    "rationale": [
+      "Repeating the prose leaves the expected value for active subscriptions undefined, which is exactly the gap Claude filled with the wrong default.",
+      "A transaction makes the migration easier to undo but does nothing to make its output correct in the first place.",
+      "A warning detects the symptom after the data is written and still never tells Claude what value an active subscription should get.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.5-002",
+    "domain": 3,
+    "task": "3.5",
+    "scenario": 5,
+    "stem": "You are using Claude Code to write `post-findings.ts`, which turns the CI reviewer's JSON findings into GitHub review comments. Findings that span several lines keep producing comments on the wrong lines, and two rounds of prose explanation about `start_line`, `line` and `side` have each fixed one case while breaking another.\n\nWhat is the most effective way to get a correct mapping?",
+    "options": [
+      "Explain the GitHub review comment API again in more detail, quoting the full documentation for every parameter involved.",
+      "Give Claude three findings with the exact payload each should produce, covering one line, a range and a deleted line.",
+      "Ask Claude to rewrite the script from scratch in a different language, which avoids carrying over the earlier mistakes.",
+      "Have the script post every finding as a general pull request comment, so that line numbers no longer need to be mapped."
+    ],
+    "answer": 1,
+    "explanation": "When prose descriptions are interpreted inconsistently, two or three concrete input and output examples communicate the expected transformation far more reliably. Pairing each finding with its exact payload, including the multi-line and deleted-line cases that keep breaking, removes the ambiguity that the prose left. The same examples can then become test cases that stop a later change from breaking an earlier case.",
+    "rationale": [
+      "More prose about the API repeats the approach that has already failed twice, because the problem is ambiguity in the mapping rather than missing documentation.",
+      "",
+      "Changing language discards working code and does nothing to clarify the expected mapping that Claude keeps getting wrong.",
+      "Dropping inline comments avoids the bug by removing the feature, which loses the line-level feedback the pipeline was built to provide."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.5-003",
+    "domain": 3,
+    "task": "3.5",
+    "scenario": 5,
+    "stem": "You need a `parseDiff` module that splits a unified diff into hunks for the CI review job. It must handle renamed files, binary files, files with no newline at the end and very large diffs within two seconds. A first version that Claude Code wrote from a prose description passed a quick manual check but failed on renames the first time the job ran.\n\nWhich approach best guides Claude to a robust implementation?",
+    "options": [
+      "Write tests covering the normal cases, every edge case and the time limit, then iterate by sharing failures with Claude.",
+      "Ask Claude to write tests for the module it has already produced, then fix whatever those new tests happen to reveal.",
+      "List all the edge cases in a longer prose description and ask Claude to rewrite the module so that it handles every one.",
+      "Ask Claude to review its own `parseDiff` code for edge cases it missed, and to patch anything it finds in that review."
+    ],
+    "answer": 0,
+    "explanation": "Test-driven iteration gives Claude an objective definition of done, including the edge cases and the performance requirement, before implementation begins. Sharing the failing test output on each round tells Claude exactly what is still wrong, so improvement is progressive rather than guesswork. Prose descriptions and self-review both leave Claude judging its own work against its own understanding of the task.",
+    "rationale": [
+      "",
+      "Tests written after the fact against the existing code tend to encode its current behaviour, including the misunderstanding that broke renames.",
+      "A longer description is still prose that Claude can interpret differently, and it gives no pass or fail signal for the two-second limit.",
+      "Self-review relies on the same understanding that produced the bug, so it is unlikely to find the cases Claude did not think of the first time."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.5-004",
+    "domain": 3,
+    "task": "3.5",
+    "scenario": 5,
+    "stem": "Your CI review bot's posting script has two problems. Markdown in some comment bodies renders incorrectly because backticks are not escaped, and the duplicate check misses earlier comments on pull requests with more than 100 comments because it reads only the first page of results. The two problems sit in separate functions and do not affect each other.\n\nHow should you work with Claude Code to fix them?",
+    "options": [
+      "Describe both problems in one detailed message, so that Claude can design a single change that resolves them together.",
+      "Ask Claude to rewrite the whole posting script, since two unrelated defects suggest that its overall structure is weak.",
+      "Fix them one at a time, verifying the escaping fix against a sample comment before moving on to the pagination fix.",
+      "Fix the pagination problem first and leave the escaping problem until users report it, since duplicate comments are noisier."
+    ],
+    "answer": 2,
+    "explanation": "Independent problems are best fixed sequentially, with each fix verified before the next begins, because each change stays small and any regression is easy to attribute. Batching issues into one message is the right choice when they interact and Claude needs to see them together, which is not the case here. Sequential iteration keeps the review of each change simple and the cause of any new failure obvious.",
+    "rationale": [
+      "A single combined message suits interacting problems, and here it only makes the resulting change larger and harder to verify without any benefit.",
+      "Two unrelated defects in separate functions do not justify a rewrite, which would put the parts of the script that already work at risk.",
+      "",
+      "Deferring a known defect until users complain is a prioritisation choice that leaves broken output in place, not a refinement technique."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.5-005",
+    "domain": 3,
+    "task": "3.5",
+    "scenario": 5,
+    "stem": "Your team wants Claude Code to build a new CI stage that detects flaky tests and quarantines them automatically. The developer assigned to it has never worked on test reliability tooling and is unsure what policies the stage needs, beyond a feeling that retries are involved somewhere.\n\nWhich approach should the developer take before any code is written?",
+    "options": [
+      "Ask Claude to implement a standard quarantine stage straight away, then adjust the behaviour after the team reviews it.",
+      "Ask Claude to interview them about flakiness criteria, retry budgets, release rules and required checks, then write a spec.",
+      "Write a short prompt asking for a quarantine stage that is reliable and configurable, and let Claude decide the details.",
+      "Copy a flaky-test policy from a popular open-source project into `CLAUDE.md` and ask Claude to implement it as written."
+    ],
+    "answer": 1,
+    "explanation": "The interview pattern suits unfamiliar domains, because Claude asks about decisions the developer has not thought to make, such as how many failures define flakiness, who releases a quarantined test and whether quarantined tests still block merges. Capturing the answers in a spec before implementation avoids building policies the team would reject. Current Claude Code guidance suggests asking Claude to interview you until it could write the spec, then building from that spec in a fresh session.",
+    "rationale": [
+      "Implementing first defers the policy decisions to a review of finished code, when changing them costs much more.",
+      "",
+      "A vague prompt leaves Claude to guess the policies silently, so the gaps the developer cannot see stay hidden until the stage misbehaves.",
+      "Another project's policy reflects that project's constraints, and adopting it unexamined skips the questions this team needs to answer."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.5-006",
+    "domain": 3,
+    "task": "3.5",
+    "scenario": 6,
+    "stem": "Your extraction pipeline pulls product lines from supplier invoices, and you are using Claude Code to write `normalisePackSize`, which converts strings such as \"12 x 500ml\", \"6pk 330 ml\" and \"1.5L\" into a count and a volume in millilitres. After two prose explanations, the function still treats \"6pk\" as a volume in some inputs and drops the count in others.\n\nWhat is the most effective next step?",
+    "options": [
+      "Restate the rule in prose with more emphasis, stressing that the count always comes before the volume in these strings.",
+      "Ask Claude to use a third-party unit-parsing library, so that the conversion logic no longer needs to be written by hand.",
+      "Ask Claude to add logging to the function so that failing inputs can be collected from production for later review.",
+      "Give Claude three input strings with the exact count and volume each should yield, including \"6pk 330 ml\" and \"1.5L\"."
+    ],
+    "answer": 3,
+    "explanation": "Concrete input and output examples are the most reliable way to pin down a transformation that prose keeps leaving ambiguous. Showing that \"6pk 330 ml\" yields a count of 6 and 330 millilitres, and that \"1.5L\" yields a count of 1 and 1,500 millilitres, removes the guesswork about which token is which. Two or three well-chosen examples that include the troublesome forms give Claude a precise target that two rounds of prose could not.",
+    "rationale": [
+      "Emphasis does not resolve ambiguity, and the stated rule does not even cover a string such as \"1.5L\" that has no count.",
+      "A generic unit parser does not know supplier conventions such as \"6pk\", so the same ambiguity remains, now hidden inside a dependency.",
+      "Logging collects more failing inputs but gives Claude no clearer statement of the expected output, so the next attempt is no better informed.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.5-007",
+    "domain": 3,
+    "task": "3.5",
+    "scenario": 6,
+    "stem": "You are using Claude Code to build a post-processor that turns raw model extractions from freight invoices into the schema your finance system loads. Each change Claude makes fixes the document you mention and quietly breaks another, and you have 25 representative invoices whose correct output you have already checked by hand.\n\nWhich iterative approach should you adopt?",
+    "options": [
+      "Paste a different invoice into the conversation in each round and describe what is wrong with the latest output for it.",
+      "Ask Claude to inspect all 25 invoices and write the post-processor so that it covers every pattern it sees in one pass.",
+      "Turn the 25 checked outputs into a test suite, have Claude run it after every change and iterate on the failing cases.",
+      "Ask Claude to add a validation step that rejects any output it is unsure about, so that only clean records reach finance."
+    ],
+    "answer": 2,
+    "explanation": "The hand-checked outputs are a ready-made test suite, and running it after every change shows immediately when a fix for one invoice breaks another. Sharing the failing cases with Claude on each round gives it a precise, objective target, which turns whack-a-mole fixes into progressive improvement. Test-driven iteration works best when, as here, correct expected outputs already exist.",
+    "rationale": [
+      "Working one invoice at a time without rerunning the others is exactly what lets regressions slip through unnoticed.",
+      "A single pass may handle the patterns Claude notices, but without a repeatable check nothing catches the regressions that later changes introduce.",
+      "",
+      "Rejecting uncertain records hides the post-processor's defects instead of fixing them, and pushes more work into manual handling."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.5-008",
+    "domain": 3,
+    "task": "3.5",
+    "scenario": 6,
+    "stem": "In your receipt extraction service, the line-item parser drops the final row when a receipt has a discount line, and the reconciliation check sums the line items while counting the discount as if it were a purchased row. The developer has asked Claude Code to fix these one at a time, and each fix makes the other component fail in a new way.\n\nWhat should the developer do?",
+    "options": [
+      "Describe both issues in one message, explaining how they interact, so that Claude can fix the parser and the check together.",
+      "Keep fixing them separately, but run the full test suite after each fix so the regressions are found sooner than before.",
+      "Ask Claude to disable the reconciliation check until the parser is fully correct, and then re-enable it as a later step.",
+      "Fix the reconciliation check first because it is shorter, then return to the parser in a fresh conversation afterwards."
+    ],
+    "answer": 0,
+    "explanation": "The two issues interact, because how the parser treats the discount line determines what the reconciliation check should sum. When fixes interact, giving Claude all of them in one detailed message lets it design a consistent change instead of trading one failure for another. Sequential iteration suits independent problems, and these two are clearly not independent.",
+    "rationale": [
+      "",
+      "Finding regressions sooner does not stop them, because each isolated fix is still made without considering how the other component treats the discount.",
+      "Disabling the check removes the signal that the parser is wrong, so receipts with bad totals could reach downstream systems unnoticed.",
+      "Ordering by length ignores the dependency between the two components, and splitting them across conversations hides the interaction from Claude completely."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.5-009",
+    "domain": 3,
+    "task": "3.5",
+    "scenario": 6,
+    "stem": "Your team must extract data from bills of lading for a logistics client, a document type nobody on the team has worked with. The client's brief says only \"capture the important shipment details\", and the output will feed both a customs filing system and a billing system. You plan to use Claude Code to design the JSON schema and the extraction prompt.\n\nWhat is the best first step?",
+    "options": [
+      "Ask Claude to generate the most comprehensive schema it can from its general knowledge of bills of lading, then build on it.",
+      "Start extracting with a minimal schema of shipper, consignee and weight, then add fields whenever downstream systems complain.",
+      "Ask Claude to infer a schema from five sample documents and implement the extraction pipeline immediately from that schema.",
+      "Ask Claude to interview you about each downstream system's needs, required fields and how missing values should be shown."
+    ],
+    "answer": 3,
+    "explanation": "In an unfamiliar domain with a vague brief, the interview pattern surfaces considerations you would not think to specify, such as which fields customs filing requires, how several containers on one document should be represented, and whether a missing value should be null or flagged. Answering those questions before design produces a schema that fits both downstream systems. The other approaches defer discovery until after work has been built on assumptions.",
+    "rationale": [
+      "A generic, maximal schema reflects the document type in general rather than what these two systems need, and it still does not decide how to handle missing values.",
+      "Waiting for downstream complaints turns the client's systems into the test harness and makes every missing field a production incident.",
+      "Five samples show what appears in the documents but not what the downstream systems require, so key requirements can still be missed.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.5-010",
+    "domain": 3,
+    "task": "3.5",
+    "scenario": 6,
+    "stem": "Claude Code wrote a script that loads validated extraction results into the warehouse. Supplier records with no VAT number arrive with `vat_number` set to null, and the script writes them as empty strings, which the downstream compliance report counts as \"VAT number supplied\". Your instruction to \"handle missing values properly\" produced a version that writes the text \"None\" instead.\n\nWhat is the most effective way to get the edge case fixed?",
+    "options": [
+      "Ask Claude to review the whole script for any other places where missing values might possibly be handled incorrectly.",
+      "Give Claude a test with a record whose `vat_number` is null and the expected row, with the column stored as SQL `NULL`.",
+      "Add a line to `CLAUDE.md` saying that missing values must always be handled carefully in every data loading script.",
+      "Change the compliance report so that it treats empty strings as missing, which makes the loader's behaviour harmless."
+    ],
+    "answer": 1,
+    "explanation": "A specific test case with an example input and the exact expected output removes the ambiguity in \"handle missing values properly\", which Claude has now interpreted in two different wrong ways. The test also stays in the suite, so a later change cannot quietly reintroduce the bug. Concrete expected outputs are the most direct fix for edge-case handling that prose has not pinned down.",
+    "rationale": [
+      "A broad review may find other issues, but it still does not tell Claude what the correct output for a null VAT number is.",
+      "",
+      "A general instruction in `CLAUDE.md` is as vague as the prompt that already failed, and it now applies to every script without saying what correct means.",
+      "Patching the consumer leaves the loader writing wrong data that other consumers of the warehouse may also misread."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.5-011",
+    "domain": 3,
+    "task": "3.5",
+    "scenario": 6,
+    "stem": "Your extraction system pulls supplier phone numbers from invoices, and you are using Claude Code to write `normalisePhone`, which turns forms such as \"07700 900123\", \"+44 (0)7700-900123\" and \"447700900123\" into E.164. After two prose explanations, Claude still keeps the \"(0)\" in some outputs, and each change fixes some inputs while silently breaking others. The function must also handle 2 million numbers within the nightly 10-minute load window.\n\nWhich two techniques would each most improve the result?",
+    "options": [
+      "Give Claude three raw numbers with the exact E.164 output expected for each, including a \"(0)\" form.",
+      "Rewrite the requirements a third time in more detail, with the rule about \"(0)\" in capital letters.",
+      "Switch to plan mode so that Claude designs the parsing approach before it writes any further code.",
+      "Write tests for every input form, the edge cases and the time budget, then share each failing run.",
+      "Fix one input form per session, starting fresh each time so that earlier attempts cannot confuse it."
+    ],
+    "answer": [
+      0,
+      3
+    ],
+    "explanation": "The symptoms call for two complementary techniques. Concrete input and output pairs show Claude the exact transformation that two rounds of prose failed to convey, including what happens to the \"(0)\". A test suite written up front, covering each input form, the edge cases and the time budget, catches a regression as soon as a change breaks an input that used to pass, and sharing the failing output gives Claude precise feedback to iterate on.",
+    "rationale": [
+      "",
+      "Prose has already been misread twice, and capital letters add emphasis without making the expected output any clearer.",
+      "Plan mode suits changes with architectural choices across many files, not a single function whose expected outputs are the real gap.",
+      "",
+      "Fresh sessions throw away what Claude has learnt about the function, and fixing forms in isolation makes it easier to break one while fixing another."
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

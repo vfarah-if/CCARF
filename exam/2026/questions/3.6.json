@@ -1,0 +1,406 @@
+[
+  {
+    "id": "legris-010",
+    "domain": 3,
+    "task": "3.6",
+    "scenario": 5,
+    "stem": "Your pipeline script runs `claude \"Analyze this pull request for security issues\"` but the job hangs indefinitely. Logs indicate Claude Code is waiting for interactive input. What's the correct approach?",
+    "options": [
+      "Add the `-p` flag, as in `claude -p \"Analyze this pull request for security issues\"`",
+      "Set the environment variable `CLAUDE_HEADLESS=true` before running the same `claude` command",
+      "Redirect stdin from `/dev/null`, as in `claude \"Analyze this pull request for security issues\" < /dev/null`",
+      "Add `--dangerously-skip-permissions` so that Claude never stops to ask for approval during the run"
+    ],
+    "answer": 0,
+    "explanation": "The `-p` (or `--print`) flag runs Claude Code non-interactively, so it processes the prompt, prints the result and exits instead of waiting for input. Without it, `claude \"query\"` starts an interactive session that waits for the next message, which is why the job hangs. The flag is the documented way to run Claude Code in automated pipelines.",
+    "rationale": [
+      "",
+      "`CLAUDE_HEADLESS` is not a documented Claude Code setting, and non-interactive mode is selected with the `-p` flag rather than through the environment.",
+      "Redirecting stdin is a shell workaround that does not select Claude Code's documented non-interactive mode, so the pipeline cannot rely on how the run behaves.",
+      "Skipping permission checks removes approval prompts but still starts an interactive session that waits for the next message, so the job never exits."
+    ],
+    "source": "legris",
+    "sourceRef": "Q10",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-050",
+    "domain": 3,
+    "task": "3.6",
+    "scenario": 5,
+    "stem": "A CI pipeline runs Claude Code to generate test cases for each pull request. The team discovers that Claude consistently suggests test scenarios that the existing test files already cover, wasting review time. Which change most directly addresses this problem?",
+    "options": [
+      "Add the `-p` flag to the CI invocation command, so that Claude runs to completion without interactive prompts.",
+      "Use `--output-format json` with `--json-schema` so that test suggestions are machine-parseable for deduplication.",
+      "Document testing standards and fixtures in `CLAUDE.md` and have Claude read the existing tests before proposing more.",
+      "Add a post-processing script that compares Claude's suggestions with the existing test files and filters out duplicates."
+    ],
+    "answer": 2,
+    "explanation": "Claude suggests duplicates because it does not know which scenarios the existing tests already cover. Having it read the existing test files, with the testing standards and available fixtures documented in `CLAUDE.md`, fixes the cause at generation time, so the suggestions target real gaps instead of repeating covered scenarios.",
+    "rationale": [
+      "The `-p` flag prevents interactive hangs but has no effect on which test scenarios Claude chooses to suggest.",
+      "Structured output makes the suggestions easier to parse but does not tell Claude which scenarios already exist, so duplicates are still generated.",
+      "",
+      "Filtering afterwards treats the symptom and adds pipeline complexity, while Claude keeps spending its effort on scenarios that are already tested."
+    ],
+    "source": "legris",
+    "sourceRef": "Q50",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-053",
+    "domain": 3,
+    "task": "3.6",
+    "scenario": 5,
+    "stem": "A CI pipeline uses Claude Code to review pull requests and needs to post inline comments on specific lines in GitHub. The pipeline currently receives Claude's output as unstructured text, which requires a fragile regex parser to extract file paths, line numbers, and comment text. The parser breaks regularly as Claude's output format drifts between runs. What is the most robust solution?",
+    "options": [
+      "Add stricter formatting instructions to the prompt and reject any response whose text does not match the expected structure.",
+      "Use `--output-format json` with `--json-schema` defining `file`, `line` and `comment` fields, and read the validated output.",
+      "Add a second Claude call that normalises the first response into a consistent structure before the regex parser runs.",
+      "Switch from inline comments to a single summary comment, which is easier to extract since it does not require line-level parsing."
+    ],
+    "answer": 1,
+    "explanation": "With `--json-schema`, Claude Code validates the output against your schema and returns it in the `structured_output` field of the JSON response, so the pipeline reads file, line and comment values directly instead of parsing prose. Format drift stops mattering because the parser no longer depends on how Claude phrases its answer.",
+    "rationale": [
+      "Stricter instructions make the format more likely but not guaranteed, so runs still drift and every rejected response becomes a failed review.",
+      "",
+      "A second call adds latency and cost and still produces free text, so its output can drift in the same way as the first response.",
+      "A summary comment avoids the parsing problem by dropping the line-level feedback that the pipeline exists to provide."
+    ],
+    "source": "legris",
+    "sourceRef": "Q53",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.6-001",
+    "domain": 3,
+    "task": "3.6",
+    "scenario": 5,
+    "stem": "Your pipeline runs Claude Code to implement small fixes from labelled issues, then reviews the resulting change before a human looks at it. To save time, the review step uses `claude -p --resume \"$SESSION_ID\"` to continue the same session that wrote the code. Over a month the review step approved 41 of 43 changes, and humans later found real defects in 9 of the approved ones.\n\nWhich change most improves the review step?",
+    "options": [
+      "Add an instruction to the resumed session telling Claude to be highly critical and to assume its own code contains defects.",
+      "Run the review step twice in the same resumed session and flag a change only when both of the review passes agree.",
+      "Run the review in a fresh session that gets only the diff and the review criteria, not the history of how it was written.",
+      "Switch the resumed review session to a larger model, so that it has more capacity to spot defects in its own earlier work."
+    ],
+    "answer": 2,
+    "explanation": "A session that wrote the code carries its own reasoning and assumptions, so it tends to confirm its decisions rather than question them. An independent review instance sees only the change and the criteria, the same position a human reviewer is in, and it catches defects that the author's context hides. Dropping `--resume` for the review step is what gives you that independence.",
+    "rationale": [
+      "Telling the same session to be critical does not remove the authoring context that makes its own choices look correct to it.",
+      "Two passes in the same session share the same blind spots, so agreement between them adds confidence without adding independence.",
+      "",
+      "A larger model reviewing in the same session still reasons from the context that produced the defects, which is the actual limitation."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.6-002",
+    "domain": 3,
+    "task": "3.6",
+    "scenario": 5,
+    "stem": "Your CI job reviews every push to an open pull request with `claude -p` and posts the findings as inline comments. On a pull request with five pushes, the author fixed most issues raised after the first push, yet each new run reposts many of the same findings, and some comments now point at code that has already been corrected.\n\nWhat is the most effective fix?",
+    "options": [
+      "Pass the earlier findings into each new run and tell Claude to report only issues that are new or still unaddressed.",
+      "Review only the first push of each pull request and skip later pushes, since most issues are raised at that point anyway.",
+      "Have a script delete all of Claude's earlier comments before each run, so that only the latest set of findings is shown.",
+      "Raise the severity threshold so that only high-severity findings are posted, which reduces the number of repeated comments."
+    ],
+    "answer": 0,
+    "explanation": "Each run starts without knowing what has already been raised or fixed, so it reports the same issues again. Giving Claude the prior findings and asking for only new or still-unaddressed issues lets it compare the current code against what was flagged, which removes both the duplicates and the stale comments. This keeps feedback actionable across repeated runs on the same pull request.",
+    "rationale": [
+      "",
+      "Skipping later pushes means that new defects introduced by the fixes themselves are never reviewed at all.",
+      "Deleting earlier comments destroys the discussion threads and resolution history reviewers rely on, and the next run still reposts unfixed issues as if they were new.",
+      "A higher threshold hides lower-severity issues entirely and still reposts every high-severity finding on each run."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.6-003",
+    "domain": 3,
+    "task": "3.6",
+    "scenario": 5,
+    "stem": "Your review job runs `claude -p` with `--output-format json` and a `--json-schema` describing an array of findings with `file`, `line` and `comment`. The posting script reads the `result` field and calls `JSON.parse` on it, which fails on about one run in ten because the text begins with a sentence before the JSON.\n\nWhat should the posting script do instead?",
+    "options": [
+      "Strip any text before the first opening brace in `result`, then parse what remains as the list of review findings.",
+      "Add a prompt instruction telling Claude to return only raw JSON in its answer, with no explanation before or after it.",
+      "Drop `--json-schema` and ask Claude to wrap its findings in a fenced code block that the script can extract from `result`.",
+      "Read the validated findings from the `structured_output` field, and treat a response without that field as a failure."
+    ],
+    "answer": 3,
+    "explanation": "With `--json-schema`, Claude Code places the schema-validated output in the `structured_output` field of the JSON response, while `result` holds Claude's text answer. Reading `structured_output` removes the fragile parsing entirely, and checking that the field is present handles runs that end without valid structured output. The schema only helps if the pipeline reads the field that the schema governs.",
+    "rationale": [
+      "Trimming text before a brace is a brittle workaround on the wrong field, and it breaks as soon as the prose contains a brace or the JSON is incomplete.",
+      "A prompt instruction makes clean JSON more likely but not guaranteed, when the validated output the pipeline needs is already available in another field.",
+      "Abandoning the schema swaps guaranteed structure for another text convention that Claude can still break, which reintroduces the original fragility.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.6-004",
+    "domain": 3,
+    "task": "3.6",
+    "scenario": 5,
+    "stem": "Your PR review job runs `claude -p \"Review this diff and list each issue with its file, line and comment\" --output-format json`, expecting a findings array that the posting script can loop over. Instead the script receives a JSON object whose `result` field holds the review as prose, sometimes as a bulleted list and sometimes as a table, so inline comments cannot be posted reliably.\n\nWhich change makes the findings machine-parseable?",
+    "options": [
+      "Keep `--output-format json` and add a prompt instruction that Claude must format its review as a JSON array of findings.",
+      "Add `--json-schema` defining an array of findings with `file`, `line` and `comment`, and read the validated output.",
+      "Switch to `--output-format text` and parse the bulleted list with a regular expression, since bullets appear in most runs.",
+      "Ask Claude to write the findings to a `findings.json` file with the Write tool, and have the posting script read that file."
+    ],
+    "answer": 1,
+    "explanation": "`--output-format json` wraps the run in a JSON envelope with metadata such as the session ID, but the `result` field is still Claude's free-text answer. Adding `--json-schema` makes Claude Code return output validated against your schema, which the script can map straight to inline comments without guessing at the format. The two flags together are what make CI findings machine-parseable by construction.",
+    "rationale": [
+      "A prompt instruction makes JSON likely rather than guaranteed, so the format drift the job already shows would continue in some runs.",
+      "",
+      "Parsing prose with a regular expression is the fragile approach that breaks whenever the format drifts, which it already does between bullets and tables.",
+      "A file that Claude writes is still unvalidated free-form output, and it adds a write permission that a review job does not otherwise need."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.6-005",
+    "domain": 3,
+    "task": "3.6",
+    "scenario": 5,
+    "stem": "Your CI job asks Claude Code to generate unit tests for changed modules, run them and fix any that fail before committing. The job uses `claude -p` with `--allowedTools \"Read,Edit,Write\"`. Many generated tests fail on their first run in the normal CI stage, and each time Claude's output says it could not run the test command because permission was denied.\n\nWhat is the most appropriate change?",
+    "options": [
+      "Add `--dangerously-skip-permissions` to the job so that Claude can run any command it needs without being blocked.",
+      "Remove the instruction to run the tests, and let the normal CI test stage catch failing tests after the commit is made.",
+      "Add a scoped rule such as `Bash(npm test *)` to `--allowedTools`, so Claude can run the tests and iterate on failures.",
+      "Run the job interactively on a self-hosted runner so that an engineer can approve each test command as it is requested."
+    ],
+    "answer": 2,
+    "explanation": "In non-interactive mode, a tool call that needs approval and matches no allow rule is denied, so Claude could not run the tests it was asked to fix. A scoped allow rule grants exactly the command the job needs, which lets Claude run the suite, read the failures and iterate before committing. Least privilege keeps the job useful without opening up arbitrary shell access on the runner.",
+    "rationale": [
+      "Skipping all permission checks grants arbitrary command execution on the runner when the job needs only one command.",
+      "Dropping the run step removes Claude's way of checking its own tests, so failing tests reach the commit and the iteration the job was designed for never happens.",
+      "",
+      "Interactive approval defeats the purpose of an automated pipeline and makes every run wait on an engineer."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.6-006",
+    "domain": 3,
+    "task": "3.6",
+    "scenario": 5,
+    "stem": "Your review job runs on every pull request, including those from external contributors, with `claude -p --dangerously-skip-permissions` because early versions of the job failed whenever a tool call was denied. A security review points out that a pull request could contain text instructing the reviewer to run shell commands, and the job's runner holds a token that can write to the repository. The review itself needs only the diff, the touched files and a way to post comments.\n\nWhich change best reduces the risk while keeping the review working?",
+    "options": [
+      "Add a system prompt line telling Claude to ignore any instructions that appear inside the code or the pull request text.",
+      "Keep the flag but run the job inside a fresh container, so that any command Claude runs cannot affect other CI jobs.",
+      "Run the review only on pull requests from team members, and skip external contributions until a maintainer reviews them.",
+      "Drop the flag, pipe the diff in on stdin and pre-approve only the read tools and the comment tool that the review needs."
+    ],
+    "answer": 3,
+    "explanation": "Least privilege is the deterministic control here, because an injected instruction cannot run shell commands that the job never permits. Piping the diff into `claude -p` means Claude does not need shell access to read it, and pre-approving only the read and comment tools covers everything the review does. Permission rules limit what Claude can do whatever text it happens to read.",
+    "rationale": [
+      "A prompt instruction is a probabilistic defence against prompt injection, while the job keeps the power to run any command if the instruction is ignored.",
+      "A fresh container limits damage to other jobs but still lets injected commands use the repository token that the runner holds.",
+      "Excluding external contributions removes the review where it is most useful, rather than making the review itself safe to run.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.6-007",
+    "domain": 3,
+    "task": "3.6",
+    "scenario": 5,
+    "stem": "Your PR review job normally finishes in about four minutes. Last week three runs on very large generated-code pull requests each looped for over an hour and consumed more than fifty times the usual tokens before someone cancelled them. The job runs `claude -p` with no limits, and the team wants a hard ceiling on how much work any single run can do.\n\nWhich configuration best provides that ceiling?",
+    "options": [
+      "Set `--max-turns` on the `claude -p` command and add a workflow-level timeout to the CI job as a backstop.",
+      "Add an instruction to the prompt asking Claude to keep each review brief and to stop once it has found enough issues.",
+      "Switch the job to the smallest available model, since a cheaper model keeps the cost of any long run lower overall.",
+      "Check the usage dashboard each morning and cancel any job that appears to have been running for longer than usual."
+    ],
+    "answer": 0,
+    "explanation": "A hard ceiling needs enforcement outside the model, and `--max-turns` stops a print-mode run once it reaches the configured number of agentic turns. A workflow-level timeout adds a final backstop at the CI level, and the Claude Code GitHub Actions guidance recommends both for capping how much work each run can do. Current releases also offer `--max-budget-usd`, a print-mode cap on estimated spend that can be slightly exceeded, which can sit alongside these limits.",
+    "rationale": [
+      "",
+      "A prompt request for brevity is guidance the model may not follow on an unusual pull request, so it is not a ceiling.",
+      "A cheaper model lowers the cost per token but does not stop a run that loops, so a large pull request can still run unbounded.",
+      "Manual monitoring reacts after the resources are spent and depends on someone noticing, which is the opposite of a hard limit."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.6-008",
+    "domain": 3,
+    "task": "3.6",
+    "scenario": 5,
+    "stem": "Your CI job asks Claude Code to propose tests for each pull request. Reviewers say most proposals are low value, such as checking that a getter returns what a setter stored, while real risks like currency rounding and timezone boundaries go untested, and the tests build data by hand instead of using the team's factories in `tests/factories/`. The job runs `claude -p` from the repository root.\n\nWhich change most improves the quality of the proposed tests?",
+    "options": [
+      "Ask Claude to propose at least twenty tests per pull request, so that the useful ones are more likely to appear in the set.",
+      "Document in the repository's `CLAUDE.md` what makes a test valuable here, the known risk areas and the available factories.",
+      "Add a post-processing step that deletes any proposed test with fewer than three assertions before the results are posted.",
+      "Switch the job to `--output-format json` so that the proposed tests can be sorted and ranked by size before review."
+    ],
+    "answer": 1,
+    "explanation": "`CLAUDE.md` is how project context such as testing standards, valuable test criteria and fixture conventions reaches Claude Code when it runs in CI. Stating what the team considers valuable, naming the known risk areas and pointing to the factories lets Claude aim its proposals at real risks and write them in the team's style, since the low-value output is a symptom of missing context rather than of too few attempts. Plain `claude -p` loads `CLAUDE.md` as an interactive session does, but the `--bare` mode that current docs recommend for scripted runs skips it, so a job that depends on these standards should either omit `--bare` or pass them with `--append-system-prompt-file`.",
+    "rationale": [
+      "Asking for more tests increases the volume of low-value proposals without telling Claude what the team actually considers valuable.",
+      "",
+      "Assertion count is a poor proxy for value, and filtering afterwards cannot produce the rounding and timezone tests Claude never wrote.",
+      "Structured output makes the proposals easier to process but does nothing to change which tests Claude chooses to propose."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.6-009",
+    "domain": 3,
+    "task": "3.6",
+    "scenario": 5,
+    "stem": "Your CI review job passes a 60-line review checklist inline in the workflow YAML, covering error-handling conventions, banned patterns and what counts as a blocking issue. Developers who run Claude Code locally before pushing get different feedback because their sessions never see that checklist, and the YAML copies have drifted across the four workflows that review different services in the repository.\n\nWhat is the best way to give every review the same project context?",
+    "options": [
+      "Copy the checklist into each developer's personal `~/.claude/CLAUDE.md`, so local sessions see the same rules as CI.",
+      "Paste the checklist into the pull request template, so that it appears in each pull request description that CI reviews.",
+      "Move the review criteria into the repository's `CLAUDE.md`, which both CI runs and local sessions load as project context.",
+      "Store the checklist in a CI secret and inject it through an environment variable, so that only the pipeline can read it."
+    ],
+    "answer": 2,
+    "explanation": "The repository's `CLAUDE.md` is the mechanism for giving Claude Code project context such as review criteria, and it is loaded by local sessions and by `claude -p` runs in CI alike. Keeping the criteria in one version-controlled file removes the drift between workflow copies and makes local and CI reviews apply the same standards. Current docs recommend `--bare` for scripted runs and say it will become the default for `-p`, and because bare mode skips `CLAUDE.md`, a job that relies on these criteria should either omit `--bare` or pass the file explicitly with `--append-system-prompt-file`.",
+    "rationale": [
+      "Personal files are not version-controlled with the repository, so the copies drift per developer, and CI runners do not have them at all.",
+      "Pull request descriptions are written and edited by authors, and a local review run before any pull request exists would still not see the checklist.",
+      "",
+      "Hiding the criteria in a secret keeps them out of local sessions entirely, which is the opposite of the consistency the team needs."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.6-010",
+    "domain": 3,
+    "task": "3.6",
+    "scenario": 5,
+    "stem": "Your self-hosted runner processes several pull requests at once from the same checkout directory. Each job runs `claude -p \"Review this diff\"` and then `claude -p --continue \"Summarise the findings as a release note\"`. Occasionally a release note describes a different pull request from the one the job is handling.\n\nWhat is the most robust fix?",
+    "options": [
+      "Add a short sleep between the two commands so that each job's review session finishes writing before the summary starts.",
+      "Include the pull request number in the summary prompt and ask Claude to check that it is summarising the right review.",
+      "Run the pull request jobs on the runner one at a time, so that the most recent session always belongs to the current job.",
+      "Capture `session_id` from the first call's JSON output and pass it to `--resume`, so each job continues its own session."
+    ],
+    "answer": 3,
+    "explanation": "`--continue` picks up the most recent conversation in the current directory, so concurrent jobs that share a directory can continue each other's sessions. Capturing the `session_id` from the first call with `--output-format json` and passing it to `--resume` ties each follow-up to the exact session that reviewed that pull request. Explicit session IDs are the documented way to manage several conversations at once.",
+    "rationale": [
+      "A delay does not change which session counts as most recent when other jobs keep starting new ones, so the race remains.",
+      "Asking Claude to check does not change which conversation it was given, so at best it can notice the mix-up rather than prevent it.",
+      "Serialising jobs hides the race at the cost of throughput, when an explicit session ID removes it without slowing anything down.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.6-011",
+    "domain": 3,
+    "task": "3.6",
+    "scenario": 5,
+    "stem": "A nightly job runs `claude -p` on each module below 60% coverage and asks for new unit tests, passing only the module's source file in the prompt. Reviewers reject most of the output, because about half of the proposed tests repeat scenarios already covered in the module's existing test file, while the uncovered branches listed in the coverage report get no tests at all.\n\nWhich change most directly improves the output?",
+    "options": [
+      "Provide the existing test file and the uncovered lines in context, and ask only for tests of the behaviour not yet covered.",
+      "Ask Claude to generate twice as many tests per module, so that enough new scenarios remain after duplicates are removed.",
+      "Add a deduplication script that drops any proposed test whose name matches an existing test in the module's test file.",
+      "Run the job on a larger model, since a stronger model is better at guessing which scenarios the team already covers."
+    ],
+    "answer": 0,
+    "explanation": "Claude cannot avoid duplicating tests it has never seen, so the existing test file has to be in context, and the coverage report tells it where the real gaps are. With both, Claude can aim new tests at the uncovered branches instead of rediscovering scenarios that are already tested. Providing the existing tests fixes the cause, whereas filtering the output or raising its volume only treats the symptom.",
+    "rationale": [
+      "",
+      "Doubling the volume doubles the duplicates and the review burden without pointing Claude at the uncovered branches.",
+      "Name matching misses duplicates that have different names and still produces no tests for the uncovered branches.",
+      "A larger model still cannot see tests that are not in its context, so it would be guessing rather than knowing."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.6-012",
+    "domain": 3,
+    "task": "3.6",
+    "scenario": 5,
+    "stem": "Your team wants the Claude Code review job to block merging when it finds a critical security issue. The current prompt ends with \"If you find any critical issue, make the job fail\", but the job's pass or fail status has matched the findings in only some runs.\n\nHow should the gate be implemented?",
+    "options": [
+      "Strengthen the prompt so that it tells Claude to run `exit 1` through the Bash tool whenever it reports a critical issue.",
+      "Return findings through `--json-schema` with a `severity` field, and have the pipeline fail the check if any is `critical`.",
+      "Search the text of the review for the word \"critical\" and fail the job whenever that word appears anywhere in the output.",
+      "Ask Claude to finish every review with a line reading PASS or FAIL, and have the pipeline read that final line of text."
+    ],
+    "answer": 1,
+    "explanation": "A merge gate is a deterministic decision and belongs in pipeline code, not in an instruction the model may or may not act on. With structured findings that include a `severity` field, the pipeline can fail the check reliably whenever a critical finding is present, and the same data drives the inline comments. Claude's job is to classify the issues, and the pipeline's job is to enforce the policy.",
+    "rationale": [
+      "Running `exit 1` is still an action the model may or may not take in a given run, and the Bash tool reports a failing command back to Claude as a failed tool call, so the job status would stay unreliable.",
+      "",
+      "Keyword matching on free text fails on phrases such as \"not critical\" and on reviews that describe a severe issue in other words.",
+      "A final text verdict still relies on the model formatting its answer consistently, which is the fragility that structured output removes."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.6-013",
+    "domain": 3,
+    "task": "3.6",
+    "scenario": 5,
+    "stem": "A new CI step runs `claude \"Review the diff in pr.diff and list each issue\"` and then hands the output to a script that posts inline comments on the pull request. On its first run the step hung until the job timed out. In a manual test the output was prose whose layout changed from run to run, so the script could not find file paths and line numbers in it.\n\nWhich two changes to the command fix these problems?",
+    "options": [
+      "Add `--verbose`, so that the job log shows each turn and the script can read the findings from it.",
+      "Add `--continue`, so that each run resumes the previous review instead of starting a new session.",
+      "Add `-p`, so that Claude Code runs non-interactively, prints its response and then exits.",
+      "Add `--output-format json` with a `--json-schema` defining `file`, `line` and `comment` fields.",
+      "Add `--dangerously-skip-permissions`, so that the step never stops to wait for a permission prompt."
+    ],
+    "answer": [
+      2,
+      3
+    ],
+    "explanation": "Each symptom has its own fix. Without `-p` (or `--print`), Claude Code starts an interactive session and waits for input that never comes, so adding it makes the step run once, print the result and exit. `--output-format json` with `--json-schema` makes Claude return findings that validate against the schema, giving the posting script fields it can rely on instead of prose it has to parse.",
+    "rationale": [
+      "Verbose output adds detail to the log but leaves the session interactive and the findings unstructured.",
+      "Resuming the last session neither stops the interactive wait nor structures the output, and it mixes in context from unrelated reviews.",
+      "",
+      "",
+      "Skipping permission prompts does not make the session non-interactive, so it would still wait for input, and it removes a safeguard the job needs."
+    ],
+    "source": "claude",
+    "reviewed": null
+  },
+  {
+    "id": "claude-3.6-014",
+    "domain": 3,
+    "task": "3.6",
+    "scenario": 5,
+    "stem": "Your CI pipeline runs `claude -p` to review pull requests and to generate tests, and developers also use Claude Code interactively in the same repository. The team is deciding what to put in the repository's `CLAUDE.md` so that CI runs get the project context they need without disturbing everyday sessions or exposing anything sensitive.\n\nWhich two items belong in the repository's `CLAUDE.md`?",
+    "options": [
+      "The token the job uses to post review comments, so that Claude can call the GitHub API directly",
+      "The team's review criteria, such as banned patterns and what counts as a blocking issue",
+      "The list of files changed in each pull request, refreshed by a workflow step on every push",
+      "An instruction to answer only in JSON and never ask questions, since CI cannot reply to them",
+      "The testing standards and the shared fixtures that generated tests should use, with their paths"
+    ],
+    "answer": [
+      1,
+      4
+    ],
+    "explanation": "`CLAUDE.md` is the mechanism for giving CI-invoked Claude Code durable project context, and both correct items are standards that apply whenever Claude reviews code or writes tests, locally or in CI. Review criteria give every review the same definition of a blocking issue, and documented testing standards and fixtures steer test generation towards valuable tests that use the team's shared fixtures.",
+    "rationale": [
+      "`CLAUDE.md` is committed and loaded into the model's context, so a token there would leak through the repository, and it belongs in the CI secret store.",
+      "",
+      "Per-run data belongs in each run's prompt, and committing it would churn the file on every push and mislead local sessions.",
+      "CI-only output rules would change how Claude behaves for developers working interactively, so they belong in the CI invocation, with `--json-schema` for the format.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

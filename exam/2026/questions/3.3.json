@@ -1,0 +1,377 @@
+[
+  {
+    "id": "legris-006",
+    "domain": 3,
+    "task": "3.3",
+    "scenario": 2,
+    "stem": "Your codebase has distinct areas with different conventions: React components, API handlers and database models. Test files are spread throughout the codebase alongside the code they test, such as `Button.test.tsx` next to `Button.tsx`, and you want all tests to follow the same conventions regardless of location. What is the most maintainable way to ensure Claude automatically applies the correct conventions when generating code?",
+    "options": [
+      "Create rule files in `.claude/rules/` whose YAML frontmatter lists glob patterns, so conventions apply based on file paths.",
+      "Consolidate all conventions in the root `CLAUDE.md` file under headers for each area, relying on Claude to infer which section applies.",
+      "Create skills in `.claude/skills/` for each code type that include the relevant conventions in their `SKILL.md` files.",
+      "Place a separate `CLAUDE.md` file in each subdirectory, containing the conventions for that area of the codebase."
+    ],
+    "answer": 0,
+    "explanation": "Rule files in `.claude/rules/` with `paths` globs such as `**/*.test.tsx` apply conventions by file path regardless of directory, which is what test files spread through the codebase need. They load automatically when Claude works on matching files, so the right conventions arrive without relying on inference or on anyone invoking them.",
+    "rationale": [
+      "",
+      "Headers in one file leave Claude to infer which section applies, and every area's conventions load in every session.",
+      "Skills load only when invoked or when Claude judges them relevant, so the conventions would not apply automatically by file path.",
+      "`CLAUDE.md` files are bound to their directory, so test files scattered across many folders would need the same testing conventions copied into each one."
+    ],
+    "source": "legris",
+    "sourceRef": "Q6",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-044",
+    "domain": 3,
+    "task": "3.3",
+    "scenario": 2,
+    "stem": "Your team uses Terraform for infrastructure, but only in the `infra/` directory, which also holds Bash scripts and CI pipeline YAML that follow other conventions. You want Claude to automatically apply Terraform naming conventions and module structure rules only when editing `.tf` files, without those rules appearing in unrelated Python or TypeScript sessions. What is the correct approach?",
+    "options": [
+      "Create a `CLAUDE.md` file inside `infra/` that contains the Terraform rules so they apply only within that subdirectory.",
+      "Create a rules file at `.claude/rules/terraform.md` whose YAML frontmatter sets `paths: [\"infra/**/*.tf\"]`, listing the Terraform conventions.",
+      "Add the Terraform rules to the root `CLAUDE.md` under a clearly marked section, and instruct Claude in the system prompt to apply them only to `.tf` files.",
+      "Create a skill at `.claude/skills/terraform/SKILL.md` with `allowed-tools` restricted to file operations on the `infra/` directory."
+    ],
+    "answer": 1,
+    "explanation": "Path-scoped rules in `.claude/rules/` load only when Claude works on files that match their `paths` globs. The pattern `infra/**/*.tf` brings the Terraform conventions in for `.tf` files at any depth under `infra/` and keeps them out of Python and TypeScript sessions, and out of the Bash and YAML work in `infra/` as well.",
+    "rationale": [
+      "A directory `CLAUDE.md` loads for any file Claude works on in `infra/`, including the Bash scripts and CI YAML, because it cannot filter by file type the way a glob can.",
+      "",
+      "Every session would load the Terraform rules, and a prompt instruction to apply them selectively relies on Claude's inference rather than path matching.",
+      "A skill loads only when invoked or judged relevant, and `allowed-tools` governs tool access during the skill rather than when conventions apply."
+    ],
+    "source": "legris",
+    "sourceRef": "Q44",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.3-001",
+    "domain": 3,
+    "task": "3.3",
+    "scenario": 2,
+    "stem": "Your React codebase keeps tests next to the code they cover, named `*.test.ts`, `*.test.tsx` or `*.spec.tsx`, across dozens of nested feature folders under `src/`. You are writing `.claude/rules/testing.md` so that the testing conventions load whenever Claude works on any of these files and stay out of context otherwise.\n\nWhich frontmatter achieves this?",
+    "options": [
+      "`paths: [\"src/**/*.{test,spec}.{ts,tsx}\"]`, using brace expansion to cover every test naming pattern at any depth.",
+      "`globs: [\"**/*.test.*\", \"**/*.spec.*\"]`, listing one pattern for each naming convention to keep the rule readable.",
+      "`paths: [\"tests/**/*.{ts,tsx}\"]`, matching every TypeScript file inside the project's dedicated test directory.",
+      "`paths: [\"src/*.test.ts\"]`, matching the most common of the test file naming conventions used in the codebase."
+    ],
+    "answer": 0,
+    "explanation": "Claude Code reads only the `paths` field from a rule's frontmatter, and brace expansion lets one pattern cover several names and extensions while `**` matches feature folders at any depth. The rule then loads when Claude reads, writes or edits a matching test file.",
+    "rationale": [
+      "",
+      "Claude Code ignores any rule frontmatter field other than `paths`, so this rule would have no scope and would load in every session.",
+      "The tests sit beside their source files under `src/`, not in a separate test directory, so this pattern matches none of them.",
+      "A single `*` does not descend into feature folders, and the pattern also misses the `.tsx` and `.spec` variants."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.3-002",
+    "domain": 3,
+    "task": "3.3",
+    "scenario": 2,
+    "stem": "Your `.claude/rules/migrations.md` has `paths: [\"db/migrations/**/*.sql\"]` and requires every migration to stay reversible through a matching `-- down` section. When a developer asked Claude Code to rename a column across 40 migration files, Claude ran a single `sed -i` command through Bash, never mentioned reversibility, and left several `-- down` sections referring to the old column name.\n\nWhat is the most likely reason the rule was not applied?",
+    "options": [
+      "Path-scoped rules are evaluated once at session start, before any migration file has been touched in the session.",
+      "Glob matching is case-sensitive, so the pattern misses any migrations whose extensions were saved as `.SQL` instead.",
+      "Rules in `.claude/rules/` must be imported from `CLAUDE.md` with `@` before their `paths` scoping can take effect.",
+      "A path rule loads when Claude uses Read, Write or Edit on a matching file, and `sed -i` triggers none of those."
+    ],
+    "answer": 3,
+    "explanation": "A path-scoped rule loads when Claude uses the Read, Write or Edit tool on a matching file, or views one with a Bash command that counts as a read, such as `cat`. Changing files with `sed -i` bypasses those triggers, so the migration rule never entered context. Asking Claude to make such changes with Edit, or keeping must-know guidance in a rule without `paths`, closes the gap. The exam guide describes path rules as loading when Claude edits matching files, and in Claude Code that means edits made through its file tools, so a shell rewrite does not count.",
+    "rationale": [
+      "Rules with `paths` load on demand when matching files are used, not at session start, which is what makes them conditional.",
+      "Nothing suggests unusual extensions, and the more direct explanation is that the editing route never triggered the rule.",
+      "Every `.md` file in `.claude/rules/` is discovered automatically, with no import needed.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.3-003",
+    "domain": 3,
+    "task": "3.3",
+    "scenario": 2,
+    "stem": "A developer added `.claude/rules/react.md` with React component conventions. The file begins with a `# React conventions` heading and a short introduction, and only then comes a block between `---` lines containing `paths: [\"src/web/**/*.tsx\"]`. Running `/context` in a session that only touches the Go backend shows the React rules loaded anyway.\n\nWhat is the most likely cause?",
+    "options": [
+      "Claude Code loads every rule at launch and applies the `paths` filter only later, when deciding which rules Claude follows.",
+      "The frontmatter is not at the very top of the file, so the rule is read as having no `paths` and loads in every session.",
+      "The pattern `src/web/**/*.tsx` is too broad, because `**` also matches files in sibling directories outside `src/web/`.",
+      "Rules that use `paths` must also be registered in `.claude/settings.json` before Claude Code applies their scoping."
+    ],
+    "answer": 1,
+    "explanation": "Rule frontmatter is read only from a `---` block at the very top of the file. Anywhere else the block is ordinary Markdown, so the rule has no `paths` field and loads at launch like any unconditional rule. Moving the block to the first lines restores the scoping.",
+    "rationale": [
+      "Path-scoped rules are not loaded at launch at all, which is how they save context in unrelated sessions.",
+      "",
+      "`**` matches any depth beneath `src/web/` only, so the pattern cannot match Go files elsewhere in the repository.",
+      "Rule scoping lives entirely in the rule's frontmatter, and no settings entry is required."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.3-004",
+    "domain": 3,
+    "task": "3.3",
+    "scenario": 2,
+    "stem": "Your repository contains `apps/mobile/`, which the mobile team owns end to end. CODEOWNERS sends any change outside that directory, including changes under the root `.claude/` folder, to the platform team for approval. The mobile team wants Claude Code to apply its React Native conventions whenever anyone works in `apps/mobile/`, and wants to update those conventions without waiting on platform review.\n\nWhich approach fits best?",
+    "options": [
+      "Add the conventions to the root `CLAUDE.md` under a mobile heading, so they are available in every session in the repository.",
+      "Add `.claude/rules/mobile.md` at the repository root with `paths: [\"apps/mobile/**/*\"]`, so it loads only for mobile files.",
+      "Commit an `apps/mobile/CLAUDE.md` that the mobile team owns, so it loads when Claude works on files inside that directory.",
+      "Ask each mobile engineer to keep the conventions in `~/.claude/CLAUDE.md`, so each person can update them without review."
+    ],
+    "answer": 2,
+    "explanation": "A directory `CLAUDE.md` and a path-scoped rule can both target `apps/mobile/`, but the directory file lives with the code it governs, so the owning team can version and approve changes itself. It loads at launch when Claude starts in that directory, or on demand when Claude works on files there from the root. Path-scoped rules are the better fit when conventions span many scattered paths or belong in one central place.",
+    "rationale": [
+      "The root file loads in every session, adding mobile conventions to unrelated work, and changes to it need platform approval.",
+      "This scopes loading correctly, but the file sits under the root `.claude/` folder, so every change would need platform approval.",
+      "",
+      "Personal files are not shared, so conventions diverge between engineers and other contributors never receive them."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.3-005",
+    "domain": 3,
+    "task": "3.3",
+    "scenario": 2,
+    "stem": "A developer works across a dozen repositories and wants Claude Code to follow their own Python preferences, such as using `pathlib` instead of `os.path` and adding type hints to new functions. The preferences should apply only when Claude works on Python files, in every repository, without affecting teammates or adding context to sessions that never touch Python.\n\nWhere should the developer put them?",
+    "options": [
+      "In `~/.claude/CLAUDE.md` under a Python heading, so they load in every project that the developer opens on this machine.",
+      "In `.claude/rules/python.md` with `paths: [\"**/*.py\"]` in each repository, so the scoping works the same way everywhere.",
+      "In `~/.claude/rules/python.md` with `paths: [\"**/*.py\"]`, so they load for Python files in any project on the machine.",
+      "In a gitignored `CLAUDE.local.md` in each repository, so the preferences stay personal and out of version control."
+    ],
+    "answer": 2,
+    "explanation": "User-level rules in `~/.claude/rules/` apply to every project on the developer's machine and are never shared, and a `paths` field makes them conditional, with patterns resolved against the session's working directory. The preferences therefore load only when Claude works on Python files, in any repository.",
+    "rationale": [
+      "User-level `CLAUDE.md` content loads in every session, including those that never touch Python.",
+      "Project rules are committed and shared, so this would impose one developer's preferences on teammates in all twelve repositories.",
+      "",
+      "`CLAUDE.local.md` loads in full every session and must be recreated in each repository, so it is neither conditional nor convenient."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.3-006",
+    "domain": 3,
+    "task": "3.3",
+    "scenario": 2,
+    "stem": "Your team stores a 400-line procedure for adding a new REST endpoint, covering route registration, OpenAPI updates, contract tests and feature flags, in `.claude/rules/api.md` with `paths: [\"src/api/**/*\"]`. Developers notice that even a one-line bug fix in a handler now pulls the whole procedure into context, and Claude sometimes starts adding feature flags to simple fixes.\n\nWhat is the best restructuring?",
+    "options": [
+      "Narrow the rule's pattern to `src/api/routes/*.ts`, so the procedure loads only for route files rather than all API files.",
+      "Move the procedure into the root `CLAUDE.md`, so Claude sees it from the start of every session and stops misapplying it.",
+      "Split the procedure into four path-scoped rules for routes, specs, tests and flags, each with its own narrower pattern.",
+      "Move the procedure into a skill invoked as `/new-endpoint`, keeping only short API conventions in the path-scoped rule."
+    ],
+    "answer": 3,
+    "explanation": "Path-scoped rules suit conventions that apply whenever a matching file is touched, while a multi-step procedure for one kind of task belongs in a skill that loads only when invoked. Keeping concise API conventions in the rule and the endpoint procedure in `/new-endpoint` stops bug fixes from loading, and acting on, the full procedure.",
+    "rationale": [
+      "Bug fixes in route files would still load the whole procedure, so the mismatch between task and trigger remains.",
+      "This loads the procedure in every session, including non-API work, and makes misapplication more likely.",
+      "Each fragment would still load whenever its files are touched, whether or not a new endpoint is being added.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.3-007",
+    "domain": 3,
+    "task": "3.3",
+    "scenario": 4,
+    "stem": "Your developer-productivity team keeps rules for a monorepo in subfolders of `.claude/rules/` at the repository root. The file `.claude/rules/billing/api.md` contains `paths: [\"api/**/*.go\"]`, intended for `services/billing/api/`. The agent applies the billing API conventions when engineers work in the repository's top-level `api/` gateway, but never when it edits `services/billing/api/handler.go`.\n\nWhat is the most likely cause?",
+    "options": [
+      "Patterns resolve from the project root that holds `.claude/`, not the rule's subfolder, so it needs `services/billing/api/**/*.go`.",
+      "Rules in subfolders of `.claude/rules/` are discovered only when a matching `CLAUDE.md` exists in the corresponding service folder.",
+      "Go files are excluded from path-scoped rules by default, so the rule needs an explicit `**/*.go` pattern alongside its current one.",
+      "Patterns resolve from the directory where Claude most recently read a file, so the match depends on which service it explored first."
+    ],
+    "answer": 0,
+    "explanation": "For project rules, each `paths` pattern is relative to the directory that contains the rule's `.claude` folder, which here is the repository root. Subfolders inside `.claude/rules/` only organise files and do not change that base, so `api/**/*.go` matched the top-level gateway instead of the billing service.",
+    "rationale": [
+      "",
+      "All `.md` files under `.claude/rules/` are discovered recursively, with no dependency on other `CLAUDE.md` files.",
+      "No file types are excluded, and the observed match in the top-level `api/` directory shows that Go files match normally.",
+      "The base directory is fixed by where the rule lives, not by recent activity, which is why the mismatch is consistent."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.3-008",
+    "domain": 3,
+    "task": "3.3",
+    "scenario": 4,
+    "stem": "Generated gRPC stubs live in `**/generated/**` throughout your monorepo and are rebuilt by `make codegen`. The boilerplate agent has hand-edited them several times, and those edits were silently lost at the next build. A teammate proposes a path-scoped rule for `**/generated/**` that says \"never edit these files, run `make codegen` instead\". The team wants Claude's file-editing tools blocked from changing these files, not merely discouraged.\n\nWhat should the team do?",
+    "options": [
+      "Adopt the proposed rule, since a path-scoped rule reliably prevents edits by loading just before Claude edits a matching file.",
+      "Add the instruction to the root `CLAUDE.md` in bold, so the agent sees it in every session instead of only on demand.",
+      "Add an `Edit` deny rule for `**/generated/**` to `permissions.deny` in the project's committed `.claude/settings.json`.",
+      "Create a `/codegen` skill describing the regeneration steps, so the agent prefers running it over editing the stubs."
+    ],
+    "answer": 2,
+    "explanation": "Path-scoped rules, like all `CLAUDE.md` content, are guidance that Claude usually follows but can miss. Permission deny rules are enforced by the client on every matching tool call, and an `Edit` rule covers all of Claude Code's built-in file-editing tools, so committing it to `.claude/settings.json` blocks edits to generated files for everyone using the repository. The path rule can still be kept alongside to explain why and to point to `make codegen`.",
+    "rationale": [
+      "A path rule is still guidance that Claude can miss, and it arrives only as Claude works on a matching file, so it cannot block an edit.",
+      "Always-loaded guidance is still guidance, so emphasis does not deliver the block the team needs.",
+      "",
+      "A skill makes the right path easier but does not block the wrong one, so hand edits remain possible."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.3-009",
+    "domain": 3,
+    "task": "3.3",
+    "scenario": 4,
+    "stem": "Your monorepo has 30 services, and each keeps SQL migrations in its own `db/migrations/` folder, for example `services/orders/db/migrations/0042_add_index.sql`. The same migration conventions apply everywhere, such as \"use `CREATE INDEX CONCURRENTLY`\" and \"never drop a column in the release that stops writing to it\". Seed files in `db/seeds/` follow different rules.\n\nWhat is the most maintainable way to have the agent apply the migration conventions?",
+    "options": [
+      "Add a `CLAUDE.md` to each service's `db/migrations/` folder containing the shared conventions, so they load beside the files.",
+      "Create one rule in `.claude/rules/` with `paths: [\"**/*.sql\"]`, so every SQL file in the repository receives the conventions.",
+      "Add the conventions to the root `CLAUDE.md`, telling Claude to apply them only to files inside the migration directories.",
+      "Create one rule in `.claude/rules/` with `paths: [\"services/*/db/migrations/**/*.sql\"]`, so that it covers every service."
+    ],
+    "answer": 3,
+    "explanation": "A single path-scoped rule can target a file type inside a recurring directory across every service, so one file holds the conventions and loads only when Claude works on migrations. This is where glob rules beat directory `CLAUDE.md` files, because the same convention applies to many scattered paths.",
+    "rationale": [
+      "Thirty copies of the same conventions must be kept in sync and will drift as they are edited separately.",
+      "This also matches seed files and any other SQL, applying migration rules where different conventions hold.",
+      "The root file loads in every session and leaves Claude to infer which files the instruction applies to.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.3-010",
+    "domain": 3,
+    "task": "3.3",
+    "scenario": 4,
+    "stem": "An engineer reports that your codebase-exploration agent runs out of context sooner than it used to. `/context` shows `.claude/rules/style.md`, a 900-line style guide covering Python, TypeScript, SQL and shell, loaded in almost every session after the first file read. Its frontmatter is `paths: [\"**/*\"]`, added when the team moved the guide out of `CLAUDE.md`.\n\nWhat is the best fix?",
+    "options": [
+      "Remove the frontmatter entirely, so the guide loads once at launch instead of being re-evaluated on every file read.",
+      "Move the guide back into the root `CLAUDE.md`, because a rule that loads in most sessions should simply be always on.",
+      "Split the guide into language rules, such as `python.md` with `paths: [\"**/*.py\"]`, so each loads only for its files.",
+      "Change the pattern to `src/**/*`, so the guide still covers application code but skips files outside the source tree."
+    ],
+    "answer": 2,
+    "explanation": "A `**/*` pattern matches every file, so the rule loads as soon as Claude reads anything and behaves like an unconditional rule. Splitting the guide by language with narrow patterns means a session exploring Python loads only the Python conventions, which is the context saving that path-scoped rules are meant to provide.",
+    "rationale": [
+      "Without `paths`, the full 900 lines load in every session at launch, which is no better than today.",
+      "Always-on loading keeps the full guide in every session, so the context problem remains.",
+      "",
+      "Most work happens under `src/`, so the whole multi-language guide would still load in nearly every session."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.3-012",
+    "domain": 3,
+    "task": "3.3",
+    "scenario": 4,
+    "stem": "Your root `CLAUDE.md` says \"indent with 4 spaces\", written when the repository held only Python. The team later added `.claude/rules/yaml.md` with `paths: [\"**/*.{yml,yaml}\"]`, which says \"indent with 2 spaces\". When the agent generates Kubernetes manifests, it uses 2 spaces in some runs and 4 in others.\n\nWhat is the best fix?",
+    "options": [
+      "Rename the rule file to `00-yaml.md`, so Claude Code loads it before the root `CLAUDE.md` and gives it higher priority.",
+      "Remove the `paths` field from the YAML rule, so it loads at launch with the same priority as the root `CLAUDE.md` file.",
+      "Repeat the 2-space instruction in a `CLAUDE.md` in every directory holding manifests, so that it outnumbers the root rule.",
+      "Scope the root instruction to Python, for example \"Python files use 4-space indentation\", so the two no longer conflict."
+    ],
+    "answer": 3,
+    "explanation": "Rules and `CLAUDE.md` content are combined in context rather than one overriding the other, so contradictory instructions leave Claude to pick either. Making the root instruction specific to Python removes the contradiction, and the YAML rule then gives the only indentation guidance for manifests.",
+    "rationale": [
+      "File names do not create precedence, and both instructions would still be in context and still contradict each other.",
+      "Loading at launch gives the rule equal standing at best and adds it to every session, while the contradiction remains.",
+      "Duplicating guidance across directories adds maintenance and leaves the contradiction in place.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.3-013",
+    "domain": 3,
+    "task": "3.3",
+    "scenario": 4,
+    "stem": "While modularising instructions for your developer-productivity agent, the team moved \"never log access tokens, API keys or session cookies\" into `.claude/rules/security.md` with `paths: [\"src/**/*.ts\"]`, because most of the code is TypeScript under `src/`. A week later, the agent added a debug line that prints an API key to a Python script in `scripts/`.\n\nWhat is the best fix?",
+    "options": [
+      "Add `scripts/**/*.py` to the rule's `paths`, so that the security rule covers the Python scripts as well as TypeScript.",
+      "Copy the instruction into a `CLAUDE.md` inside `scripts/`, so it loads when the agent works on files in that directory.",
+      "Create a `/secure-logging` skill and ask engineers to invoke it before starting any task that involves adding logging.",
+      "Remove the `paths` field, so the security rule loads at launch in every session, whichever files the agent touches."
+    ],
+    "answer": 3,
+    "explanation": "Path scoping suits conventions tied to particular files, but a security rule that applies to every language and directory should load unconditionally. A rule in `.claude/rules/` without `paths` loads at launch with the same priority as `.claude/CLAUDE.md`, so the guidance is present whatever the agent edits.",
+    "rationale": [
+      "Adding paths one at a time fixes this incident but leaves future file types and directories uncovered.",
+      "This patches one directory and leaves every other location outside `src/` uncovered.",
+      "Engineers would have to remember to invoke it, and a rule that must always apply should not depend on that.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.3-014",
+    "domain": 3,
+    "task": "3.3",
+    "scenario": 4,
+    "stem": "Your developer productivity team is moving guidance out of a long root `CLAUDE.md` that engineers and your boilerplate agent both load. The team wants to use path-scoped rules in `.claude/rules/` only where they keep guidance out of sessions that do not need it, without losing it anywhere it applies. Five items are on the list.\n\nWhich two items are best moved into path-scoped rules?",
+    "options": [
+      "Storybook conventions for `*.stories.tsx` files, which sit beside components in 40 folders",
+      "A ban on logging access tokens or API keys, which applies to code in every language and folder",
+      "Conventions for SQL migrations, kept in a `db/migrations/` folder in each of the 30 services",
+      "A 300-line release procedure that a release manager follows from start to end twice a month",
+      "The rule that every commit message uses the imperative mood and names its ticket number"
+    ],
+    "answer": [
+      0,
+      2
+    ],
+    "explanation": "Path-scoped rules suit conventions tied to a type of file that is spread across the codebase. A rule with `paths: [\"**/*.stories.tsx\"]` covers story files in all 40 folders, and one with a pattern such as `services/*/db/migrations/**/*.sql` covers the migrations in every service. Each loads only when Claude works with matching files, instead of filling every session.",
+    "rationale": [
+      "",
+      "A security rule that applies everywhere must load in every session, and scoping it to some paths would leave the files outside them unprotected.",
+      "",
+      "A long procedure used occasionally fits a skill invoked when needed, not a rule that loads whenever matching files are touched.",
+      "Commit message conventions are not tied to the files Claude works on, so a path-scoped rule might not be loaded when Claude writes a commit."
+    ],
+    "source": "claude",
+    "reviewed": null
+  },
+  {
+    "id": "claude-3.3-015",
+    "domain": 3,
+    "task": "3.3",
+    "scenario": 2,
+    "stem": "Your team added `.claude/rules/sql.md` so that its SQL conventions load only when Claude works on SQL files. The frontmatter has a `paths` list with one entry, written unquoted as `- **/*.sql`. Engineers now see the SQL conventions applied in sessions that never touch a SQL file, and `/context` shows the rule loaded from the start of each session.\n\nWhat is the most likely cause?",
+    "options": [
+      "The `**` prefix matches every path in the repository, so any file Claude opens in a session counts as a match for this rule.",
+      "The unquoted entry starts with `*`, which YAML reads as an alias, so the frontmatter fails to parse and the rule loads with no scope.",
+      "Every file in `.claude/rules/` loads at launch, and the `paths` field only tells Claude which of the loaded rules to apply first.",
+      "A pattern in `paths` needs a directory prefix such as `db/`, because one that begins with a wildcard is treated as global."
+    ],
+    "answer": 1,
+    "explanation": "In YAML a plain value that begins with `*` is an alias reference, so `- **/*.sql` makes the frontmatter invalid. When the frontmatter does not parse, Claude Code ignores it and loads the rule as if it had no `paths`, which puts the rule in context for every session; `claude --debug` shows the parse error. Quoting the entry, as in `- \"**/*.sql\"`, restores the scope.",
+    "rationale": [
+      "`**/*.sql` matches only files ending in `.sql`, at any depth, so a correctly parsed rule would stay out of sessions that never touch SQL.",
+      "",
+      "A rule with a valid `paths` field stays out of context until Claude works on a matching file; only rules without `paths` load at launch.",
+      "The documentation itself uses patterns such as `**/*.ts`, and a leading wildcard simply matches at any depth under the project."
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

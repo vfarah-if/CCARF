@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCAR-F practice exam</title>
+<meta name="claude:search" content="An unofficial practice exam app for the Claude Certified Architect (Foundations) certification. Sit timed 60-question mock exams drawn from four of six scenarios, mixing single-answer and select-two questions, practise by domain or task, browse the question bank with answers and explanations, and track scores and readiness over time. It looks like a clean test-centre exam screen with a countdown, flag for review, a review screen and a full answer review at the end.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<claude-header id="top">
+  <a class="brand" href="#home">CCAR-F practice</a>
+  <nav id="nav" aria-label="Sections">
+    <a href="#home">Home</a>
+    <a href="#practice">Practice</a>
+    <a href="#bank">Question bank</a>
+    <a href="#history">History</a>
+    <a href="#study">Study guide</a>
+  </nav>
+  <div id="session-bar" hidden>
+    <span id="session-label"></span>
+    <span id="timer" role="timer" aria-live="off"></span>
+  </div>
+  <button id="install" class="ghost" type="button" hidden>Install as app</button>
+</claude-header>
+
+<main id="view" tabindex="-1">
+  <section class="band"><p class="loading">Loading the question bank…</p></section>
+</main>
+
+<div id="dialog" class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" hidden>
+  <div class="dialog-card">
+    <h2 id="dialog-title"></h2>
+    <div id="dialog-body"></div>
+    <div class="row end" id="dialog-actions"></div>
+  </div>
+</div>
+
+<footer class="band foot">
+  <p>Unofficial practice material, not affiliated with or endorsed by Anthropic. The 77 original questions are by Olivier Legris (Claude Ambassador, <a href="https://www.alterhq.com" target="_blank" rel="noopener">Alter</a>); the rest were written and reviewed with Claude. Scaled scores are an approximation of the real exam's scoring. <span id="build-info"></span></p>
+</footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

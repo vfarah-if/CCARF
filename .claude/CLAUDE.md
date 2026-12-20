@@ -1,0 +1,38 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+An unofficial practice kit for the Claude Certified Architect (Foundations) exam (exam code CCAR-F, often called CCA-F). A JSON question bank per exam edition feeds a static web app that recreates the exam (60 questions, 120 minutes, 4 of 6 scenarios, answers revealed at the end), plus practice modes, history and a study guide. It runs locally with `make serve` and is also published as a private Claude artifact that installs as a desktop app.
+
+## Commands
+
+Run `make` to list every target. Node 22 or later is the only requirement and there are no packages to install.
+
+- `make serve` builds and serves `dist/` on port 8080 (`make serve PORT=8091` if that port is taken). Append `?minutes=2` to the URL to test the timer and auto-submit.
+- `make test` runs all unit tests; a single test is `node --test --test-name-pattern "missed deck" tests/logic.test.mjs`.
+- `make validate` checks the bank (errors fail, warnings advise); `make check` runs tests plus strict validation and must pass before publishing.
+- `make gaps` lists questions still needed per task and scenario; `make stats` prints coverage.
+- `node scripts/pick.mjs --count 10 --domain 2` draws questions as JSON for the terminal skill.
+
+## How the pieces fit
+
+- **Editions.** `exam/<year>/` holds `exam.json` (format, domains, weights, 30 tasks with targets and allowed scenarios, 6 scenarios, sourced facts), `questions/<task>.json`, `sources/` and `CHANGES.md`. Scripts use the newest folder unless `EDITION` is set. The official exam guide in `sources/` outranks every other source.
+- **Build.** `scripts/build.mjs` copies `app/` into `dist/` and writes `dist/data/` (blueprint, merged questions, the rendered `STUDY-GUIDE.md`, build info). The app fetches those files by relative path, so `dist/` works both locally and as a multi-file artifact.
+- **Shared logic.** `app/lib/` (selection, scoring, seeded shuffling, letter relabelling) is plain ES modules imported by the browser, by `scripts/pick.mjs` and by `tests/`. Change behaviour there, never in `app.js`, so tests cover it.
+- **Option shuffling.** Each attempt stores `order[displayPosition] = canonicalIndex`. Explanations and rationale refer to options as `{A}` to `{D}`, or `{E}` on a five-option item (canonical), and `relabel()` rewrites them to the letters the candidate saw. That is why question text must never name an option by a bare letter; `validate.mjs` rejects it.
+- **Question types.** `answer` is an index for a single-answer item and a sorted array for a multiple-response item (5 options, select 2, all or nothing; `exam.multiResponse` and each task's `multiTarget` in the blueprint). Helpers in `app/lib/question.js` decide answered and correct for both, so check types through them rather than comparing `choice` to `answer`.
+- **Storage.** `app/store.js` saves attempts to localStorage and, inside Claude, to the artifact database under the viewer's private path (`data/users/<uid>/profile/attempts/<id>`), uploading local attempts once connected. Outside Claude, `window.claude` is absent and only localStorage is used.
+
+## Rules for content
+
+- Questions follow `.claude/skills/generate-questions/SKILL.md` (schema, style, writer and reviewer roles). A writer never reviews its own questions; reviewers log changes in the edition's `CHANGES.md` and stamp `reviewed`.
+- Questions keep the exam guide's terminology, and explanations name the current product term where it differs (Claude Code's `Task` tool is now `Agent`).
+- UK English throughout. The app is labelled as unofficial practice with no Anthropic or Pearson branding, and the 77 imported questions (`source: "legris"`) stay credited to Olivier Legris.
+- Yearly refresh follows `.claude/skills/new-exam-edition/SKILL.md`; terminal practice uses `/cert-exam`.
+- `labs/` holds third-party lab repositories the user clones and works in; it is gitignored and is not part of the build. `LABS.md` records each lab and its set-up.
+
+## Publishing
+
+`make check`, then publish every file in `dist/` with the claude-artifacts `publish_files` tool to the existing artifact (republish with its slug and current version; capabilities `db`, `user`, `desktop` and `ui` are already declared). Artifact slug: not yet published.

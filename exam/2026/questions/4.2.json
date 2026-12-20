@@ -1,0 +1,378 @@
+[
+  {
+    "id": "legris-058",
+    "domain": 4,
+    "task": "4.2",
+    "scenario": 5,
+    "stem": "A team uses Claude to generate code review comments for pull requests. The comments are technically accurate but vary widely in format. Some include file paths and line numbers while others are vague summaries, and some use bullet points while others are prose paragraphs. The prompt already names the four fields developers want in every comment, which are file path, line number, issue description and suggested fix. What is the most effective way to achieve a consistent, actionable format?",
+    "options": [
+      "Expand the field list into a detailed paragraph that describes each required field and the order in which it should appear.",
+      "Add two to four example comments for different issue types, each showing the file path, line number, issue and suggested fix.",
+      "Run with `--output-format json`, and normalise the format of the comments in a post-processing step after each review.",
+      "Ask Claude to review its own output, and reformat any comment that does not match the required structure before posting."
+    ],
+    "answer": 1,
+    "explanation": "Few-shot examples are the most effective way to get consistently formatted output when written instructions alone produce variation, because they show the exact shape of a good comment instead of describing it. Examples that cover different issue types also show that the format stays fixed while the content changes.",
+    "rationale": [
+      "A longer description is still a written instruction, which is the approach that is already producing inconsistent comments.",
+      "",
+      "`--output-format json` wraps run metadata around the same free-text result, so the comments inside it vary as before and post-processing has to guess at their structure.",
+      "A self-review pass adds a round trip and still relies on Claude interpreting the same written specification, so the variation can persist."
+    ],
+    "source": "legris",
+    "sourceRef": "Q58",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-059",
+    "domain": 4,
+    "task": "4.2",
+    "scenario": 6,
+    "stem": "A structured data extraction system classifies contract clauses from legal documents, assigning each clause exactly one category. The model handles standard clauses well but consistently misclassifies ambiguous clauses that could fit two or more categories, such as a clause that contains both termination conditions and force majeure language. Which approach most effectively improves accuracy on these edge cases?",
+    "options": [
+      "Add more few-shot examples of standard, unambiguous clauses to reinforce the classification schema as a whole.",
+      "Add targeted examples of clauses that mix termination and force majeure language, explaining why each belongs in one category.",
+      "Have Claude extract the clause text without categorising it, and then assign the categories with a rule-based classifier.",
+      "Add a confidence score field, and route every low-confidence classification to human review instead of changing the prompt."
+    ],
+    "answer": 1,
+    "explanation": "Targeted examples of the ambiguous cases, with the reasoning for choosing one category over the plausible alternative, are the most effective way to improve edge-case handling. Standard examples do not show how to resolve a clause that spans a category boundary, whereas reasoned examples let Claude generalise the decision to similar clauses it has not seen.",
+    "rationale": [
+      "More standard examples reinforce what already works and still do not show how to decide when a clause spans two categories.",
+      "",
+      "A rule-based classifier faces the same boundary problem with less ability to weigh context, so the ambiguous clauses stay misclassified.",
+      "Human review is a reasonable safeguard, but it leaves Claude's handling of ambiguous clauses unchanged, so accuracy does not improve."
+    ],
+    "source": "legris",
+    "sourceRef": "Q59",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-060",
+    "domain": 4,
+    "task": "4.2",
+    "scenario": 6,
+    "stem": "A document extraction system uses Claude to pull financial figures from quarterly earnings reports. The reports have varied formats: some use tables, some use inline prose, some use both. Extraction accuracy for tabular data is high (94%) but prose-only documents show only 72% accuracy. What is the most targeted approach to improve prose extraction accuracy?",
+    "options": [
+      "Strengthen the system prompt's emphasis on accuracy, using firmer wording and more detailed extraction instructions.",
+      "Add few-shot examples of correct extraction from prose-only reports, including figures stated in sentences rather than tables.",
+      "Pre-process every report to convert financial figures written in prose into tables before the report is sent to Claude.",
+      "Use a separate prompt for prose reports that has Claude find every sentence containing a number, then extract figures only from those."
+    ],
+    "answer": 1,
+    "explanation": "Few-shot examples showing correct extraction from documents with varied formats address the accuracy gap directly. Tabular extraction already works, so examples targeted at prose show Claude how figures, their labels and their reporting periods are expressed in sentences, which closes the gap most efficiently.",
+    "rationale": [
+      "Firmer wording does not show Claude how figures are expressed in prose, which is where the accuracy gap lies.",
+      "",
+      "Turning free prose into reliable tables is itself the hard extraction problem, so this moves the difficulty into a fragile pre-processing step.",
+      "Filtering to sentences with digits misses figures written in words and loses labels or periods stated in neighbouring sentences."
+    ],
+    "source": "legris",
+    "sourceRef": "Q60",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.2-001",
+    "domain": 4,
+    "task": "4.2",
+    "scenario": 1,
+    "stem": "The support agent's system prompt explains when to use `lookup_order`, `process_refund` and `escalate_to_human`, and the agent handles clear requests well. On blended requests, such as \"the replacement you sent is broken too, I want my money back and I'm cancelling my subscription\", it acts inconsistently, sometimes refunding at once and sometimes escalating. The tool descriptions have already been rewritten twice.\n\nWhat is the most effective next step?",
+    "options": [
+      "Add three or four examples of blended requests to the system prompt, each showing the chosen actions and why the alternatives lost.",
+      "Add a longer list of trigger phrases to each tool description, so that the agent can reliably match blended requests to the right tool.",
+      "Route every message that raises more than one issue straight to `escalate_to_human`, so that blended requests are handled alike.",
+      "Add a classifier step in front of the agent that assigns each message a single intent before the agent starts working on it."
+    ],
+    "answer": 0,
+    "explanation": "When written guidance already covers the clear cases, the remaining inconsistency lies at the boundaries between them, and boundary judgement is easier to show than to describe. A few targeted examples of blended requests that explain why one action was chosen over the plausible alternatives let the agent generalise that reasoning to new combinations.",
+    "rationale": [
+      "",
+      "Trigger phrases encourage literal matching, and a blended request contains phrases for several tools at once, so the ambiguity remains.",
+      "Escalating every multi-issue message would be consistent but would sacrifice the first-contact resolution target on requests the agent can resolve.",
+      "Forcing a single intent discards the other parts of a blended request, which is exactly the information the agent needs to handle it."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.2-002",
+    "domain": 4,
+    "task": "4.2",
+    "scenario": 1,
+    "stem": "Customer replies from the support agent vary in structure. Some confirm the action taken and give a refund reference and timeline, while others omit the reference or bury the next step in a long paragraph, which drives repeat contacts. The system prompt already lists the required elements of a reply, and rewording that list several times has not helped.\n\nWhich change is most likely to make the replies consistent?",
+    "options": [
+      "Move the list of required reply elements to the end of the system prompt, so that it is the last instruction the agent reads.",
+      "Add two or three complete example replies for different outcomes, such as a refund, a replacement and an escalation.",
+      "Have a second model check each reply and rewrite any that lack a reference number before it is sent to the customer.",
+      "Add \"Always follow the reply structure exactly\" in capital letters at the top of the system prompt, above the list."
+    ],
+    "answer": 1,
+    "explanation": "When a written specification has repeatedly failed to produce consistent output, few-shot examples are the most effective next step, because they show the exact shape of a good reply rather than describing it. Examples covering different outcomes let the agent keep the structure while adapting the content to each case.",
+    "rationale": [
+      "Moving the same list changes its position but not its ambiguity, so the agent's interpretation of it will still vary.",
+      "",
+      "A rewriting pass adds cost and latency and patches missing references after the fact instead of producing good replies in the first place.",
+      "Capitals add emphasis without showing what a correct reply looks like, which is what the agent is missing."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.2-003",
+    "domain": 4,
+    "task": "4.2",
+    "scenario": 1,
+    "stem": "Over six months the team has added 46 if-then rules to the support agent's system prompt, one for each phrasing that was mishandled, such as \"if the customer says 'never arrived', call `lookup_order` before offering a refund\". Every new phrasing still slips through until someone writes another rule, and the rules have started to contradict each other.\n\nWhich approach will best help the agent handle phrasings it has not seen before?",
+    "options": [
+      "Keep adding rules as new phrasings appear, but group them by tool so that the agent can find the relevant rule more easily.",
+      "Fine-tune a model on the rule set, so that the agent learns the rules instead of reading them from the prompt on each request.",
+      "Add a keyword router in code that maps known phrasings to tools, leaving the agent only the messages the router cannot match.",
+      "Fold the phrasing rules into the underlying policies, and add a few varied examples showing the reasoning for each decision."
+    ],
+    "answer": 3,
+    "explanation": "Phrase-matching rules only cover cases someone has already seen, which is why each new phrasing fails until another rule is written. A small set of varied examples that make the reasoning explicit lets the agent generalise its judgement to unseen phrasings, and stating the policies once removes the contradictions.",
+    "rationale": [
+      "Grouping makes the rules easier to scan but does nothing for phrasings that no rule covers.",
+      "Fine-tuning is a heavy, slow-to-update investment that would bake in the same contradictions instead of teaching the underlying reasoning.",
+      "A keyword router moves the same brittle phrase matching into code, so new phrasings still fall through.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.2-004",
+    "domain": 4,
+    "task": "4.2",
+    "scenario": 1,
+    "stem": "Analysis of 2,000 support transcripts shows that 90% of mishandled conversations fall into three patterns, such as a customer asking to cancel an order that has already shipped. Clear-cut requests are already handled well. The team plans to add few-shot examples to the agent's system prompt and must decide which examples to write.\n\nWhich set of examples is likely to be most effective?",
+    "options": [
+      "Two to four examples drawn from the three problem patterns, each explaining why the chosen action beat the plausible alternatives.",
+      "Around twenty examples covering every common request type, so that the agent sees the full range of support conversations.",
+      "One example per tool, showing a typical request for `get_customer`, `lookup_order`, `process_refund` and `escalate_to_human`.",
+      "Several examples from the three problem patterns that show only the final reply to the customer, with no explanation of the choice."
+    ],
+    "answer": 0,
+    "explanation": "Few-shot examples work best when they target the cases the model gets wrong and show the reasoning behind each decision, because that reasoning is what transfers to new variants of the same ambiguity. A small, focused set aimed at the three failing patterns addresses most of the errors without spending tokens on behaviour that already works.",
+    "rationale": [
+      "",
+      "Most of these examples would demonstrate clear-cut requests the agent already handles, adding tokens while diluting the cases that matter.",
+      "Typical single-tool requests are not where the agent fails, so these examples would not teach the ambiguous judgements.",
+      "Showing only outcomes lets the agent copy surface features but not the reasoning, so it generalises poorly to new variants."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.2-005",
+    "domain": 4,
+    "task": "4.2",
+    "scenario": 1,
+    "stem": "To improve consistency, the team added three few-shot examples to the support agent's system prompt, all showing refunds for items damaged in transit. Since then the agent offers refunds in conversations where none was asked for, such as address changes and delivery date questions, and it often reuses the examples' exact wording.\n\nWhat is the best way to revise the examples?",
+    "options": [
+      "Add five more damaged-item refund examples, so that the agent sees a wider range of refund conversations to learn from.",
+      "Remove the examples, and rely on a more detailed written description of how each type of request should be handled.",
+      "Replace them with a varied set covering different request types, including cases where no refund is the right action.",
+      "Keep the examples, and add \"Do not copy the examples or offer refunds unless asked\" to the system prompt beneath them."
+    ],
+    "answer": 2,
+    "explanation": "Examples that all share one outcome teach that outcome as the default, so the agent over-applies refunds and copies their wording. A small, varied set spanning different request types and actions, including ones where no refund is right, demonstrates the decision rather than a single path and gives the agent less to copy verbatim.",
+    "rationale": [
+      "More examples with the same outcome strengthen the bias towards refunds instead of correcting it.",
+      "Removing the examples throws away the consistency they were added for, when the problem is their lack of variety.",
+      "",
+      "A prohibition fights the strong signal the examples send, so the bias is likely to persist."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.2-006",
+    "domain": 4,
+    "task": "4.2",
+    "scenario": 5,
+    "stem": "The CI review prompt states that broad exception handlers are acceptable at top-level entry points that log and exit, but not in library code that swallows errors. The reviewer still flags `except Exception` in the team's CLI entry points and misses variants such as `except BaseException: pass` inside library helpers. Rewording the rule twice has not helped.\n\nWhich change is most likely to help the reviewer apply the rule correctly to new code?",
+    "options": [
+      "Add a list of file paths where broad handlers are allowed, and suppress findings for those paths in post-processing.",
+      "Add short contrasting examples of an acceptable entry-point handler and a problematic library handler, with reasoning.",
+      "Disable exception-handling findings, and rely on a linter rule that bans `except Exception` everywhere in the repository.",
+      "Tell the reviewer to flag an exception handler only when it is certain that the handler is a genuine problem in the code."
+    ],
+    "answer": 1,
+    "explanation": "The rule depends on context that is easier to show than to describe, which is why rewording has not helped. Contrasting examples of an acceptable pattern and a genuine issue, with the reasoning for each verdict, reduce false positives on entry points and help the reviewer generalise to variants it has not seen, such as `except BaseException` in a helper.",
+    "rationale": [
+      "Path-based suppression is fragile as files move and does nothing about the library variants the reviewer misses.",
+      "",
+      "A blanket ban flags the entry-point handlers the team considers acceptable, recreating the false positives in another tool.",
+      "Asking for certainty does not clarify the distinction, so the reviewer's errors in both directions continue."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.2-007",
+    "domain": 4,
+    "task": "4.2",
+    "scenario": 5,
+    "stem": "A CI step asks Claude Code to comment on test coverage for each pull request, and the pipeline already includes the coverage report for the changed files. The comments are usually generic, such as \"consider adding more tests for this module\", whereas the team wants comments that name the untested branch, such as the `retries == 0` path in `fetch_with_backoff`, and suggest a test case for it.\n\nWhat is the most effective way to get comments of that kind?",
+    "options": [
+      "Include two or three example comments that each name a specific untested branch and propose a concrete test for it.",
+      "Add \"Be specific and avoid generic comments\" to the prompt, and reject any comment shorter than 100 characters.",
+      "Attach the coverage report for the whole repository instead of the report for only the files the pull request changes.",
+      "Ask Claude to list every function in the diff and state whether each one is exercised by at least one existing test."
+    ],
+    "answer": 0,
+    "explanation": "The coverage data is already available, so the gap lies in the form and specificity of the comments rather than in the input. Examples that show a branch-level comment with a concrete suggested test demonstrate the expected level of detail far more reliably than an instruction to be specific.",
+    "rationale": [
+      "",
+      "A vague instruction plus a length check produces longer generic comments rather than branch-level ones.",
+      "More coverage data for unchanged files adds noise without showing Claude what a useful comment looks like.",
+      "Function-level reporting misses the branch-level gaps the team wants, such as an untested path inside a function that is otherwise covered."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.2-008",
+    "domain": 4,
+    "task": "4.2",
+    "scenario": 5,
+    "stem": "A CI job asks Claude Code to generate unit tests for the new functions in each pull request. The generated tests mix `unittest.TestCase` classes with plain pytest functions, build objects inline instead of using the shared fixtures in `conftest.py`, and name files inconsistently, even though `CLAUDE.md` lists the conventions as written rules.\n\nWhich addition is most likely to make the generated tests match the repository's conventions?",
+    "options": [
+      "Repeat the written rules in the job's prompt as well as in `CLAUDE.md`, so that Claude reads each convention twice.",
+      "Run a code formatter over the generated files, so that their layout matches the rest of the repository's test suite.",
+      "Include two or three existing tests from the repository as examples of the expected structure, fixture use and naming.",
+      "Generate the tests in one pass, then ask Claude in a second pass to check them against the written rules and fix them."
+    ],
+    "answer": 2,
+    "explanation": "Written conventions leave room for interpretation, whereas real tests from the repository show the exact structure, fixtures and naming expected. A few representative examples are the most effective way to get consistent output when detailed rules alone produce variation.",
+    "rationale": [
+      "Repeating rules that are already being misapplied does not resolve the ambiguity in how to apply them.",
+      "A formatter fixes whitespace and layout but cannot switch test styles or introduce the shared fixtures.",
+      "",
+      "A second pass that checks against the same written rules inherits their ambiguity and doubles the cost."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.2-009",
+    "domain": 4,
+    "task": "4.2",
+    "scenario": 5,
+    "stem": "The CI review prompt contains one example finding, a SQL injection in `users/queries.py` written in the team's preferred format. Since it was added the format has been consistent, but the reviewer sometimes reports SQL injection in pull requests with no database code and occasionally cites `users/queries.py` in reviews of unrelated services.\n\nWhat is the best way to keep the consistent format while stopping this behaviour?",
+    "options": [
+      "Delete the example and describe the preferred format in a detailed paragraph, so that there is no content left to copy.",
+      "Make the single example longer and more detailed, so that Claude can see it is meant only as an illustration of format.",
+      "Add \"Never mention SQL injection unless it is present\" to the prompt, and keep the single example exactly as it is.",
+      "Use two or three varied examples covering different issues and files, wrapped in tags and framed as format illustrations."
+    ],
+    "answer": 3,
+    "explanation": "A single example signals its content as well as its format, so Claude reproduces the issue type and file path along with the layout. Several varied examples, clearly delimited and introduced as illustrations of format, keep the consistency while showing that the content changes from case to case.",
+    "rationale": [
+      "Replacing the example with prose gives up the format consistency that the example achieved.",
+      "A longer single example gives Claude even more specific content to copy.",
+      "A narrow prohibition addresses one symptom and leaves the copied file path and other leakage untouched.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.2-010",
+    "domain": 4,
+    "task": "4.2",
+    "scenario": 6,
+    "stem": "A system extracts item dimensions from second-hand furniture listings into a schema with `value`, `unit`, `is_approximate` and `raw_text` fields. Sellers write phrases such as \"roughly a metre wide\" or \"fits a standard double bed\", and Claude often returns precise values such as 100 cm or 135 cm with `is_approximate` set to false. The prompt already explains each field.\n\nWhich change most directly improves extraction of these informal measurements?",
+    "options": [
+      "Remove `is_approximate` and `raw_text`, so that Claude concentrates on producing one numeric value for every listing.",
+      "Add examples of informal phrasings with their expected output, including approximate values and nulls where no size is given.",
+      "Tell Claude to convert every description into centimetres, using standard furniture sizes wherever no number is actually stated.",
+      "Reject listings with no explicit numeric dimension before extraction, using a regular expression to detect the numbers."
+    ],
+    "answer": 1,
+    "explanation": "Field descriptions alone have not shown Claude how to treat vague phrasing, so it fills the gaps with precise-looking numbers. Few-shot examples covering informal cases, such as an approximate value correctly flagged and a null value where the text gives no measurement, reduce this fabrication and show how the existing fields are meant to work together.",
+    "rationale": [
+      "Removing the fields that capture uncertainty would force every vague phrase into a falsely precise number.",
+      "",
+      "Converting \"fits a standard double bed\" into a standard size is the fabrication the team wants to avoid.",
+      "Dropping listings with informal sizes discards usable data, such as \"roughly a metre wide\", which a correctly flagged approximation would capture."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.2-011",
+    "domain": 4,
+    "task": "4.2",
+    "scenario": 6,
+    "stem": "A research synthesis pipeline extracts the works each academic paper cites. It performs well on papers with numbered inline citations and a reference list, but returns empty `citations` arrays for many humanities papers that use footnotes, and links author-year citations such as (Okafor 2019) to the wrong reference entries. The prompt describes the output fields but contains no examples.\n\nWhich change most directly addresses these failures?",
+    "options": [
+      "Strip footnotes from every paper during conversion to plain text, so that all papers share one structure before extraction.",
+      "Send humanities papers to a larger model, since their citation styles are more complex than those used in science papers.",
+      "Add examples of correct extraction from a footnoted paper and an author-year paper, showing how each citation maps to its entry.",
+      "Add a sentence noting that citations can appear as footnotes or in author-year form, as well as in the more familiar numbered form."
+    ],
+    "answer": 2,
+    "explanation": "The pipeline succeeds on the one structure Claude handles by default and fails on the others, which is the pattern that few-shot examples address best. Examples drawn from each failing structure show both where citations appear and how in-text references map to entries, which a one-line description cannot convey.",
+    "rationale": [
+      "In footnoted papers the footnotes are the citations, so stripping them would remove the very data being extracted.",
+      "Model size does not supply the missing demonstration of how these structures work, and it adds cost.",
+      "",
+      "Naming the formats tells Claude they exist but not how to link each in-text citation to its entry, which is where the errors occur."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.2-012",
+    "domain": 4,
+    "task": "4.2",
+    "scenario": 6,
+    "stem": "An extraction prompt was updated to require ISO 8601 dates and amounts in minor units, such as `2026-03-04` and `125000` for £1,250.00. The four few-shot examples written last year were left unchanged and still show dates as \"04/03/2026\" and amounts as \"1,250.00\". About a third of outputs now use the old formats despite the new instruction.\n\nWhat is the most likely cause, and the right fix?",
+    "options": [
+      "The instruction sits too far from the end of the prompt, so move it after the examples to give it precedence over them.",
+      "Claude ignores formatting instructions in long prompts, so reject outputs in the old format and retry until they conform.",
+      "The examples are too long and dilute the instruction, so shorten them to give the new formatting rule more weight.",
+      "The examples contradict the instruction and Claude follows them, so update every example to show the new formats exactly."
+    ],
+    "answer": 3,
+    "explanation": "Few-shot examples are a strong signal of the expected output, and when they conflict with a written instruction Claude often follows the examples. Updating the examples to show the new date and amount formats removes the contradiction, so the instruction and the demonstrations point the same way.",
+    "rationale": [
+      "Moving the instruction leaves the contradiction in place, so a share of outputs will still copy the examples.",
+      "Retrying until outputs conform treats the symptom at extra cost and misdiagnoses the cause, which is the conflicting examples.",
+      "Length is not the problem, and shortened examples in the old format would still teach the old formats.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.2-013",
+    "domain": 4,
+    "task": "4.2",
+    "scenario": 6,
+    "stem": "A pipeline extracts `sample_size` and `study_design` from academic papers for a systematic review. It is accurate on papers with a labelled Methods section, but returns null for many papers that state these details only in the abstract or results, and it fills in a sample size for narrative reviews, which report none. The prompt defines both fields but contains no examples.\n\nWhich two examples should the team add to the prompt?",
+    "options": [
+      "A paper that gives its sample size and design only in the abstract and results, with both fields extracted from there.",
+      "A paper with a clearly labelled Methods section, so that the most common layout is shown being extracted correctly.",
+      "A paper with no stated sample size, with a value estimated from its number of study sites so that the field is filled.",
+      "A narrative review that reports no participants, with `sample_size` returned as null instead of an inferred number.",
+      "A paper that quotes the sample size of an earlier study it cites, with that figure extracted as if it were the paper's own."
+    ],
+    "answer": [
+      0,
+      3
+    ],
+    "explanation": "An example drawn from a paper that reports its sample size and design only in the abstract and results shows Claude where to find these details in an unfamiliar structure, which addresses the empty extractions. An example of a narrative review with `sample_size` returned as null shows that absence is a valid answer, which addresses the invented values. Each example targets one of the two failures, and few-shot examples of varied document structures, including ones where a field is genuinely absent, are the remedy for both.",
+    "rationale": [
+      "",
+      "The pipeline already handles papers with a labelled Methods section well, so another such example adds nothing for the layouts that fail.",
+      "Estimating a value from other details teaches Claude to fabricate a sample size, which is the opposite of what the review needs.",
+      "",
+      "Attributing a cited study's figure to the paper itself is a wrong extraction, so the example would teach a new error."
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

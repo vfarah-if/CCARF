@@ -1,0 +1,378 @@
+[
+  {
+    "id": "legris-055",
+    "domain": 4,
+    "task": "4.1",
+    "scenario": 5,
+    "stem": "A CI code review prompt flags 60% of pull requests for \"potential security vulnerabilities.\" Developers have stopped reading the reports because nearly all flags are false positives on standard input validation patterns they consider acceptable. Adding \"only report high-confidence findings\" to the prompt has had no measurable effect. What is the most effective next step?",
+    "options": [
+      "Replace the security review prompt with a rule-based static analysis tool, on the assumption that it raises no false positives.",
+      "Disable the security category for now, and rewrite its criteria to separate real vulnerabilities from accepted patterns, with code examples.",
+      "Move the review to a larger model tier, on the basis that stronger reasoning will judge the security issues more accurately.",
+      "Ask Claude to rate its confidence in each finding, and discard in post-processing every finding that it rates below 80 per cent."
+    ],
+    "answer": 1,
+    "explanation": "General instructions such as \"only report high-confidence findings\" fail because they do not define what counts as a reportable issue. Temporarily disabling the noisy category restores developer trust straight away, and explicit criteria with code examples give Claude a precise boundary between genuine vulnerabilities and the input validation patterns the team accepts, so the category can return once it is precise.",
+    "rationale": [
+      "Rule-based analysers raise false positives of their own and cannot weigh context, and swapping tools abandons the review instead of fixing the imprecise criteria behind the noise.",
+      "",
+      "A larger model still has no definition of the patterns the team accepts, so it keeps flagging the same input validation code.",
+      "Self-reported confidence is poorly calibrated, and a confidence cut-off repeats the high-confidence instruction that has already failed."
+    ],
+    "source": "legris",
+    "sourceRef": "Q55",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-056",
+    "domain": 4,
+    "task": "4.1",
+    "scenario": 5,
+    "stem": "A Claude-based pull request reviewer raises \"magic number\" warnings on every numeric literal in the codebase, including well-understood constants like HTTP status codes and standard buffer sizes. Developers want magic numbers flagged only when they appear in business logic with no explanation. How should the prompt be updated?",
+    "options": [
+      "Add an instruction asking Claude to use good judgement about whether each numeric literal it sees really is a magic number.",
+      "Flag literals in business logic only when no comment or named constant explains them, and exclude HTTP status codes and buffer sizes.",
+      "Add a severity field to each finding, and tell Claude to omit every magic-number finding that it rates as low severity.",
+      "Provide a list of specific numeric values, such as 200, 404 and 4096, that the reviewer must never flag as magic numbers."
+    ],
+    "answer": 1,
+    "explanation": "Explicit criteria that state what to report and what to exclude are far more effective than general guidance or fixed lists. Describing the condition that makes a number magic, an unexplained literal in business logic, gives Claude a decision rule that it can apply to values nobody listed in advance.",
+    "rationale": [
+      "Good judgement is the kind of vague standard that produced the noise, so Claude still has to guess what the team means.",
+      "",
+      "Severity does not define what counts as a magic number, and noisy findings are not reliably rated low, so the definitional problem remains.",
+      "A fixed list cannot anticipate every legitimate constant and does not express the business-logic condition the team actually cares about."
+    ],
+    "source": "legris",
+    "sourceRef": "Q56",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-057",
+    "domain": 4,
+    "task": "4.1",
+    "scenario": 5,
+    "stem": "A Claude-based code reviewer is generating inconsistent feedback on documentation quality: sometimes flagging missing docstrings for private helper functions, sometimes not; sometimes requiring full parameter descriptions, sometimes accepting one-line summaries. The team wants consistent, predictable documentation feedback on public API functions only. Which change most directly addresses the inconsistency?",
+    "options": [
+      "Instruct Claude to apply the team's documentation standards consistently and carefully in every review that it performs.",
+      "Require each public API function to have a one-sentence summary plus parameter and return descriptions, and exclude private functions.",
+      "Run three parallel review instances, and post only the documentation feedback that at least two of the three agree on.",
+      "Restrict each review run to one concern at a time, alternating between security, documentation and style in separate runs."
+    ],
+    "answer": 1,
+    "explanation": "Explicit criteria that state what is required, for which functions and at what level of detail remove the ambiguity behind the inconsistency. Without a definition of adequate documentation, Claude infers the threshold on every run, which is why private helpers and one-line summaries are treated differently from one review to the next.",
+    "rationale": [
+      "Asking for consistency does not say what adequate documentation looks like, so Claude still infers the threshold on each run.",
+      "",
+      "Majority voting triples the cost and can discard valid feedback that appears in only one run, while the missing definition stays missing.",
+      "Separating concerns narrows each run but still leaves the standard for adequate documentation, and its public-only scope, unstated."
+    ],
+    "source": "legris",
+    "sourceRef": "Q57",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.1-001",
+    "domain": 4,
+    "task": "4.1",
+    "scenario": 5,
+    "stem": "A `claude -p` review step in the CI pipeline posts an average of 14 comments on each pull request. Developers say most of them are style preferences, naming opinions and remarks on generated files under `gen/`, so the two or three real defects in each review get lost. The team added \"Be conservative and only comment when it really matters\" to the prompt, and the average fell only to 12.\n\nWhich change will most effectively improve the precision of the review?",
+    "options": [
+      "Replace that line with explicit categories to report, such as logic errors and injection risks, and to skip, such as style, naming and `gen/` files.",
+      "Ask Claude to attach a confidence score from 1 to 10 to each of its comments, and post only the comments that it scores at 8 or higher on that scale.",
+      "Strengthen the existing instruction with capitalised, emphatic wording that stresses how few comments the team actually wants to receive.",
+      "Cap the review at three comments per pull request, so that only the findings Claude itself considers most important are ever posted."
+    ],
+    "answer": 0,
+    "explanation": "Vague instructions such as \"be conservative\" fail because they do not tell Claude what counts as a reportable issue, so its threshold barely moves. Naming the categories to report and the categories to skip turns the instruction into a decision rule, which removes the style and generated-file noise while keeping the real defects.",
+    "rationale": [
+      "",
+      "Self-reported confidence is poorly calibrated, and a confident style remark would still pass the threshold because the problem is what gets reported, not how sure Claude is.",
+      "Emphasis changes the tone of the instruction but still leaves Claude to guess what matters, which is the same ambiguity that produced the noise.",
+      "An arbitrary cap can drop real defects on busy pull requests and still lets style remarks through whenever they rank among the top three."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.1-002",
+    "domain": 4,
+    "task": "4.1",
+    "scenario": 5,
+    "stem": "The CI review prompt includes the line \"Check that code comments are accurate.\" Most of the resulting findings concern grammar, outdated author tags and old TODO notes, which developers dismiss. Last month the reviewer missed a docstring stating that a function returns `None` on failure when it actually raises `ValueError`, and the mismatch caused a production incident.\n\nWhich rewrite of the instruction best targets the findings the team cares about?",
+    "options": [
+      "Check comments carefully, and report only the comment problems that a senior engineer on the team would actually consider to be important.",
+      "Check that every comment is accurate, complete and grammatically correct, and give each problem that is found a severity rating.",
+      "Flag a comment only when the behaviour it describes contradicts the code, such as a stated return value or exception that differs.",
+      "Report comment problems only in files longer than 500 lines, where inaccurate comments are the most likely to mislead readers."
+    ],
+    "answer": 2,
+    "explanation": "The findings that matter are comments whose claims about behaviour are false, because those mislead the next developer into writing incorrect code. Making a contradiction between described and actual behaviour the reporting condition gives Claude a precise test, which excludes grammar and housekeeping notes and directs attention to cases like the `None` versus `ValueError` docstring.",
+    "rationale": [
+      "Appealing to a senior engineer's judgement is still a vague standard, so Claude has to guess the threshold just as it did before.",
+      "Widening the check to completeness and grammar increases exactly the noise that developers already dismiss.",
+      "",
+      "File length has no bearing on whether a comment contradicts the code, so this would suppress real findings in short files and keep noise in long ones."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.1-003",
+    "domain": 4,
+    "task": "4.1",
+    "scenario": 5,
+    "stem": "The CI reviewer labels each finding `critical`, `major` or `minor`, and the merge gate blocks any pull request with a `critical` finding. The same unchecked null dereference on a request path was labelled `critical` in one pull request and `minor` in another, so developers cannot predict when a merge will be blocked. The prompt currently says \"Assign severity based on impact.\"\n\nWhat is the most effective way to make severity assignments consistent?",
+    "options": [
+      "Run the review three times on each pull request, and use the highest severity that any of the three runs assigns to a finding.",
+      "Define each severity level with explicit criteria and a short code example, such as a null dereference on a request path being `critical`.",
+      "Add the instruction \"Apply severity levels consistently across all pull requests\" to the review prompt, directly beside the current line.",
+      "Drop severity altogether, and have the merge gate block on every finding in the security or correctness categories instead."
+    ],
+    "answer": 1,
+    "explanation": "\"Based on impact\" leaves Claude to invent the boundary between levels on every run, which is why identical issues receive different labels. Explicit criteria for each level, illustrated with concrete code examples, give a stable rule that Claude applies the same way across pull requests and that developers can read to predict the gate's behaviour.",
+    "rationale": [
+      "Taking the maximum of several inconsistent runs inflates severity and blocks more merges without making any single judgement more predictable.",
+      "",
+      "Asking for consistency does not tell Claude where the boundaries between levels lie, so the labels keep varying.",
+      "Blocking on every security or correctness finding erases the difference between trivial and serious issues and would stall many harmless merges."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.1-004",
+    "domain": 4,
+    "task": "4.1",
+    "scenario": 5,
+    "stem": "Acceptance data for the CI reviewer over the past month shows security findings accepted 88% of the time, correctness findings 81% and performance findings 14%. Developers have started resolving every bot comment without reading it, and two valid security findings were dismissed last week. Rewriting and testing the performance criteria will take several weeks.\n\nWhat should the team do in the meantime?",
+    "options": [
+      "Keep every category running, but prefix each performance comment with a note saying that it is advisory and can be ignored.",
+      "Downgrade every category to a non-blocking suggestion until the performance criteria have been rewritten and tested.",
+      "Ask Claude to self-assess each performance finding, and post only the ones it describes as highly certain to be correct.",
+      "Turn off the performance category while its criteria are rewritten, and keep the security and correctness findings active."
+    ],
+    "answer": 3,
+    "explanation": "A category with a high false positive rate teaches developers to ignore the bot as a whole, which costs the accurate security and correctness findings their value. Switching off only the noisy category restores trust straight away while preserving the categories that work, and the performance findings can return once their criteria have been rewritten and shown to be precise.",
+    "rationale": [
+      "Labelling noise as advisory still puts it in front of developers, so the habit of dismissing every comment continues.",
+      "Downgrading the accurate categories weakens the findings that are working instead of removing the one that is not.",
+      "Self-assessed certainty is poorly calibrated, so the performance category would stay noisy and trust would not recover.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.1-005",
+    "domain": 4,
+    "task": "4.1",
+    "scenario": 5,
+    "stem": "Developers complain that the CI reviewer comments on long-standing problems in unchanged parts of the files a pull request touches, which they consider out of scope. A teammate proposes discarding any finding whose line number falls outside the diff hunks. However, last week's most valuable finding was an unchanged caller that would break because the pull request changed a function's return type.\n\nWhich approach best removes the out-of-scope findings without losing findings like that one?",
+    "options": [
+      "Discard findings whose line numbers fall outside the diff hunks, as the teammate proposes, and accept the occasional miss.",
+      "Send Claude only the diff hunks, without the surrounding files, so that it cannot see or comment on unchanged code.",
+      "Tell Claude to report only problems the pull request introduces, including any breakage it causes in unchanged code.",
+      "Ask Claude to label every finding as new or pre-existing, and post all of them grouped under those two headings."
+    ],
+    "answer": 2,
+    "explanation": "The scoping rule the team actually wants is whether the change introduced the problem, not whether the problem sits on a changed line. Writing that rule into the prompt, with breakage caused in unchanged code counted as in scope and pre-existing problems excluded, removes the complaints while keeping findings such as the broken caller.",
+    "rationale": [
+      "A line-number filter would have discarded the broken caller, which is exactly the kind of high-value finding the team wants to keep.",
+      "Without the surrounding code Claude cannot see callers or context, so it would miss breakage and make more mistakes on the changed lines.",
+      "",
+      "Posting pre-existing problems under a separate heading still puts out-of-scope comments on every pull request."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.1-006",
+    "domain": 4,
+    "task": "4.1",
+    "scenario": 6,
+    "stem": "A contract extraction pipeline sets `auto_renewal` to true when a contract renews automatically, and the legal team uses the flag to schedule cancellation notices. An audit found that 40% of flagged contracts only grant an option to renew, which requires one party to act. The prompt says \"Set auto_renewal to true if the contract contains a renewal clause.\"\n\nWhich prompt change most directly reduces these false positives?",
+    "options": [
+      "Tell Claude to set `auto_renewal` to true only when it is highly confident that the clause really does renew the contract automatically.",
+      "Define auto-renewal as a term that renews unless a party gives notice, and exclude options that require a party to elect renewal.",
+      "Pre-filter contracts with a keyword search for \"renew\", and pass only the matching contracts on to the extraction step.",
+      "Send every contract with a renewal clause to a paralegal, who decides whether the renewal is automatic or optional."
+    ],
+    "answer": 1,
+    "explanation": "The current instruction treats any renewal clause as a positive, so Claude is following the prompt when it flags renewal options. Defining the category by its operative feature, renewal that happens unless someone gives notice, and naming the look-alike case to exclude gives Claude the boundary it needs to separate the two.",
+    "rationale": [
+      "Confidence does not fix the definition, because Claude can be confident that a renewal option is a renewal clause, which is what the prompt asks for.",
+      "",
+      "Automatic renewals and renewal options both contain the word \"renew\", so a keyword filter cannot separate them.",
+      "Manual review of every renewal clause removes the automation instead of fixing the criterion that causes the errors."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.1-007",
+    "domain": 4,
+    "task": "4.1",
+    "scenario": 6,
+    "stem": "A vendor contract review system flags \"unusual or risky\" indemnity clauses for the procurement team. It flags about 70% of contracts, including standard mutual indemnities the team signs routinely, and reviewers now approve flags without reading them. The team's actual policy is to escalate indemnities that are uncapped, one-sided against the company, or capped above twelve months of fees.\n\nWhat is the most effective change?",
+    "options": [
+      "Keep the current wording, and add \"Use your judgement as an experienced procurement lawyer\" to the system prompt.",
+      "Ask Claude to score each indemnity clause for risk from 1 to 100, and flag only the clauses that score above 70.",
+      "Have a second Claude instance review each flag, and remove any flag that it considers a likely false positive.",
+      "Replace \"unusual or risky\" with the policy's three escalation conditions, and exempt mutual indemnities within the cap."
+    ],
+    "answer": 3,
+    "explanation": "\"Unusual or risky\" is a subjective standard, so Claude flags anything that might concern a cautious reader. The team already has a precise policy, and writing its three conditions into the prompt, together with the common case that should not be flagged, turns a judgement call into checks that Claude can apply consistently.",
+    "rationale": [
+      "A persona adds no criteria, so Claude still has to guess what the team regards as risky.",
+      "A self-assigned risk score has no fixed meaning, so the threshold would not map onto the team's policy.",
+      "A second reviewer working from the same vague standard inherits the same ambiguity and doubles the cost.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.1-008",
+    "domain": 4,
+    "task": "4.1",
+    "scenario": 6,
+    "stem": "An insurance claims pipeline extracts fields from claim forms and supporting invoices, and its prompt says \"Flag any inconsistencies between documents.\" Adjusters report that most flags concern formatting, such as \"12 Mar 2026\" against \"2026-03-12\" or \"St.\" against \"Street\". The flags they need, such as a repair invoice dated before the reported incident, are buried among them.\n\nWhich prompt change most directly improves the usefulness of the flags?",
+    "options": [
+      "Define reportable inconsistencies, such as differing amounts or impossible date orders, and exclude formatting differences.",
+      "Ask Claude to rank every inconsistency it finds by importance, and to list the most important ones first in each report.",
+      "Normalise dates and street abbreviations with a script before extraction, so that those two kinds of difference disappear.",
+      "Add \"Ignore trivial differences\" to the prompt, so that Claude skips any inconsistency it considers to be unimportant."
+    ],
+    "answer": 0,
+    "explanation": "\"Any inconsistencies\" makes every surface difference a positive, so formatting variants swamp the material conflicts. Listing the kinds of inconsistency that matter to adjusters and stating that formatting differences are excluded gives Claude explicit criteria, which reduces false positives across all formats rather than only the ones already noticed.",
+    "rationale": [
+      "",
+      "Ranking keeps every formatting flag in the report and relies on an undefined notion of importance.",
+      "Normalising two known formats removes those symptoms but leaves the next formatting variant to be flagged, because the criterion is unchanged.",
+      "\"Trivial\" is as undefined as \"any\", so Claude must still guess where the line falls."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.1-009",
+    "domain": 4,
+    "task": "4.1",
+    "scenario": 6,
+    "stem": "A lease extraction schema already allows `effective_date` to be null, and the prompt says \"Extract the effective date.\" When a lease names no effective or commencement date, Claude usually fills the field with the signature date, and the property team then calculates rent start dates from it. About 15% of leases are affected.\n\nWhat change most directly fixes this?",
+    "options": [
+      "Make `effective_date` a required field, so that Claude has to search harder for the correct date in every lease.",
+      "Ask Claude to explain each extracted date in a free-text field that the property team reviews before using it.",
+      "Say that only a date the lease labels as effective or commencement counts, and that the field is otherwise null.",
+      "Set `effective_date` to null in post-processing whenever it matches any other date extracted from the lease."
+    ],
+    "answer": 2,
+    "explanation": "The schema already permits null, so the error comes from the prompt never defining which dates qualify, which leaves Claude to treat the signature date as a reasonable stand-in. Stating the qualifying evidence and the null default makes substitution an explicit violation, which is the precision the rent calculation needs.",
+    "rationale": [
+      "Making the field required removes the null option and pushes Claude to substitute a date even more often.",
+      "Free-text explanations move the checking burden to the property team without changing what Claude extracts.",
+      "",
+      "Effective and signature dates are often legitimately the same, so this heuristic would erase correct values."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.1-010",
+    "domain": 4,
+    "task": "4.1",
+    "scenario": 6,
+    "stem": "An accounts payable pipeline classifies incoming documents as `invoice`, `quote` or `purchase_order`, and only invoices are queued for payment. Several supplier quotations were classified as invoices and nearly paid, because they list line items, totals and payment terms. The prompt describes each document type in a single sentence.\n\nWhich change most directly prevents quotations from being classified as invoices?",
+    "options": [
+      "Move classification to a larger model, since telling apart similar financial documents needs considerably more reasoning capacity.",
+      "Describe the features that separate the types, such as an amount due versus a validity period, with a rule for mixed signals.",
+      "Add a `confidence` field, and queue for payment only those invoices with a self-reported confidence above 0.9.",
+      "Split classification into three yes or no calls, one per document type, and accept whichever type receives a yes."
+    ],
+    "answer": 1,
+    "explanation": "One-sentence descriptions do not say which features separate a quotation from an invoice, so the features they share, such as line items, totals and payment terms, lead Claude to the wrong answer. Naming the distinguishing evidence, such as an invoice number and amount due against a validity period or quotation heading, plus a rule for documents that show both, gives Claude explicit criteria for the boundary that matters.",
+    "rationale": [
+      "A larger model still lacks a definition of the boundary, so the same shared features keep misleading it.",
+      "",
+      "The misclassified quotations were confidently wrong, so a self-reported threshold would not have stopped them.",
+      "Separate calls still rely on the same thin descriptions, and a quotation could receive a yes for both quote and invoice."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.1-011",
+    "domain": 4,
+    "task": "4.1",
+    "scenario": 6,
+    "stem": "A system extracts action items from board meeting minutes into a task tracker. The prompt says \"Extract all action items\", and the output includes discussion points, suggestions nobody agreed to and actions the minutes already record as completed. The company secretary wants only agreed tasks with a named owner that are still outstanding.\n\nWhich prompt change best aligns the output with what the secretary wants?",
+    "options": [
+      "Add \"Be selective and extract only genuine action items\" to the prompt, keeping the rest of the instruction unchanged.",
+      "Keep extracting everything, and have the company secretary delete irrelevant items from the task tracker each week.",
+      "Extract only sentences containing \"will\", \"shall\" or \"action\", since agreed tasks are usually phrased in that way.",
+      "Define an action item as an agreed task with a named owner that is not yet done, excluding suggestions and finished actions."
+    ],
+    "answer": 3,
+    "explanation": "\"All action items\" leaves Claude to decide what qualifies, so it includes anything that sounds like work. A definition built from the secretary's three conditions, agreed, owned and outstanding, together with the look-alike cases to exclude, gives Claude explicit inclusion and exclusion criteria that match the downstream use.",
+    "rationale": [
+      "\"Genuine\" is undefined, so Claude still has to infer the secretary's conditions.",
+      "Manual clean-up treats the symptom every week and leaves the extraction as imprecise as before.",
+      "Keyword matching catches suggestions phrased with \"will\" and misses agreed tasks phrased differently, so it is less precise than a definition.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.1-012",
+    "domain": 4,
+    "task": "4.1",
+    "scenario": 6,
+    "stem": "A recruitment platform extracts a `skills` list from CVs and matches it against job requirements. Recruiters find candidates matched on technologies that appear only in an employer's description, such as \"a Kubernetes consultancy\", or in courses the candidate lists as abandoned. The prompt says \"List all skills mentioned in the CV.\"\n\nWhich change most directly improves the precision of the `skills` list?",
+    "options": [
+      "List only skills the candidate says they used in a role, project or completed course, excluding mentions in employer descriptions.",
+      "Keep the instruction, and add a `skill_confidence` score for each skill so that recruiters can filter out the low-scoring entries later.",
+      "Limit the list to the first fifteen skills mentioned, since the most relevant skills usually appear near the top of a CV.",
+      "Check the extracted skills against a taxonomy of 500 technologies, and discard any skill that is not in the taxonomy."
+    ],
+    "answer": 0,
+    "explanation": "\"All skills mentioned\" counts every technology name as a skill whatever its context, so mentions that say nothing about the candidate become matches. Inclusion criteria based on the candidate's own use, with explicit exclusions for employer descriptions and unfinished courses, define what the downstream matching actually needs.",
+    "rationale": [
+      "",
+      "A confidence score does not define what counts as a skill, and recruiters would still have to filter by hand.",
+      "Position in the CV is unrelated to whether the candidate used a technology, so the cut-off removes real skills and keeps false ones.",
+      "Kubernetes appears in any technology taxonomy, so the filter would keep the false matches the recruiters complained about."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.1-013",
+    "domain": 4,
+    "task": "4.1",
+    "scenario": 6,
+    "stem": "A claims pipeline extracts fields from motor insurance claims and flags possible fraud indicators, each rated `high`, `medium` or `low`, for the special investigations unit. The prompt says \"Flag anything suspicious and rate how serious it is.\" About 45% of claims are now flagged, mostly for handwritten forms or claims submitted late at night, and the same reused receipt number was rated `high` on one claim and `low` on another.\n\nWhich two changes will most improve the usefulness of the flags?",
+    "options": [
+      "Add \"Only flag indicators you are highly confident about\" to the prompt, so that the weaker suspicions are left out.",
+      "List the indicators the unit acts on, such as a receipt number reused across claims, and name features to ignore.",
+      "Have Claude give each flag a confidence from 0 to 1, and pass on to the unit only the flags scored above 0.8.",
+      "Define each severity level with criteria and a short example claim, so that one pattern always gets one rating.",
+      "Move the flagging step to a larger model, since judging fraud takes more reasoning than extracting the fields."
+    ],
+    "answer": [
+      1,
+      3
+    ],
+    "explanation": "Listing the specific indicators the investigations unit acts on, and the harmless features to skip such as handwritten forms, replaces a vague instruction with categorical criteria and removes most of the false positives. Defining each severity level with criteria and a concrete example claim gives Claude a fixed standard, so a reused receipt number receives the same rating every time. The two changes fix separate problems, precision and consistency, and each helps on its own.",
+    "rationale": [
+      "General instructions to report only high-confidence findings do not improve precision the way specific categorical criteria do, and they leave the severity ratings as inconsistent as before.",
+      "",
+      "Self-reported confidence is poorly calibrated, so the filter drops some real indicators while keeping harmless ones, and it does nothing about inconsistent severity.",
+      "",
+      "Claude is not short of capability here but of a definition of what to flag and how to rate it, which a larger model would lack just as much."
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

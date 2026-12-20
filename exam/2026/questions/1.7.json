@@ -1,0 +1,420 @@
+[
+  {
+    "id": "legris-028",
+    "domain": 1,
+    "task": "1.7",
+    "scenario": 2,
+    "stem": "A developer has been using Claude Code to investigate a legacy authentication service. After several hours, they have built up a detailed session with findings about the service's token validation logic. They need to step away and return tomorrow. Three core files in the authentication module will be modified overnight by another team.\n\nWhat is the most reliable approach for resuming the investigation productively the next day?",
+    "options": [
+      "Resume the named session with `--resume <session-name>` and tell Claude which files changed, so it re-analyses those files.",
+      "Start a completely new session, since stale tool results from a previous session make resumption unreliable in every case.",
+      "Resume the named session without mentioning the overnight changes, relying on Claude to notice the modified files on its own.",
+      "Create a fork of the session with `--fork-session` before stepping away, then resume the fork the next day instead."
+    ],
+    "answer": 0,
+    "explanation": "When most of a session's context is still valid, resuming the named session with `--resume <session-name>` keeps the hours of analysis, but its earlier tool results still show the old contents of the three files. Telling Claude exactly which files changed lets it re-read and re-analyse them in the light of its prior understanding, instead of reasoning from stale reads or redoing the whole investigation.",
+    "rationale": [
+      "",
+      "Starting fresh suits sessions whose tool results are broadly stale, but with only three known files changed it throws away hours of still-valid analysis.",
+      "The resumed context still holds the old file contents, and nothing guarantees Claude re-reads those files before relying on its earlier conclusions about them.",
+      "Forking is for exploring divergent approaches from a shared baseline, and a fork carries the same stale reads, so it adds nothing to continuity across a time gap."
+    ],
+    "source": "legris",
+    "sourceRef": "Q28",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-029",
+    "domain": 1,
+    "task": "1.7",
+    "scenario": 2,
+    "stem": "You are leading a research investigation using Claude Code. You have completed an initial analysis of a competitor's public API documentation and want to explore two divergent architectural approaches for your response strategy: one focused on feature parity, one focused on differentiation. You want both explorations to start from the same analysis baseline.\n\nWhich session management approach best fits this scenario?",
+    "options": [
+      "Run two separate new sessions, each with a copy of the analysis findings injected as context in the initial prompt.",
+      "Resume the current session with `--resume` in two terminals at the same time, one for each exploration direction.",
+      "Fork the current session twice with `--fork-session` or `/branch`, then explore one approach in each new branch.",
+      "Explore one approach in the current session, then run `/compact` to clear context before exploring the second one."
+    ],
+    "answer": 2,
+    "explanation": "Forking creates independent sessions that each start with a copy of the shared analysis, so each approach can be explored without contaminating the other while the original stays intact. The exam guide calls this `fork_session`, which is the Agent SDK option (`forkSession` in TypeScript), and in Claude Code it is the `--fork-session` flag used with `--resume` or `--continue`, or `/branch` inside a session.",
+    "rationale": [
+      "Pasting the findings into new sessions duplicates the context by hand and loses the session's actual history, including the tool results behind the analysis.",
+      "Resuming one session in two terminals writes both conversations to a single transcript, and the documentation warns that messages from one of them can go missing.",
+      "",
+      "`/compact` replaces the history with a summary that includes the first exploration, so the second no longer starts from the clean shared baseline."
+    ],
+    "source": "legris",
+    "sourceRef": "Q29",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.7-001",
+    "domain": 1,
+    "task": "1.7",
+    "scenario": 1,
+    "stem": "Your support agent runs as a single Agent SDK service that handles chats for thousands of customers from one working directory. When a customer reopens a billing dispute later the same day, the service calls `query()` with `continue: true` so the agent can pick up the earlier conversation. QA reviewers find that some reopened chats contain another customer's order details and refund history.\n\nWhat is the most effective fix?",
+    "options": [
+      "Add a system prompt rule telling the agent to ignore any earlier messages that mention a different customer ID.",
+      "Fork the most recent session for every reopened chat so that the original conversation is never modified.",
+      "Store each chat's `session_id` against its ticket and pass that ID to `resume` when the customer returns.",
+      "Call `get_customer` at the start of every reopened chat so that fresh account data overrides the old context."
+    ],
+    "answer": 2,
+    "explanation": "`continue` resumes the most recent session in the current directory, which in a multi-user service is whichever customer happened to chat last. The Agent SDK documentation says that resuming by a specific session ID is required when you run multiple sessions, such as one per user, so the service should record the `session_id` from each ticket's result message and pass it to `resume`.",
+    "rationale": [
+      "A prompt instruction cannot remove another customer's data that is already in the context, and it leaves a privacy breach to the model's discretion.",
+      "Forking copies the history of whichever session it resumes, so forking the most recent session still hands the customer someone else's conversation.",
+      "",
+      "Fresh account data does not remove the other customer's details from the resumed history, so the leak continues."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.7-002",
+    "domain": 1,
+    "task": "1.7",
+    "scenario": 1,
+    "stem": "A customer opened a return request nine days ago. In that session the agent called `lookup_order` and `get_customer` several times, and the results showed the parcel as 'in transit' and the refund as 'not yet eligible'. Since then the parcel has reached the warehouse and finance has issued a partial refund. The customer now writes in asking why the refund was not for the full amount.\n\nWhich approach gives the agent the most reliable starting point?",
+    "options": [
+      "Start a new session seeded with a structured summary of the case, and have the agent re-query current order and refund status.",
+      "Resume the nine-day-old session by its ID so that the agent can build on everything it learned during the earlier conversation.",
+      "Resume the old session and ask the agent to compact its history before it replies, so that the stale results take up less space.",
+      "Fork the old session so that the original transcript is preserved, then continue the conversation with the customer in the fork."
+    ],
+    "answer": 0,
+    "explanation": "Most of the tool results in the old session now describe a state that no longer exists, and a resumed agent treats them as current facts. Starting fresh with a structured summary keeps what still matters (the order, the customer's request and anything promised) while the agent fetches live status, which the exam guide treats as more reliable than resuming with stale tool results.",
+    "rationale": [
+      "",
+      "Resuming restores every outdated 'in transit' and 'not yet eligible' result, so the agent may contradict what finance has already done.",
+      "Compaction summarises the stale results rather than removing them, so the outdated status survives in condensed form.",
+      "A fork copies the same stale history, so it preserves the original without solving the staleness problem."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.7-003",
+    "domain": 1,
+    "task": "1.7",
+    "scenario": 1,
+    "stem": "Your support agent has moved from one virtual machine to six stateless containers behind a load balancer, each with its own local disk. The service still saves the `session_id` for each ticket and passes it to `resume` when a customer returns, and when a resume fails it quietly starts a new session. About five in six returning customers now find that the agent has no memory of their earlier conversation.\n\nWhat is the most likely cause?",
+    "options": [
+      "Sessions expire when the container that created them sits idle, so each one must be renewed before the customer returns.",
+      "The `resume` option only works inside the process that created the session, so any new request starts without history.",
+      "The context window is cleared between requests, so resumed sessions start empty unless `continue: true` is also set.",
+      "Session transcripts live on the local disk of the container that ran the chat, so the other containers cannot find them."
+    ],
+    "answer": 3,
+    "explanation": "Agent SDK session files are local to the machine that created them, so a resume request routed to a different container finds no transcript, which matches the five-in-six failure rate. The documentation suggests attaching a session store adapter that mirrors transcripts to shared storage, moving the session file to the new host, or passing the results you need into a fresh session.",
+    "rationale": [
+      "Transcripts are kept on disk for 30 days by default rather than expiring when a container sits idle, and the failure rate matches the chance of landing on a different container rather than elapsed time.",
+      "Resuming by ID after a process restart is a documented use of `resume`, so the process boundary is not the problem.",
+      "`continue` looks for the most recent session in the current directory on the same machine, so it could not find transcripts held on another container either.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.7-004",
+    "domain": 1,
+    "task": "1.7",
+    "scenario": 1,
+    "stem": "Your team wants to test how the agent handles customers who change their minds. For each of 50 open billing disputes, they want to send the scripted follow-up \"I'd accept store credit instead\" from the conversation's current point and compare the agent's replies. The test messages must not appear in the customers' live conversations, which customers will keep using.\n\nWhich approach meets these requirements?",
+    "options": [
+      "Resume each live session by its ID, send the scripted message, and then delete the test exchange from the transcript afterwards.",
+      "Resume each live session with `fork_session` enabled and send the scripted message in the fork, leaving the original untouched.",
+      "Start a new session for each dispute, paste in the customer's first message, and then send the scripted follow-up message.",
+      "Use `continue: true` with the scripted message so that the SDK picks up each dispute's latest state without tracking any IDs."
+    ],
+    "answer": 1,
+    "explanation": "Forking (`fork_session` in Python, `forkSession` in TypeScript) creates a new session that starts with a copy of the original's history, while the original's ID and history stay unchanged. Each fork therefore reacts to the scripted message with the full context of the real dispute, and the customer's own session carries on unaffected.",
+    "rationale": [
+      "Sending the message in the live session writes the test exchange into the customer's history, and editing transcripts by hand is fragile and unsupported.",
+      "",
+      "A new session holding only the first message loses the tool results and decisions made later in the dispute, so the test does not reflect each conversation's current point.",
+      "`continue` resumes only the most recent session in the directory and adds to it, so it neither targets each dispute nor protects the live history."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.7-005",
+    "domain": 1,
+    "task": "1.7",
+    "scenario": 1,
+    "stem": "A customer's billing dispute was escalated with `escalate_to_human` yesterday. The human agent issued a $40 goodwill credit in the billing system and closed the handoff, but nothing about the credit was written back to the agent's session. The customer returns today with a follow-up question, and the rest of the earlier conversation (order details, the disputed charge and the customer's preferences) is still accurate.\n\nWhat is the most effective way to continue?",
+    "options": [
+      "Start a new session with no history, so that the agent rebuilds its picture of the dispute from live tool calls alone.",
+      "Resume the session as it is, because the agent will see the credit the next time it happens to call `get_customer`.",
+      "Resume the session and add a message stating that a human agent issued a $40 goodwill credit yesterday.",
+      "Fork the session before replying, so the agent can explore whether a credit was issued without changing the original."
+    ],
+    "answer": 2,
+    "explanation": "Almost all of the earlier context is still valid, so resuming is efficient, but the one change happened outside the session where the agent cannot know about it. Telling the resumed session exactly what changed lets it reason correctly from its first reply, instead of repeating an offer that has already been made or contradicting the human agent.",
+    "rationale": [
+      "Discarding a conversation that is still almost entirely accurate wastes the earlier work, and the agent may miss context that no tool returns, such as what the customer was promised.",
+      "Nothing prompts the agent to re-check the account, so it may answer from the old history and never notice the credit.",
+      "",
+      "Forking preserves the original history for divergent exploration, but it does not tell either branch about the credit."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.7-006",
+    "domain": 1,
+    "task": "1.7",
+    "scenario": 2,
+    "stem": "A developer runs three Claude Code sessions in parallel terminals in the same repository, one investigating a flaky payment test, one drafting API documentation and one exploring a caching bug. The next morning they run `claude --continue` to return to the payment investigation and land in the documentation session instead, because they had used it last.\n\nWhat should the developer do so they can reliably return to each investigation?",
+    "options": [
+      "Run `/compact` at the end of each session so that `--continue` can match the summary to the task named in the next prompt.",
+      "Start each investigation with `--fork-session` so that `--continue` always opens the session they forked most recently.",
+      "Export each conversation with `/export` and paste the right one into a new session whenever they switch between tasks.",
+      "Name each session with `/rename` (or `claude -n` at start-up) and return to it later with `claude --resume <name>`."
+    ],
+    "answer": 3,
+    "explanation": "`--continue` always reopens the most recent session in the current directory, so it cannot tell parallel investigations apart. Naming each session and resuming it with `claude --resume <name>` returns to the exact conversation, which is the named session resumption the exam guide describes.",
+    "rationale": [
+      "`/compact` replaces history with a summary inside one session and has no effect on which session `--continue` selects.",
+      "`--fork-session` copies a conversation into a new session ID, and `--continue` would still pick whichever session was used last.",
+      "A pasted transcript arrives as plain text rather than a restored session, so it is slower to set up and bloats the new context with old tool output.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.7-007",
+    "domain": 1,
+    "task": "1.7",
+    "scenario": 2,
+    "stem": "Two weeks ago a developer spent a long Claude Code session mapping a legacy billing module, and that session holds dozens of file reads. Since then the team has rebased onto a main branch that renamed the module's core classes and moved about 40 of the files the session read. When the developer resumes the session, Claude refers to classes and paths that no longer exist.\n\nWhat is the most reliable way to continue the work?",
+    "options": [
+      "Keep the resumed session and ask Claude to re-read every file it touched earlier before it answers any further questions.",
+      "Start a new session seeded with a written summary of the earlier conclusions, and let Claude explore today's code afresh.",
+      "Use `/rewind` to return the conversation to its first prompt, so that Claude re-runs the analysis against the current code.",
+      "Resume with `--fork-session` so that the stale analysis stays in the original while the fork works on the current code."
+    ],
+    "answer": 1,
+    "explanation": "When much of a session's tool output is stale, resuming carries outdated file contents and paths into every answer. A fresh session that receives a structured summary of the conclusions, such as the module's responsibilities, risks and open questions, keeps the valuable reasoning while Claude reads the code as it is now.",
+    "rationale": [
+      "Re-reading the moved files on top of the old reads leaves both versions in context and costs heavily, when only the conclusions are worth keeping.",
+      "",
+      "Rewinding to the first prompt discards the earlier conclusions along with the stale reads, so the investigation starts from nothing.",
+      "A fork starts with a copy of the same stale history, so Claude would keep referring to the old classes and paths."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.7-008",
+    "domain": 1,
+    "task": "1.7",
+    "scenario": 2,
+    "stem": "In a Claude Code session named `checkout-perf`, Claude has profiled the checkout service and found that most latency comes from repeated pricing calls. Before any code changes, the developer wants to design two alternative fixes from this point, a request-level cache and a batched pricing endpoint, and compare where each line of investigation leads.\n\nWhich approach best supports this?",
+    "options": [
+      "Fork the session once for each fix with `claude --resume checkout-perf --fork-session`, so both start from the profiling.",
+      "Resume `checkout-perf` in two terminals at the same time and pursue one fix in each, since both share the profiling work.",
+      "Explore the cache in `checkout-perf`, run `/compact`, and then explore the batched endpoint in the same session afterwards.",
+      "Run `/clear` after profiling and start each fix with a new prompt that asks Claude to profile the checkout service again."
+    ],
+    "answer": 0,
+    "explanation": "`--fork-session` (or `/branch` inside a session) creates a new session ID holding a copy of the conversation so far, and leaves the original intact. Two forks give each fix the same profiling baseline without either line of investigation contaminating the other, and both remain resumable for comparison.",
+    "rationale": [
+      "",
+      "Resuming the same session in two terminals at once writes both conversations to one transcript, and the documentation warns that messages from one of them can go missing.",
+      "Compaction keeps a summary of the cache exploration in context, so the second design is coloured by the first rather than starting from the shared baseline.",
+      "Clearing and re-profiling repeats work that is already done and may not reproduce the same findings for both designs."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.7-009",
+    "domain": 1,
+    "task": "1.7",
+    "scenario": 2,
+    "stem": "Yesterday, in a Claude Code session, Claude updated `tsconfig.json` with its Edit tool and then ran a `sed` codemod through the Bash tool that rewrote import paths in 30 files it had never edited with its file editing tools, and the build broke. This morning the developer resumes the session, opens `/rewind`, chooses Restore code and conversation at the prompt before these changes, and finds that the 30 files still contain the codemod's changes.\n\nWhat explains this, and what should the developer do?",
+    "options": [
+      "Checkpoints are discarded once a session is resumed, so the developer should undo the codemod with a reverse command.",
+      "Restoring the conversation as well cancels the file restore, so the developer should choose Restore code on its own.",
+      "Checkpoints track edits made by Claude's file editing tools, not files changed only by Bash, so Git should revert them.",
+      "Rewind only restores files after `/compact` has run, so the developer should compact the session and then rewind again."
+    ],
+    "answer": 2,
+    "explanation": "Claude Code checkpoints capture changes made by its file editing tools, and a file that only Bash commands changed is not tracked, so `/rewind` leaves it as it is. The `tsconfig.json` edit was tracked, which is why the code restore options were offered at all. The documentation directs you to version control such as Git for the untracked changes and notes that checkpoints are for quick session-level recovery, not a replacement for Git.",
+    "rationale": [
+      "Checkpoints are saved with the conversation and remain available after you resume a session, and these files were never tracked in the first place.",
+      "Restore code and conversation reverts tracked files just as Restore code does, and the real problem is that these files were never tracked.",
+      "",
+      "Compaction has no bearing on file restoration, which depends on whether Claude's file editing tools tracked the file."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.7-010",
+    "domain": 1,
+    "task": "1.7",
+    "scenario": 2,
+    "stem": "A developer has spent a day in a Claude Code session named `ledger-migration` working out how a legacy ledger service handles currency rounding. A teammate will continue the work on their own laptop tomorrow while the developer is on leave, and needs the conclusions, the files involved and the open questions.\n\nWhat is the most effective way to hand over the investigation?",
+    "options": [
+      "Have the teammate run `claude --resume ledger-migration` in their own clone of the repository so the session opens there.",
+      "Commit the session's `.jsonl` transcript to the repository so that Claude Code on the teammate's laptop loads it on start-up.",
+      "Run `/export` and have the teammate paste the full transcript into the first prompt of a new session on their own laptop.",
+      "Ask Claude to write a structured handover summary to a file, and have the teammate start a fresh session from that summary."
+    ],
+    "answer": 3,
+    "explanation": "Claude Code stores session transcripts locally on the machine where they were created, so a teammate cannot resume the developer's named session from another laptop. A structured summary of conclusions, relevant files and open questions transfers what matters and lets the teammate's fresh session check it against the current code.",
+    "rationale": [
+      "Session names resolve against transcripts stored on the local machine, so the name means nothing on the teammate's laptop.",
+      "Claude Code does not load transcripts from the repository on start-up, and resuming a copied transcript would hand over a day of raw tool output tied to another machine's paths rather than a concise handover.",
+      "Pasting a day's raw transcript floods the new context with old tool output and leaves the teammate to dig the conclusions out of it.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.7-011",
+    "domain": 1,
+    "task": "1.7",
+    "scenario": 4,
+    "stem": "Your developer productivity service runs Agent SDK jobs for several engineers at once, all launched from the same working directory on one build server. Each job first asks the agent to analyse a given repository's test suite, then sends a second `query()` with `continue: true` asking it to generate the missing tests. Engineers report that some generated tests target a different repository from the one they asked about, and the jobs must keep running concurrently.\n\nWhat change fixes this?",
+    "options": [
+      "Capture the `session_id` from the first query's result and pass it to `resume` in that job's second query.",
+      "Set `forkSession: true` on the second query so that each job's follow-up runs in a new session of its own.",
+      "Add the repository path to the second prompt so the agent knows which analysis in its context to use.",
+      "Run the jobs one after another through a queue, so that `continue: true` finds the session each job made."
+    ],
+    "answer": 0,
+    "explanation": "`continue` resumes the most recent session in the current directory, so with concurrent jobs the second query attaches to whichever analysis finished last. Capturing the `session_id`, which is present on every result message (and in TypeScript also on the init system message), and passing it to `resume` ties each follow-up to its own analysis.",
+    "rationale": [
+      "",
+      "`forkSession` copies the session that `continue` selects, so each job would still branch from whichever analysis happened to finish last.",
+      "The resumed session may hold another repository's analysis entirely, so naming the path only leads the agent to notice the mismatch or mix the two.",
+      "Serialising the jobs would let `continue` find the right session but breaks the requirement that jobs keep running concurrently."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.7-012",
+    "domain": 1,
+    "task": "1.7",
+    "scenario": 4,
+    "stem": "Your migration assistant analyses a legacy Java service once, then forks the session twice with `fork_session` so that one branch converts the data layer to JPA and the other to jOOQ. Both forks run at the same time with the same `cwd`. Reviewers find that each branch's build contains files from the other approach, and the jOOQ branch failed because the JPA branch had changed shared configuration.\n\nWhat is the most likely cause, and the right fix?",
+    "options": [
+      "The forks inherited a corrupted history from the original session, so the analysis should be rerun in two new sessions.",
+      "Forks keep sharing one conversation history, so each fork should get a fresh session ID through `continue`.",
+      "File checkpointing was off, so enabling it in both forks would revert the other branch's edits automatically.",
+      "Forks branch the conversation, not the filesystem, so each fork needs its own working copy, such as a git worktree."
+    ],
+    "answer": 3,
+    "explanation": "The Agent SDK documentation states that forking branches the conversation history, not the filesystem, and that a forked agent's file edits are real and visible to any session working in the same directory. Giving each fork its own working copy, such as a separate git worktree set as its `cwd`, stops the two approaches from overwriting each other.",
+    "rationale": [
+      "Each fork received a correct copy of the analysis, and the clash comes from shared files on disk, which new sessions in the same directory would repeat.",
+      "Each fork has its own independent history after the fork point, and `continue` simply picks the most recent session rather than isolating anything.",
+      "File checkpointing lets a session rewind its own edits on request, but it does not isolate concurrent sessions or undo another agent's changes as they happen.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.7-013",
+    "domain": 1,
+    "task": "1.7",
+    "scenario": 4,
+    "stem": "Your agent is migrating 300 legacy modules to a new logging library over several days. It works in one long session that is resumed each morning. By day three the session is very large, responses have slowed, and the agent has re-migrated modules it had already finished after automatic compaction dropped those details.\n\nWhich design is most reliable for carrying progress across days?",
+    "options": [
+      "Fork the original analysis session each morning so that every day starts without the previous day's accumulated history.",
+      "Record completed modules and decisions in a progress file in the repository, and start each day's session by reading it.",
+      "Resume the same session each morning with a higher `max_turns` limit, so that the agent has room to finish all 300 modules.",
+      "Ask the agent to restate every completed module at the end of each turn, so that the list survives any later compaction."
+    ],
+    "answer": 1,
+    "explanation": "Long-running work should keep its durable state outside the conversation, where compaction cannot drop it. A progress file listing completed modules, decisions and next steps, alongside the git history, lets each day begin in a fresh session that knows exactly what is done, which is cheaper and more reliable than resuming an ever-growing transcript.",
+    "rationale": [
+      "Forking from the original analysis discards each day's progress, so the agent would not know which modules are already migrated.",
+      "",
+      "A turn limit governs how long one query runs and does nothing about the bloated history or the details lost to compaction.",
+      "Restating the list every turn bloats the history further and still leaves the record at the mercy of the next compaction."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.7-014",
+    "domain": 1,
+    "task": "1.7",
+    "scenario": 4,
+    "stem": "Your code review assistant spends about four minutes per run orienting itself in a large monorepo, reading architecture notes, module boundaries and conventions, before it reviews a single pull request. You want each review to start from that orientation without repeating it, and without one review's findings leaking into the next, and the orientation itself is refreshed weekly.\n\nWhich session strategy fits best?",
+    "options": [
+      "Resume the orientation session for every review, so that each review continues in the same history as the ones before it.",
+      "Use `continue: true` for each review, so that the agent always picks up the most recent orientation session on the server.",
+      "Keep the weekly orientation session as a baseline, and resume it with `fork_session` for each pull request review.",
+      "Resume the orientation session and ask the agent to compact before each review, so that only a summary of past reviews remains."
+    ],
+    "answer": 2,
+    "explanation": "Forking creates a new session that starts with a copy of the baseline's history, and the baseline itself stays unchanged. Each review therefore inherits the orientation without redoing it and sees nothing from other reviews, while the weekly refresh stops the baseline's knowledge of the files from going stale.",
+    "rationale": [
+      "Resuming adds each review to the same history, so findings from earlier pull requests leak into later reviews and the session keeps growing.",
+      "`continue` picks the most recent session in the directory, which after the first review is a review session rather than the clean orientation.",
+      "",
+      "Compaction keeps a summary of earlier reviews in context, so their findings still influence later ones."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.7-015",
+    "domain": 1,
+    "task": "1.7",
+    "scenario": 4,
+    "stem": "Your agent spent a session analysing the 120 source files of an internal SDK to draft migration guidance, and you saved the `session_id`. Overnight a code generator regenerated three of those files, `client.ts`, `retry.ts` and `types.ts`, from an updated API schema, and nothing else changed. You want the agent to finish the guidance today.\n\nWhat is the most efficient approach that keeps the guidance accurate?",
+    "options": [
+      "Resume the session and tell the agent that those three files were regenerated, so it re-reads them before continuing.",
+      "Start a fresh session with a summary of the earlier analysis, because any change to the source makes resuming unsafe.",
+      "Resume the session unchanged, because the agent will notice the regenerated files when it next chooses to read them.",
+      "Fork the session to preserve the original analysis, then ask the fork to re-read all 120 files before it continues."
+    ],
+    "answer": 0,
+    "explanation": "When most of a session's context is still valid, resuming is the efficient choice, but the agent has no way to know that files it read earlier have changed. Naming the three regenerated files allows targeted re-analysis instead of full re-exploration, which is the pattern the exam guide recommends after code changes.",
+    "rationale": [
+      "",
+      "Starting fresh suits broad staleness, but with only three known files changed it throws away the valid analysis of the other 117.",
+      "The agent already holds the old contents of those files in context and has no prompt to re-read them, so its guidance may describe the old API.",
+      "Re-reading all 120 files repeats work on 117 unchanged files, and the fork adds nothing because no divergent exploration is needed."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.7-016",
+    "domain": 1,
+    "task": "1.7",
+    "scenario": 2,
+    "stem": "On Monday morning a developer goes through five named Claude Code sessions from last week and decides, for each one, whether to resume it, fork it or replace it with a new session.\n\nWhich two sessions should be replaced with a new session seeded with a structured summary, rather than resumed?",
+    "options": [
+      "`auth-refactor`, paused on Friday, where only `token.ts` has changed since, in a way the developer can describe exactly.",
+      "`api-docs`, paused on Friday afternoon, where nothing in the repository has changed since the session last ran.",
+      "`billing-map`, whose file reads predate a rebase that renamed the module's core classes and moved 40 of the files.",
+      "`cache-design`, whose analysis is still current and from which the developer now wants to try two competing designs.",
+      "`perf-trace`, whose findings rest on profiler output from a build configuration and cache that have since been replaced."
+    ],
+    "answer": [2, 4],
+    "explanation": "Resuming is right when the prior context is mostly valid, but when most of a session's tool results are stale, a new session seeded with a structured summary of the conclusions is more reliable than one that keeps reasoning from outdated reads. That applies to the session whose files the rebase renamed and moved, and to the one whose profiling describes a build configuration and cache that no longer exist.",
+    "rationale": [
+      "One known change is best handled by resuming and telling Claude about `token.ts`, so that it re-reads that file rather than re-exploring everything.",
+      "Nothing has changed, so the session's context is fully valid and resuming it with `claude --resume api-docs` is the efficient choice.",
+      "",
+      "Exploring two alternatives from a valid baseline is what forking is for, such as `claude --resume cache-design --fork-session` once per design.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

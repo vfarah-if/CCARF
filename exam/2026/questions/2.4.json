@@ -1,0 +1,400 @@
+[
+  {
+    "id": "legris-037",
+    "domain": 2,
+    "task": "2.4",
+    "scenario": 4,
+    "stem": "Your team is setting up a shared GitHub MCP server for all engineers on a project. The server requires a GitHub API token for authentication. You want every engineer who clones the repository to have the MCP server available without each person having to manually configure it, and you want to avoid committing the actual token to version control.\n\nWhat is the correct configuration approach?",
+    "options": [
+      "Add the MCP server to `~/.claude.json` on each developer's machine, with their personal token hardcoded in the entry.",
+      "Define the server in the project's `.mcp.json`, reference the token as `${GITHUB_TOKEN}`, and commit the file so every clone gets it.",
+      "Add the MCP server configuration to the root `CLAUDE.md` file under an `[mcp_servers]` section that Claude Code reads.",
+      "Create a setup script that each developer runs once to add the MCP server to their personal `~/.claude.json` with their token."
+    ],
+    "answer": 1,
+    "explanation": "A project-scoped `.mcp.json` is committed with the repository, so every engineer who clones it gets the server without manual setup, and `${GITHUB_TOKEN}` expansion supplies each person's token from their own environment at runtime, so no secret is committed. User scope in `~/.claude.json` is the place for personal or experimental servers instead.",
+    "rationale": [
+      "Per-machine entries in `~/.claude.json` need manual setup by every engineer and hardcode tokens, so new clones do not get the server automatically.",
+      "",
+      "`CLAUDE.md` holds instructions for Claude rather than configuration, so no MCP server can be defined there.",
+      "A setup script still relies on each engineer remembering to run it, and it copies tokens into personal configuration instead of sharing one versioned definition."
+    ],
+    "source": "legris",
+    "sourceRef": "Q37",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-038",
+    "domain": 2,
+    "task": "2.4",
+    "scenario": 4,
+    "stem": "A developer productivity agent frequently makes multiple exploratory tool calls to discover what data sources are available in your MCP server before it can answer user questions. This pattern increases latency and consumes context for routine requests.\n\nWhat MCP feature most directly addresses this discovery overhead?",
+    "options": [
+      "Add a `list_tools` meta-tool to the MCP server that returns every available tool name and description on request.",
+      "Expose the server's content catalogue as MCP resources, so the agent can see what data is available without exploratory tool calls.",
+      "Reduce the number of tools in the MCP server by merging similar tools together to minimise the discovery surface.",
+      "Add a caching layer that stores the results of earlier exploratory calls and reuses them in later sessions."
+    ],
+    "answer": 1,
+    "explanation": "MCP resources let a server publish a catalogue of the content it holds, such as documentation hierarchies, issue summaries or database schemas, so the agent can see what data exists without probing through tool calls. That removes the discovery round trips from routine requests.",
+    "rationale": [
+      "A meta-tool still costs a tool call to discover what exists, and it duplicates the tool list the client already receives without describing the data behind it.",
+      "",
+      "Merging tools reduces functionality without telling the agent which data sources exist.",
+      "Cross-session caching treats the symptom and can serve a stale catalogue once the server's data changes."
+    ],
+    "source": "legris",
+    "sourceRef": "Q38",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.4-001",
+    "domain": 2,
+    "task": "2.4",
+    "scenario": 2,
+    "stem": "A developer wants to try an experimental MCP server that connects Claude Code to their personal notes app. They want it available in every repository they work on, but teammates must not see it, receive approval prompts for it, or find it added to any shared file.\n\nHow should they configure it?",
+    "options": [
+      "Add it with `claude mcp add` at the default local scope, which keeps it private to them and loads it in every one of their projects.",
+      "Add it with `claude mcp add --scope user`, which stores it in `~/.claude.json` and loads it in all of their projects for them alone.",
+      "Add it to each repository's `.mcp.json`, and ask teammates to decline the approval prompt whenever Claude Code asks about the server.",
+      "Add it under an `mcpServers` key in each project's `.claude/settings.json`, so that it loads only when this developer opens the project."
+    ],
+    "answer": 1,
+    "explanation": "User scope is meant for personal or experimental servers that should follow one developer across projects. It lives in `~/.claude.json`, outside any repository, so teammates never see it. Project scope (`.mcp.json`) is for shared team tooling, and local scope is private but limited to a single project.",
+    "rationale": [
+      "Local scope is private, but it loads only in the project where the server was added, so it would not follow the developer to other repositories.",
+      "",
+      "Project scope is committed and shared, so every teammate would receive the server and its approval prompt, which is exactly what must be avoided.",
+      "`.claude/settings.json` is committed and shared with the team, and server definitions belong in `.mcp.json` or `~/.claude.json`, so this would not keep the server private."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.4-002",
+    "domain": 2,
+    "task": "2.4",
+    "scenario": 2,
+    "stem": "Your repository's `.mcp.json` defines a remote Sentry server whose `headers` include `\"Authorization\": \"Bearer ${SENTRY_TOKEN}\"`. Most of the team use it without problems, but for one developer `/mcp` shows a missing-variable warning naming `SENTRY_TOKEN`, and the server fails to connect with an authentication error.\n\nWhat is the most likely cause?",
+    "options": [
+      "`SENTRY_TOKEN` is not set in the environment that launched their Claude Code session, so the header carries no real token.",
+      "Variable expansion works only in `command` and `args`, so a `${...}` reference inside `headers` is never expanded for anyone.",
+      "The developer declined the project server approval prompt, so Claude Code loaded the server without its configured headers.",
+      "Project-scoped servers read credentials only from `~/.claude.json`, so the token must be copied into the user configuration."
+    ],
+    "answer": 0,
+    "explanation": "`.mcp.json` keeps secrets out of version control by referencing environment variables, which each developer must set locally. When a referenced variable is unset and has no `${VAR:-default}` fallback, current Claude Code still loads the server but warns about it and sends the literal `${SENTRY_TOKEN}` text, so authentication fails for that developer alone. Exporting `SENTRY_TOKEN` before starting Claude Code fixes it.",
+    "rationale": [
+      "",
+      "Expansion is supported in `headers` and `url` as well as `command`, `args` and `env`, and the rest of the team show that it works.",
+      "Declining the approval prompt stops the server from being used at all, rather than loading it with its headers removed.",
+      "Project-scoped servers expand variables from the developer's own environment, so copying the secret into user configuration is unnecessary."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.4-003",
+    "domain": 2,
+    "task": "2.4",
+    "scenario": 2,
+    "stem": "Your team's `.mcp.json` defines a `deploy-tools` server, and teammates use its tools every day. A developer who joined last week says the tools never appear in their sessions, although their copy of the file is identical to everyone else's. They remember dismissing a prompt about project MCP servers the first time they opened the repository.\n\nWhat should they do?",
+    "options": [
+      "Add the same server again with `claude mcp add --scope user`, so that it loads regardless of the project approval.",
+      "Open `/mcp`, select the server and choose Clear authentication, so that Claude Code asks for fresh credentials.",
+      "Run `claude mcp reset-project-choices`, then restart Claude Code in the repository and approve the server.",
+      "Delete and recommit `.mcp.json` with a new server name, so that Claude Code treats it as a server not yet seen."
+    ],
+    "answer": 2,
+    "explanation": "For security, Claude Code asks each developer to approve project-scoped servers from `.mcp.json` before using them in interactive sessions, and it remembers the answer. `claude mcp reset-project-choices` clears those remembered choices, so the prompt appears again and the developer can approve the server.",
+    "rationale": [
+      "A user-scope copy would drift from the team's `.mcp.json` and sidesteps the approval decision rather than correcting it.",
+      "Clear authentication revokes OAuth tokens for remote servers, which has nothing to do with a declined project approval.",
+      "",
+      "Renaming a shared server to work around one person's choice disrupts the whole team when a documented reset command exists."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.4-004",
+    "domain": 2,
+    "task": "2.4",
+    "scenario": 2,
+    "stem": "Your team uses the GitHub MCP server in Claude Code. You want read tools such as `get_issue` and `list_pull_requests` to run without permission prompts for everyone, but `merge_pull_request` must always ask the developer for confirmation before it runs. The configuration must be shared through the repository.\n\nWhich configuration achieves this?",
+    "options": [
+      "In `.claude/settings.json`, add `mcp__github__*` to `permissions.allow` and `mcp__github__merge_pull_request` to `permissions.deny`.",
+      "In `.claude/settings.json`, add `mcp__github__*` to `permissions.allow` and tell Claude in `CLAUDE.md` to confirm before merging.",
+      "In `.mcp.json`, add an `autoApprove` list of the read tools to the GitHub server entry, so that all other tools prompt by default.",
+      "In `.claude/settings.json`, add `mcp__github__*` to `permissions.allow` and `mcp__github__merge_pull_request` to `permissions.ask`."
+    ],
+    "answer": 3,
+    "explanation": "Claude Code evaluates permission rules in the order deny, then ask, then allow, so the specific ask rule for `merge_pull_request` takes effect even though the wildcard allow rule also matches it. Putting both rules in the committed `.claude/settings.json` shares the behaviour with the whole team.",
+    "rationale": [
+      "A deny rule blocks merges completely, whereas the requirement is for merges to go ahead once the developer confirms.",
+      "A `CLAUDE.md` instruction is guidance the model may not follow, so the wildcard allow rule would let merges run without any prompt.",
+      "`autoApprove` is a convention of other MCP clients rather than a Claude Code setting, since Claude Code approves MCP tools through permission rules in settings files.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.4-005",
+    "domain": 2,
+    "task": "2.4",
+    "scenario": 2,
+    "stem": "Your team wants Claude Code to read Jira tickets and post status comments while implementing features. One engineer proposes spending two weeks building a custom MCP server around the Jira REST API. A maintained Jira MCP server already exists, and your only team-specific system is an internal release-approval service with no public integration.\n\nWhat is the best plan?",
+    "options": [
+      "Configure the existing Jira MCP server in `.mcp.json`, and reserve custom server work for the internal release-approval service.",
+      "Build the custom Jira server as proposed, so the team controls every tool's behaviour, then add the release-approval tools to it.",
+      "Skip MCP and let Claude call the Jira REST API with `curl` through Bash, keeping the API token in the project's `CLAUDE.md`.",
+      "Add a slash command that asks developers to paste ticket text into the session, avoiding integration work for Jira and releases."
+    ],
+    "answer": 0,
+    "explanation": "Standard integrations such as Jira are well served by existing MCP servers, which can be shared with the team through `.mcp.json` in minutes. Custom servers are worth building for team-specific workflows that no existing server covers, such as the internal release-approval service.",
+    "rationale": [
+      "",
+      "Rebuilding a standard integration that already exists costs two weeks plus ongoing maintenance for no capability the team needs.",
+      "This puts a secret in a committed file and gives Claude an unstructured interface instead of described, discoverable tools.",
+      "Pasting ticket text by hand cannot post comments back and adds friction to every task, so it does not meet the requirement."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.4-006",
+    "domain": 2,
+    "task": "2.4",
+    "scenario": 2,
+    "stem": "Your internal documentation MCP server exposes a single `search_docs(query)` tool. Before most tasks, Claude Code makes five to eight exploratory searches just to learn which architecture decision records and runbooks exist, which slows sessions and fills context with partial results. The set of documents changes every week.\n\nWhat change to the server most directly reduces this discovery overhead?",
+    "options": [
+      "Raise `MAX_MCP_OUTPUT_TOKENS`, so that each `search_docs` call can return a much longer list of matching documents in one response.",
+      "Paste the full documentation index into the project's `CLAUDE.md`, so that it loads into context automatically in every session.",
+      "Expose the documentation index as MCP resources, so that Claude can see which records and runbooks exist without searching.",
+      "Make `search_docs` return the full text of every matching document, so that one search provides everything the task might need."
+    ],
+    "answer": 2,
+    "explanation": "MCP resources let a server publish a catalogue of its content, such as a documentation hierarchy, so the client can see what is available without exploratory tool calls. In Claude Code, resources appear in the `@` mention autocomplete and are fetched as attachments when referenced, and the server keeps the catalogue current as documents change.",
+    "rationale": [
+      "A higher output limit makes each exploratory result larger without removing the need to search just to discover what exists.",
+      "A copied index goes stale as documents change weekly and adds its full length to every session, whether or not the task needs it.",
+      "",
+      "Returning full documents floods context and still requires guessing search terms to find out which documents exist."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.4-007",
+    "domain": 2,
+    "task": "2.4",
+    "scenario": 2,
+    "stem": "Your platform team added a `code-index` MCP server whose `find_references` tool resolves symbol references across all 40 company repositories, including calls made through dependency injection. Its description reads 'Finds references.' When developers ask Claude Code who calls a shared client library, it keeps using Grep in the current repository and misses callers elsewhere.\n\nWhat is the most effective fix?",
+    "options": [
+      "Add a `CLAUDE.md` rule telling Claude to use `code-index` instead of Grep for every search it performs in any repository.",
+      "Expand the `find_references` description to explain its cross-repository coverage, what it returns, and when it beats a text search.",
+      "Add a permission rule that denies Grep in every session, so that Claude has no option except `code-index` for searching code.",
+      "Rename the tool to `grep_all_repos`, so that its name signals that it is a broader replacement for the built-in content search."
+    ],
+    "answer": 1,
+    "explanation": "Claude chooses tools largely from their descriptions, and 'Finds references.' gives no reason to prefer the MCP tool over a familiar built-in one. A description that states the cross-repository scope, what the tool resolves that text search cannot, and what it returns lets Claude pick it for the right questions while keeping Grep for local searches. Current Claude Code on macOS, Linux and WSL runs such local searches as `grep` through Bash unless the Grep tool is enabled, and the same description fix applies.",
+    "rationale": [
+      "An absolute rule would send simple local text searches to the index as well, and it leaves the tool itself poorly described.",
+      "",
+      "Denying Grep removes the right tool for ordinary content searches and answers a description problem with a blunt restriction.",
+      "A suggestive name helps a little, but it still tells Claude nothing about dependency injection coverage, outputs or when to choose it."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.4-008",
+    "domain": 2,
+    "task": "2.4",
+    "scenario": 2,
+    "stem": "Your platform team now hosts the internal metrics MCP server centrally at `https://mcp.metrics.internal/mcp`, where it holds the database credentials and authenticates each engineer with OAuth 2.0. Until now every engineer ran a local copy through stdio, with database credentials in their own environment and versions drifting apart.\n\nHow should the team configure Claude Code to use the hosted server?",
+    "options": [
+      "Define it in `.mcp.json` with `\"type\": \"sse\"` and its URL, with a shared service-account token committed in its `headers` block.",
+      "Keep the stdio entry in `.mcp.json`, but pin the server package to an exact version so that every engineer runs the same build.",
+      "Have each engineer add the URL at user scope, putting their own database credentials in its `env` block so the server connects.",
+      "Define it in `.mcp.json` with `\"type\": \"http\"` and its URL, and have each engineer sign in through `/mcp` for OAuth."
+    ],
+    "answer": 3,
+    "explanation": "HTTP is the recommended transport for remote MCP servers, and a project-scoped `.mcp.json` entry shares the definition with the whole team. Because the server supports OAuth 2.0, each engineer authenticates through `/mcp` and Claude Code stores and refreshes their token, so no secret is committed and the database credentials stay on the server.",
+    "rationale": [
+      "SSE is deprecated in favour of HTTP, and committing a shared token leaks a credential and discards each engineer's identity.",
+      "Pinning fixes version drift but still leaves database credentials on every laptop, which the hosted server exists to avoid.",
+      "The hosted server already holds the database credentials, and user-scope copies lose the shared, versioned team configuration.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.4-009",
+    "domain": 2,
+    "task": "2.4",
+    "scenario": 4,
+    "stem": "Your Agent SDK tool for engineers configures a `jira` server in the `mcpServers` option and runs with `permissionMode` set to `\"acceptEdits\"` in a headless job. The system init message shows the server as `connected` and lists its `mcp__jira__` tools, yet the agent never manages to call them and falls back to searching local notes. You want the Jira tools usable without granting anything broader.\n\nWhich change fixes this?",
+    "options": [
+      "Add `mcp__jira__*` to `allowedTools`, because MCP tools need explicit permission and `acceptEdits` does not approve them.",
+      "Switch `permissionMode` to `bypassPermissions`, so that every tool call the agent makes, MCP calls included, runs unprompted.",
+      "Move the `jira` definition into the project's `.mcp.json`, because servers passed in code are listed but cannot be called.",
+      "List the Jira tool names in the system prompt with an instruction to prefer them, so that Claude stops using local notes."
+    ],
+    "answer": 0,
+    "explanation": "In the Agent SDK, MCP tools require explicit permission, and without it Claude can see the tools but cannot call them. `acceptEdits` only auto-approves file edits and filesystem commands, so an `allowedTools` entry such as `mcp__jira__*` grants exactly this server's tools and nothing more.",
+    "rationale": [
+      "",
+      "Bypassing permissions would work but removes most safety prompts, which is far broader than granting one server's tools.",
+      "Servers passed in `mcpServers` are fully usable once permitted, so moving the definition does nothing about the missing permission.",
+      "The agent already sees the tools and cannot call them because they are not permitted, which no prompt wording can change."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.4-010",
+    "domain": 2,
+    "task": "2.4",
+    "scenario": 4,
+    "stem": "Your codebase assistant built on the Agent SDK uses an `architecture-graph` MCP server to answer dependency questions. Last week the server's access token expired, and for three days the assistant answered by grepping source files instead, producing confident but incomplete dependency lists. Nobody noticed until an engineer compared the output with the graph.\n\nWhat change would have surfaced this problem immediately?",
+    "options": [
+      "Add a system prompt instruction telling the agent to say whenever it could not use the `architecture-graph` tools for a question.",
+      "Remove Grep and Read from the agent, so it has no way to answer dependency questions except through the graph server's tools.",
+      "Check each server's `status` in the system init message, and fail or alert when a required server reports `failed` or `needs-auth`.",
+      "Raise `MCP_TIMEOUT`, so that the agent waits longer for the graph server to connect before the first turn of each session."
+    ],
+    "answer": 2,
+    "explanation": "The SDK reports each MCP server's connection status (`connected`, `pending`, `failed`, `needs-auth` or `disabled`) in the system init message, and the run continues without a failed server's tools, so Claude may fall back to built-in tools. Checking that status in code turns a silent degradation into an immediate, deterministic alert.",
+    "rationale": [
+      "This relies on the model noticing and reporting the gap, which is exactly what failed silently for three days.",
+      "Removing core built-in tools cripples the agent's other work and still gives no explicit signal that the server is down.",
+      "",
+      "An expired token is an authentication failure rather than a slow start, so a longer timeout would not change the outcome."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.4-011",
+    "domain": 2,
+    "task": "2.4",
+    "scenario": 4,
+    "stem": "Your Agent SDK assistant runs inside an existing TypeScript service, and you want to give it a `get_feature_flags` tool that wraps a function the service already exports. The tool needs no network access and should start and stop with the agent, with no separate deployment.\n\nWhich approach fits best?",
+    "options": [
+      "Package the function as a standalone stdio MCP server, publish it to the internal registry, and have the agent launch it with `npx`.",
+      "Let the agent call the function through Bash with `node -e`, importing the service module inside a one-line script on each call.",
+      "Describe the flag logic in the system prompt and let the agent Read the source file to work out each flag's current value itself.",
+      "Define the tool in an in-process SDK MCP server built with `createSdkMcpServer`, and pass it in the agent's `mcpServers` option."
+    ],
+    "answer": 3,
+    "explanation": "When you build your own tools in code, the Agent SDK's in-process MCP servers (`createSdkMcpServer` in TypeScript, `create_sdk_mcp_server` in Python) run inside your application with no separate process. The tool shares the agent's lifecycle and can call the existing function directly.",
+    "rationale": [
+      "A separate process adds packaging, deployment and versioning work for a function that already lives in the same service.",
+      "Shelling out bypasses typed tool schemas, needs broad Bash permission, and starts a new process on every call.",
+      "Asking the model to evaluate code by reading it is unreliable, and it gives the agent no access to the live flag values.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.4-012",
+    "domain": 2,
+    "task": "2.4",
+    "scenario": 4,
+    "stem": "Your developer productivity agent needs pull request data from GitHub and ownership details from your company's internal service registry, which has a private API used by no other organisation. A teammate suggests writing one custom MCP server that covers both systems, so that the team controls everything in one place.\n\nWhat is the best approach?",
+    "options": [
+      "Write one custom server covering both systems as suggested, so that the team controls every tool and its error behaviour.",
+      "Use the maintained GitHub MCP server for pull requests, and build a small custom MCP server only for the internal service registry.",
+      "Use the GitHub MCP server, and have the agent query the registry with `curl` through Bash using a token placed in its prompt.",
+      "Skip MCP for both systems, and give the agent a generic `http_request` tool that can call any API with any headers it needs."
+    ],
+    "answer": 1,
+    "explanation": "Existing MCP servers are the right choice for standard integrations like GitHub, and custom servers are justified for team-specific systems that nothing else covers. Splitting the work this way minimises maintenance while still giving the agent well-described tools for the private registry.",
+    "rationale": [
+      "Rebuilding a GitHub integration that already exists adds development and upkeep for capabilities the team gets for free.",
+      "",
+      "Exposing a secret in the prompt and relying on ad hoc shell calls is less safe and less reliable than a described tool.",
+      "A generic request tool removes the described, constrained interface that helps the agent choose and use each operation correctly."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.4-013",
+    "domain": 2,
+    "task": "2.4",
+    "scenario": 4,
+    "stem": "Your Agent SDK agent relies on two MCP servers defined in the repository's `.mcp.json`, and they worked in early tests. A teammate then set `settingSources: [\"user\"]` so that the agent would pick up personal preferences, and since that change neither server appears in the init message and their tools are missing.\n\nWhat is the most likely cause?",
+    "options": [
+      "Setting `settingSources` explicitly without `\"project\"` stops the SDK from loading the repository's `.mcp.json` file.",
+      "User settings take precedence over project settings, so the user file has disabled both of the servers in `.mcp.json`.",
+      "The SDK never loads `.mcp.json`, so the early tests must have used servers defined in code that were later removed.",
+      "Adding a setting source resets the session's permissions, so the servers connect but their tools stay hidden."
+    ],
+    "answer": 0,
+    "explanation": "The Agent SDK picks up a project's `.mcp.json` through the `project` setting source. When `settingSources` is set explicitly, only the listed sources load, so `[\"user\"]` on its own leaves the project servers out. Using `[\"user\", \"project\"]`, or passing the servers in `mcpServers`, restores them.",
+    "rationale": [
+      "",
+      "Nothing in the scenario disables the servers, and precedence decides between conflicting values rather than skipping a source.",
+      "The SDK does load `.mcp.json` through the project setting source, which is why the servers worked before the change.",
+      "The servers are absent from the init message entirely, which points to their definitions not loading rather than to permissions."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.4-014",
+    "domain": 2,
+    "task": "2.4",
+    "scenario": 4,
+    "stem": "Your Agent SDK workflow has a coordinator and four subagents, and only the `release` subagent should be able to use a `deploy` MCP server that can trigger production deployments. Today the server sits in the top-level `mcpServers` option, so the coordinator and every subagent can see and call its tools.\n\nWhich change best limits access to the `release` subagent?",
+    "options": [
+      "Keep the server at the top level, and add prompt instructions telling the other agents never to call any of its tools.",
+      "Keep the server at the top level, and add `mcp__deploy__*` to `allowedTools` so its tools are approved for `release`.",
+      "Move the server into the project's `.mcp.json`, so that it loads from the filesystem instead of being passed in code.",
+      "Move the `deploy` server into the `release` subagent's own `mcpServers` field, so only it receives the tools."
+    ],
+    "answer": 3,
+    "explanation": "A server defined inline in a subagent's `mcpServers` field connects for that subagent only, so the coordinator and the other subagents never receive its tools. Scoping a high-risk server to the one agent whose role needs it applies least privilege at the integration level instead of relying on instructions.",
+    "rationale": [
+      "Prompt instructions are probabilistic, and every agent would still hold the ability to trigger a production deployment.",
+      "`allowedTools` pre-approves tools for the session and does not remove them from the coordinator or the other subagents.",
+      "A project `.mcp.json` server loads for the whole session, so every agent would still be able to see and call it.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.4-015",
+    "domain": 2,
+    "task": "2.4",
+    "scenario": 2,
+    "stem": "Each engineer on your team adds the shared `flags` MCP server, which wraps your feature-flag service and needs a personal API token, to Claude Code by hand with `claude mcp add`. Setup notes have drifted, new starters lose hours to it, and last month a token leaked when someone pasted their `~/.claude.json` into a chat thread. The team wants every clone of the repository to come with the server configured, each engineer to keep their own token and no token to reach version control.\n\nWhich two steps should the team take?",
+    "options": [
+      "Define the `flags` server in a `.mcp.json` file at the repository root and commit it with the code.",
+      "Put each engineer's token in the project `CLAUDE.md`, so that Claude can supply it when connecting.",
+      "Commit one shared team token in `.mcp.json`, since only company staff can access the repository.",
+      "Write the token as `${FLAGS_API_TOKEN}` in the server's `env` block and have each engineer set it.",
+      "Keep the server in user scope and add the exact `claude mcp add` command to the onboarding README."
+    ],
+    "answer": [
+      0,
+      3
+    ],
+    "explanation": "Two parts make this work. A committed `.mcp.json` at the repository root is the project scope for MCP servers, so every clone gets the same server definition, which each engineer approves on first use instead of configuring it by hand. Writing the token as `${FLAGS_API_TOKEN}` uses environment variable expansion, so the file holds only a placeholder and each engineer's own token is read from their environment when the server starts.",
+    "rationale": [
+      "",
+      "`CLAUDE.md` is committed and loaded into the model's context, so tokens there would leak through the repository and would still not configure the server.",
+      "A shared token in the file lands in the repository history for anyone with access and loses per-engineer accountability, which is the kind of leak the team wants to stop.",
+      "",
+      "User scope keeps the definition in each engineer's `~/.claude.json`, so every clone still needs manual setup and the configurations keep drifting."
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

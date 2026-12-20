@@ -1,0 +1,405 @@
+[
+  {
+    "id": "legris-061",
+    "domain": 4,
+    "task": "4.3",
+    "scenario": 6,
+    "stem": "Your extraction pipeline uses a prompt that asks for JSON output inside a code block. In production, approximately 3% of responses contain JSON syntax errors, such as missing commas, unescaped quotation marks and stray trailing commas. These errors break your downstream parser and require manual reprocessing. What is the most reliable way to eliminate JSON syntax errors?",
+    "options": [
+      "Add a validation step that re-runs the prompt whenever the output fails JSON parsing, allowing up to three retries.",
+      "Switch to tool use with a defined JSON schema as the input parameter, and read the data from the `tool_use` response block.",
+      "Add an instruction telling Claude that its response must be valid JSON and to double-check for syntax errors before replying.",
+      "Use a regex post-processor to fix the most common syntax errors before passing the output on to the downstream parser."
+    ],
+    "answer": 1,
+    "explanation": "Tool use with a JSON schema is the most reliable route to structured output, because Claude fills in the tool call's input parameters instead of writing free-text JSON, which eliminates syntax errors. In current releases, setting `strict: true` on the tool is what guarantees that the input also matches the schema, since without it Claude can occasionally return a wrong type or omit a required field.",
+    "rationale": [
+      "Retrying on parse failures reduces how often bad output reaches the parser, but malformed JSON is still generated and each failure costs another request.",
+      "",
+      "An instruction to double-check is followed most of the time but gives no guarantee, so some responses will still be malformed.",
+      "A regex repair step handles only the error patterns someone anticipated and can corrupt content that was valid."
+    ],
+    "source": "legris",
+    "sourceRef": "Q61",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-062",
+    "domain": 4,
+    "task": "4.3",
+    "scenario": 6,
+    "stem": "Your structured data extraction pipeline, running on Claude Haiku 4.5, processes invoices and receipts. You have two extraction tools, `extract_invoice_schema` and `extract_receipt_schema`, and you do not know in advance which type each document is. With `tool_choice` set to `{\"type\": \"auto\"}`, you observe that 30% of the time the model returns a text description of what it found rather than calling either tool. What is the correct fix?",
+    "options": [
+      "Set `tool_choice` to `{\"type\": \"any\"}`, so that the model must call one of the extraction tools while still choosing which.",
+      "Set `tool_choice` to `{\"type\": \"tool\", \"name\": \"extract_invoice_schema\"}`, so that one tool is called every time.",
+      "Add a system prompt instruction telling the model always to call one of the extraction tools and never to return text.",
+      "Merge both schemas into a single `extract_document_schema` tool with an optional `document_type` field, keeping `auto`."
+    ],
+    "answer": 0,
+    "explanation": "Setting `tool_choice` to `any` requires Claude to call one of the provided tools instead of replying in text, and leaves the choice of tool to Claude, which is what is needed when there are several extraction schemas and the document type is unknown. Pairing it with `strict: true` on the tools also guarantees that the inputs match the chosen schema. Claude Opus 5.5, Sonnet 5.5, Fable 5.1 and 5.2 and Mythos 5.1 and 5.2 reject `any` and forced selection with a 400 error, as does any model with manual extended thinking, so on those models `tool_choice` stays at `auto` and a response without a `tool_use` block is treated as a failure.",
+    "rationale": [
+      "",
+      "Forcing the invoice tool would push every receipt through the invoice schema, because the document type is not known in advance.",
+      "A prompt instruction raises compliance but cannot guarantee a tool call, so some documents would still come back as text.",
+      "A single tool under `auto` can still be skipped in favour of a text reply, so merging the schemas does not address the failure."
+    ],
+    "source": "legris",
+    "sourceRef": "Q62",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.3-001",
+    "domain": 4,
+    "task": "4.3",
+    "scenario": 5,
+    "stem": "A CI job runs `claude -p` with a prompt asking for review findings as Markdown, one `### Finding` heading per issue, and a Python script extracts them with regular expressions. In about 5% of runs Claude adds an introductory paragraph or changes the heading level, and the script silently drops findings. The team wants every finding to reach the pull request reliably.\n\nWhich change most reliably fixes the extraction?",
+    "options": [
+      "Add few-shot examples of the exact Markdown layout to the prompt, so that the headings stay consistent across all runs.",
+      "Run with `--output-format json`, and parse the `result` field as JSON instead of parsing the Markdown text.",
+      "Run with `--output-format json` and a `--json-schema` defining the findings, then read the `structured_output` field.",
+      "Make the regular expressions tolerate any heading level and introductory text, and log blocks that do not match."
+    ],
+    "answer": 2,
+    "explanation": "Passing a JSON Schema with `--json-schema` alongside `--output-format json` makes Claude Code return output that conforms to the schema in the `structured_output` field, so the script reads typed data instead of parsing prose. This removes the format drift at its source rather than tolerating it.",
+    "rationale": [
+      "Examples make the layout more consistent but give no guarantee, so some runs would still break the parser.",
+      "`--output-format json` on its own wraps run metadata around a `result` field that still holds free text, so it does not yield parseable findings.",
+      "",
+      "A more tolerant parser chases each new variation and can still drop findings without anyone noticing."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.3-002",
+    "domain": 4,
+    "task": "4.3",
+    "scenario": 5,
+    "stem": "A review job runs `claude -p` with `--output-format json` and a `--json-schema`, posts the items from `structured_output.findings` to the pull request, and passes the check when there are none. A pull request containing a serious bug passed with \"0 findings\". The log for that run shows `is_error` set to true after a rate limit error and no `structured_output` field, so the extraction step returned nothing.\n\nWhat should the job do?",
+    "options": [
+      "Check that `is_error` is false and that `structured_output` exists before using findings, failing the check otherwise.",
+      "Add a `minItems` of 1 to the findings array in the schema, so that every successful run must report at least one finding.",
+      "Fall back to parsing the `result` field as JSON whenever the `structured_output` field is missing from the output.",
+      "Tell Claude in the prompt to return structured output every time, even when an error interrupts the review run."
+    ],
+    "answer": 0,
+    "explanation": "A run that ends in an error or without valid structured output has no `structured_output` field, and the Claude Code documentation advises checking `is_error` and the field's presence before using the result. Treating a missing result as a failed review, rather than as an empty one, stops the job from reporting a clean pass that never happened.",
+    "rationale": [
+      "",
+      "Forcing at least one finding would make Claude invent findings on clean pull requests and does nothing for runs that errored.",
+      "After an error the `result` field holds an error message or free text, not schema-valid findings.",
+      "Rate limits and other API errors happen outside the model's control, so no prompt instruction can make an interrupted run return output."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.3-003",
+    "domain": 4,
+    "task": "4.3",
+    "scenario": 5,
+    "stem": "The review schema declares `severity` as a free string, and the merge gate blocks a pull request when any finding has a `severity` of `critical`. Recent outputs include \"Critical\", \"high\", \"severe\", \"P1\" and \"blocker\", and several serious findings did not block their merges.\n\nWhich change most reliably makes the gate work?",
+    "options": [
+      "Lower-case each value in the gate, and add \"severe\", \"p1\" and \"blocker\" to the strings it treats as critical.",
+      "Declare `severity` as an enum of fixed levels in the schema, and define in the prompt what qualifies for each level.",
+      "List the allowed severity words in the prompt, leaving `severity` as a free string in the schema for flexibility.",
+      "Replace `severity` with a numeric `risk_score` from 0 to 100, and have the gate block any finding that scores above 80."
+    ],
+    "answer": 1,
+    "explanation": "An enum in the schema limits `severity` to a fixed set of values, so the gate no longer has to guess at synonyms, and prompt criteria for each level keep the assignments meaningful. Claude Code validates the output against the schema and re-prompts Claude on a mismatch, so a synonym or a differently capitalised level cannot arrive as valid structured output.",
+    "rationale": [
+      "Chasing synonyms in the gate fails on the next new word, because nothing constrains what Claude writes.",
+      "",
+      "A prompt list makes the right words more likely but not guaranteed, so the gate can still miss a critical finding.",
+      "A self-assigned score has no fixed meaning, so a threshold of 80 would not map consistently onto critical issues."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.3-004",
+    "domain": 4,
+    "task": "4.3",
+    "scenario": 5,
+    "stem": "The review schema requires an integer `line` for every finding, and the job posts each finding as an inline comment on that line. Findings that concern the whole pull request, such as a missing database migration or a new module with no tests, now appear on unrelated lines with numbers Claude appears to have chosen arbitrarily.\n\nWhich schema change best fixes this?",
+    "options": [
+      "Keep `line` required, and tell Claude to use line 1 for any finding that has no specific location in the code.",
+      "Keep `line` required, and discard any finding whose line number does not appear within the pull request's diff.",
+      "Keep `line` required, and add \"never guess a line number\" to the prompt as an instruction covering every finding.",
+      "Make `line` nullable, and add a `scope` enum so that findings with no single line are posted as summary comments."
+    ],
+    "answer": 3,
+    "explanation": "A required field forces Claude to supply a value even when none exists, which produces fabricated line numbers. Allowing null and recording each finding's scope, such as line, file or whole pull request, lets the schema represent findings with no single location, so the job can post them as summary comments instead of attaching them to arbitrary lines.",
+    "rationale": [
+      "A sentinel line 1 is indistinguishable from a real finding on line 1 and still attaches the comment to an unrelated line.",
+      "Discarding unlocated findings throws away valuable pull-request-level issues such as the missing migration.",
+      "The schema still demands an integer, so the instruction conflicts with the format and Claude must put a number there anyway.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.3-005",
+    "domain": 4,
+    "task": "4.3",
+    "scenario": 5,
+    "stem": "Each review finding has a `category` enum of `security`, `performance`, `correctness` and `style`, and the job routes findings to team channels by category, collapsing `style` as non-blocking. Findings about missing licence headers, accessibility problems and dependency licence conflicts are being labelled `style` and collapsed, so the legal and accessibility leads never see them.\n\nWhich schema change best handles findings like these?",
+    "options": [
+      "Change `category` to a free-text string, so that Claude can name whichever category best describes each individual finding.",
+      "Expand the enum to about 30 categories, covering every kind of finding the team can think of in advance.",
+      "Instruct Claude to leave out any finding that does not clearly fit one of the four existing categories.",
+      "Add `other` to the enum with a `category_detail` string, and review `other` findings to decide when to grow the enum."
+    ],
+    "answer": 3,
+    "explanation": "A closed enum forces findings that fit no value into the nearest one, which here hides them under `style`. Adding an `other` value with a detail string keeps routing consistent for known categories while describing new kinds of finding accurately, and reviewing those entries shows when a new category deserves its own value.",
+    "rationale": [
+      "Free text loses the fixed values the routing depends on, so the same category would arrive under many names.",
+      "No list is complete, and a long enum makes each choice harder while still forcing unforeseen findings into the wrong value.",
+      "Dropping findings that do not fit hides real legal and accessibility issues instead of routing them.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.3-006",
+    "domain": 4,
+    "task": "4.3",
+    "scenario": 5,
+    "stem": "The review schema has a `findings` array, in which each finding has a boolean `blocking`, and a `summary` object with an integer `blocking_count`. The status check reads `blocking_count`, and twice this month it was 0 while the array contained a finding with `blocking` set to true, so a pull request passed that should have been blocked.\n\nWhat is the most reliable fix?",
+    "options": [
+      "Add an instruction asking Claude to recount the blocking findings carefully before it writes the `summary` object.",
+      "Remove `blocking_count` from the schema, and have the pipeline compute it from the `findings` array after the run.",
+      "Retry the review whenever `blocking_count` disagrees with the number of blocking findings in the array.",
+      "Add `minimum` and `maximum` keywords to `blocking_count` in the schema so that its value must match the array."
+    ],
+    "answer": 1,
+    "explanation": "A JSON schema enforces each field's type, but it cannot express that one field must equal a count of values in another, so a model-written total can always disagree with its own list. When a value can be derived deterministically from other output, computing it in code removes the inconsistency entirely and bases the gate on the findings themselves.",
+    "rationale": [
+      "An instruction makes the error less likely but cannot guarantee the count matches, and the gate depends on it.",
+      "",
+      "Retrying spends extra runs repairing a value that code could compute exactly, and a retry may disagree again.",
+      "Range keywords can bound a number, but they cannot tie it to how many items in the array are marked as blocking."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.3-007",
+    "domain": 4,
+    "task": "4.3",
+    "scenario": 5,
+    "stem": "The review schema stores each finding's position in one string, `location`, such as `src/api/user-service.ts:42-48`, and a script splits it on the colon and hyphen before calling the code host's review comments API, which takes a file path, a start line and an end line. Paths containing hyphens, and single-line values such as `README.md:7`, break the split, so those comments fail to post.\n\nWhich change best fixes this?",
+    "options": [
+      "Replace `location` with a `path` string and integer `start_line` and `end_line` fields that match the API.",
+      "Keep `location`, and add few-shot examples of the `path:start-end` form so that every value follows one shape.",
+      "Keep `location`, and send each value to a second Claude call that splits it into a path and line numbers.",
+      "Keep `location`, and change the script to split only on the last hyphen so that hyphenated paths survive."
+    ],
+    "answer": 0,
+    "explanation": "Packing several values into one string forces downstream code to parse a format the schema does not control. Designing the schema with separate, typed fields that match what the consuming API needs lets the script pass values straight through, with no parsing to break.",
+    "rationale": [
+      "",
+      "Examples make one shape more likely, but the value is still a composite string that must be parsed, and single-line findings still need a special case.",
+      "A second model call adds cost, latency and a new source of errors to recover structure the schema could have captured directly.",
+      "Splitting on the last hyphen still fails for single-line values with no hyphen and for any other variation in the string."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.3-008",
+    "domain": 4,
+    "task": "4.3",
+    "scenario": 6,
+    "stem": "An invoice extraction tool uses strict tool use, and its schema lists `po_number` as a required string. About 18% of invoices carry no purchase order number, and the matching team keeps finding values such as \"PO-000123\" that correspond to no order in the purchasing system.\n\nWhich schema change most directly stops these values?",
+    "options": [
+      "Keep `po_number` required, and add \"never invent a purchase order number\" to the tool's description.",
+      "Keep `po_number` required, and have Claude return the string \"N/A\" whenever an invoice shows no number.",
+      "Keep `po_number` required, and add a `pattern` matching the company's PO format so invalid values fail.",
+      "Allow `po_number` to be null, and state in its description that null means the invoice shows no number."
+    ],
+    "answer": 3,
+    "explanation": "A required string obliges Claude to produce a value for every invoice, so where no number exists it fabricates a plausible one. Making the field nullable lets the schema represent absence honestly, which removes the pressure to invent values and gives the matching team a clear signal to handle separately.",
+    "rationale": [
+      "The schema still demands a string, so the instruction conflicts with the format and fabrication continues.",
+      "A sentinel string has the same type as a real number, so it can leak into matching and every consumer must remember to special-case it.",
+      "A pattern only makes the fabricated numbers look more realistic, because it constrains their shape rather than their truth.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.3-009",
+    "domain": 4,
+    "task": "4.3",
+    "scenario": 6,
+    "stem": "An invoice pipeline uses strict tool use, and every response matches the schema. An audit still finds `issue_date` and `due_date` swapped on some invoices, and the buyer's VAT number placed in `supplier_vat_number` on others. A developer argues that strict mode should have prevented both problems.\n\nWhat is the correct explanation and response?",
+    "options": [
+      "Strict mode ensures structure and types, not that values sit in the right fields, so add business-rule checks in code.",
+      "Strict mode was disabled by the date formats in the schema, so remove the `format` keywords and run the audit again.",
+      "Strict mode only checks required fields, so mark every field as required to bring all of them under its strict validation.",
+      "The schema is too permissive, so add `pattern` constraints to the dates and VAT numbers so that swapped values fail."
+    ],
+    "answer": 0,
+    "explanation": "Strict tool use guarantees that the tool input matches the schema, covering field names, types and required fields, but a valid date in the wrong date field is still schema-valid. Semantic errors like these need checks in code, such as requiring the due date to fall on or after the issue date and comparing the supplier VAT number with the supplier record, with failures sent for retry or review.",
+    "rationale": [
+      "",
+      "Supported string formats do not disable strict mode, so removing them would change nothing about these errors.",
+      "Strict mode validates the whole input against the schema, and which fields are required has no bearing on which value lands where.",
+      "Both dates and both VAT numbers match the same patterns, so a pattern cannot tell a swapped value from a correct one."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.3-010",
+    "domain": 4,
+    "task": "4.3",
+    "scenario": 6,
+    "stem": "A lease extraction tool has a nullable boolean, `tenant_can_break`. Some leases contain conflicting clauses, such as a tenant break right in the main terms and a later schedule reserving the break to the landlord, and for these Claude returns true, false or null with no consistent pattern. Downstream systems treat null as meaning that the lease has no break clause.\n\nHow should the schema change to handle these leases correctly?",
+    "options": [
+      "Keep the nullable boolean, and instruct Claude to return null whenever any of the lease's break clauses conflict.",
+      "Make the boolean required and non-nullable, so that Claude has to commit to true or false for every lease.",
+      "Use an enum of `yes`, `no`, `not_stated` and `unclear` plus an `evidence` quote, routing `unclear` to review.",
+      "Add a `confidence` number to the tool, and have downstream systems treat any value below 0.7 as false."
+    ],
+    "answer": 2,
+    "explanation": "A nullable boolean has only one way to say \"not a clear yes or no\", so silence and ambiguity collapse into the same null, which downstream reads as no break clause. A separate `unclear` value distinguishes conflicting text from silence, the evidence quote lets a reviewer see the clauses quickly, and routing those cases to review stops a guess from becoming data.",
+    "rationale": [
+      "Returning null for conflicts merges them with leases that say nothing, so downstream would still record no break clause.",
+      "Forcing true or false makes Claude guess on conflicting leases, turning ambiguity into confident but unreliable data.",
+      "",
+      "Self-reported confidence is poorly calibrated, and converting low confidence to false silently records an answer the lease does not support."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.3-011",
+    "domain": 4,
+    "task": "4.3",
+    "scenario": 6,
+    "stem": "An invoice pipeline uses strict tool use, and its schema declares `invoice_date` as a string with the `date` format. Every value validates as an ISO 8601 date, yet invoices from German and French suppliers dated \"03/04/2026\" are sometimes recorded as 2026-03-04 instead of 2026-04-03. Each invoice header states the supplier's country.\n\nWhich change most directly fixes these dates?",
+    "options": [
+      "Add a `pattern` requiring the `YYYY-MM-DD` form to `invoice_date`, so that misread dates fail validation.",
+      "Add prompt rules for reading numeric dates by supplier country before converting, and for unresolvable cases.",
+      "Return `invoice_date` as raw document text, and let the finance system parse it with its default date library.",
+      "Split `invoice_date` into integer `day`, `month` and `year` fields, so that each part is captured explicitly."
+    ],
+    "answer": 1,
+    "explanation": "The schema can enforce the shape of the output but not which reading of an ambiguous source date is correct. Normalisation rules in the prompt, alongside the strict schema, tell Claude how to interpret numeric dates in the supplier's locale before converting them, and what to do when the locale cannot be determined.",
+    "rationale": [
+      "Both readings are valid `YYYY-MM-DD` dates, so a pattern cannot catch the swap.",
+      "",
+      "A default parser applies one convention to every supplier, so it moves the same misreading downstream.",
+      "Separate fields still require deciding which number is the day and which is the month, which is the actual problem."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.3-012",
+    "domain": 4,
+    "task": "4.3",
+    "scenario": 6,
+    "stem": "A contract pipeline running on Claude Haiku 4.5 offers two tools in one request, `extract_metadata` and `enrich_with_registry`, which looks up the parties in a company registry using names from the extraction. With `tool_choice` set to `auto`, Claude sometimes calls `enrich_with_registry` first with party names guessed from the document title, and those lookups fail. Extraction must always run before enrichment.\n\nWhich configuration best guarantees the correct order?",
+    "options": [
+      "Set `tool_choice` to `any`, so that Claude must call one of the two tools before it can produce any text.",
+      "Add a sentence to the system prompt stating that `extract_metadata` must be called before any other tool.",
+      "Remove `enrich_with_registry` from the request, and have Claude enrich the parties from its own knowledge.",
+      "Force `extract_metadata` with a `tool_choice` of type `tool` on the first request, then enrich in later turns."
+    ],
+    "answer": 3,
+    "explanation": "Forced tool selection makes Claude call the named tool, so setting `tool_choice` to `{\"type\": \"tool\", \"name\": \"extract_metadata\"}` on the first request guarantees that extraction runs first, and enrichment can follow once its result is returned. Claude Opus 5.5, Sonnet 5.5, Fable 5.1 and 5.2 and Mythos 5.1 and 5.2 reject forced tool use with a 400 error, as does any model with manual extended thinking, so there the order is enforced in code instead, for example by running extraction as its own request and passing its validated output to the enrichment step.",
+    "rationale": [
+      "`any` guarantees that some tool is called but lets Claude choose which, so it can still pick `enrich_with_registry` first.",
+      "A prompt instruction is followed most of the time but not always, and the requirement is a guaranteed order.",
+      "Dropping the registry tool replaces authoritative lookups with the model's recall, which is unreliable for company records.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.3-013",
+    "domain": 4,
+    "task": "4.3",
+    "scenario": 6,
+    "stem": "An extraction service defines a strict `record_invoice` tool, leaves `tool_choice` at `auto`, and reads the result with `response.content[0].input`. About 6% of requests fail with an attribute error because Claude writes a sentence such as \"I'll record the details of this invoice.\" before calling the tool, so the first content block is text.\n\nWhat is the most robust way to read the result?",
+    "options": [
+      "Add \"Do not write any text before calling the tool\" to the system prompt, so the tool call is always the first block.",
+      "Join the text blocks in the response, and parse the invoice JSON out of them with a regular expression instead.",
+      "Find the `tool_use` block named `record_invoice`, use its `input`, and treat a response without one as a failure.",
+      "Set `disable_parallel_tool_use` to true, so that the response contains only one content block for the extraction."
+    ],
+    "answer": 2,
+    "explanation": "With `tool_choice` at `auto`, Claude often writes a short comment before calling a tool, and it may occasionally answer in text without calling the tool at all. Selecting the block by type and name returns the schema-valid input wherever it appears, and treating a missing block as a failed extraction covers the responses with no tool call.",
+    "rationale": [
+      "A prompt instruction makes preambles rarer but cannot guarantee their absence, so some requests would still fail.",
+      "The extracted data is in the tool call's `input`, not in the text blocks, so parsing the text finds nothing useful.",
+      "",
+      "That setting limits Claude to at most one tool call per response, but it does not stop a text block appearing before it."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.3-014",
+    "domain": 4,
+    "task": "4.3",
+    "scenario": 6,
+    "stem": "A logistics company extracts shipping documents with strict tool use into a schema that includes a required string, `container_number`, and a number, `gross_weight_kg`. Air waybills, which involve no container, come back with values such as \"CONT-000000\", and documents that state weights in pounds have the pound figure copied into `gross_weight_kg` unchanged.\n\nWhich two changes fix these problems?",
+    "options": [
+      "Keep `container_number` required, and add an ISO 6346 `pattern` so that only well-formed container numbers are returned.",
+      "Change `gross_weight_kg` to a free-text string, so that Claude copies every weight exactly as the document states it.",
+      "Allow `container_number` to be null, and state in its description that null means the document names no container.",
+      "Add \"Never leave `container_number` empty\" to the tool description, so that Claude always searches for a value.",
+      "Add prompt rules that convert pounds to kilograms with a stated rounding, alongside the typed weight field."
+    ],
+    "answer": [
+      2,
+      4
+    ],
+    "explanation": "Making `container_number` nullable, with a description saying what null means, gives Claude a valid answer for documents that have no container, so it no longer has to invent one to satisfy a required field. A strict schema guarantees that `gross_weight_kg` is a number but not that the number is in kilograms, so normalisation rules in the prompt, such as converting pounds at a stated factor and rounding consistently, are needed alongside the schema. Each change fixes one of the two problems independently.",
+    "rationale": [
+      "The field stays required, so Claude must still produce a value for an air waybill, and the pattern only makes the invented number look genuine.",
+      "A free-text weight pushes the unit problem onto every downstream system and gives up the typed number that they rely on.",
+      "",
+      "Insisting on a value makes fabrication more likely, because air waybills have no container number to find.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": null
+  },
+  {
+    "id": "claude-4.3-015",
+    "domain": 4,
+    "task": "4.3",
+    "scenario": 5,
+    "stem": "A CI step calls the Messages API on Claude Haiku 4.5 to triage each failing test, offering two tools, `report_flaky_test` and `report_regression`, with `tool_choice` set to `auto`. In about 7% of calls Claude replies in prose without calling either tool, and the `cause` field, a free string in both tools, returns values such as \"timeout\", \"Timed out\" and \"network slowness\" that the dashboard cannot group.\n\nWhich two changes fix these problems?",
+    "options": [
+      "Set `tool_choice` to `any`, so that Claude must call one of the two tools while still choosing the one that fits.",
+      "Force `report_regression` with a `tool_choice` of type `tool`, so that every failing test produces a structured report.",
+      "Declare `cause` as an enum of the causes the dashboard groups by, with an `other` value and a detail string.",
+      "Add \"Always respond with a tool call and never with text\" to the system prompt, keeping `tool_choice` at `auto`.",
+      "Lower-case each `cause` in the dashboard and map known synonyms such as \"timed out\" onto one shared label."
+    ],
+    "answer": [
+      0,
+      2
+    ],
+    "explanation": "With `tool_choice` set to `any`, Claude must call a tool but still picks between `report_flaky_test` and `report_regression`, so the prose replies stop without forcing a classification. Declaring `cause` as an enum, with `other` plus a detail string for causes nobody anticipated, makes the values consistent enough for the dashboard to group. The pipeline names Haiku 4.5 because current docs say forced tool use, `any` included, returns a 400 error on the newest models such as Claude Opus 5.5 and Sonnet 5.5, where `auto` with strict tool use is the recommended alternative.",
+    "rationale": [
+      "",
+      "Forcing `report_regression` makes every flaky test look like a regression, so it guarantees structure at the cost of a wrong classification.",
+      "",
+      "A prompt instruction makes prose replies less likely but does not guarantee a tool call, whereas `tool_choice` does.",
+      "Mapping synonyms in the dashboard chases each new wording after it appears instead of constraining the values at the source."
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

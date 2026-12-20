@@ -1,0 +1,406 @@
+[
+  {
+    "id": "legris-041",
+    "domain": 3,
+    "task": "3.1",
+    "scenario": 2,
+    "stem": "A senior engineer adds detailed coding standards and security guidelines to their `~/.claude/CLAUDE.md` file. When a new team member joins and clones the repository, they report that Claude Code behaves differently and does not appear to follow the team's documented standards. What is the most likely cause?",
+    "options": [
+      "The new team member's Claude Code version is outdated and does not support configuration files shared through the repository.",
+      "`~/.claude/CLAUDE.md` is user-scoped and never committed to version control, so teammates do not receive it when they clone.",
+      "CLAUDE.md files must be placed in the `.claude/` subdirectory to be recognised; a root-level `CLAUDE.md` is ignored.",
+      "The configuration hierarchy requires the project-level file to explicitly import from user-level files using `@import`."
+    ],
+    "answer": 1,
+    "explanation": "User-level configuration in `~/.claude/CLAUDE.md` applies only to the developer whose machine holds it and is never committed to version control, so teammates do not receive it however they set up Claude Code. Standards the whole team should follow belong in the project-level `CLAUDE.md` or `.claude/CLAUDE.md`, which is committed and loads for everyone who clones the repository.",
+    "rationale": [
+      "No Claude Code version reads another person's home directory, and current releases load project `CLAUDE.md` files normally, so updating would not deliver these standards.",
+      "",
+      "A root-level `CLAUDE.md` is a valid project location alongside `.claude/CLAUDE.md`, and these standards were never placed in either project location.",
+      "Each level of the hierarchy loads on its own and the results are concatenated, so no import is required, and an import of a `~/` path would resolve to the new member's own home directory anyway."
+    ],
+    "source": "legris",
+    "sourceRef": "Q41",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-042",
+    "domain": 3,
+    "task": "3.1",
+    "scenario": 2,
+    "stem": "Your monorepo has a root `CLAUDE.md` that has grown to over 400 lines, covering Python conventions, TypeScript conventions, infrastructure rules and testing standards. Python and TypeScript files sit side by side in several packages, and test files live next to the code they test. Developers report that Claude sometimes applies the wrong conventions to the wrong files, and the file is difficult to maintain. What is the best approach to reorganise this configuration?",
+    "options": [
+      "Split the content into focused topic files in `.claude/rules/`, each with `paths` frontmatter so it loads only for matching files.",
+      "Create a separate `CLAUDE.md` in each top-level package directory with that package's rules, and delete the root file.",
+      "Add inline section headers to the monolithic file and use the `/memory` command to tell Claude which section to prioritise for each task.",
+      "Break the root `CLAUDE.md` into topic files and use `@import` directives in the root file to pull them all in unconditionally."
+    ],
+    "answer": 0,
+    "explanation": "The `.claude/rules/` directory exists for this case: each focused topic file carries `paths` globs, such as `**/*.py` or `**/*.test.ts`, so it loads only when Claude works with matching files wherever they sit. Splitting the monolith this way makes each file easier to maintain and keeps Python guidance out of TypeScript work, which reduces irrelevant context and token usage.",
+    "rationale": [
+      "",
+      "Directory-level files cannot separate Python from TypeScript code inside the same package, and deleting the root file forces shared standards such as testing to be duplicated in every package.",
+      "`/memory` opens memory files for editing rather than prioritising sections, so this relies on manual steering in every session and leaves all the conventions loaded together.",
+      "Imported files load in full alongside the root file, so this helps maintenance but every convention still reaches every session and the wrong-conventions problem remains."
+    ],
+    "source": "legris",
+    "sourceRef": "Q42",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-054",
+    "domain": 3,
+    "task": "3.1",
+    "scenario": 2,
+    "stem": "You maintain a monorepo with five packages: a Python backend, a TypeScript frontend, a Go service, shared infrastructure Terraform, and a documentation site. Each package has different linting standards, testing conventions, and framework-specific rules. The root `CLAUDE.md` has grown to 600 lines and developers report that rules intended for one package often bleed into sessions working on another. What is the most modular and maintainable solution using CLAUDE.md configuration?",
+    "options": [
+      "Create a `CLAUDE.md` in each package directory with that package's rules, and have the root `CLAUDE.md` `@import` the conventions all packages share.",
+      "Keep the 600-line root file but add explicit section headers and instruct developers to tell Claude which section applies at the start of each session.",
+      "Delete the root `CLAUDE.md` and rely entirely on package-level files, accepting that shared conventions must be duplicated across packages.",
+      "Move all rules into `.claude/rules/` files and tag each with a `projects:` key in their frontmatter specifying which subdirectory the rule applies to."
+    ],
+    "answer": 0,
+    "explanation": "A `CLAUDE.md` in a package directory loads only once Claude works with files in that package, so Go conventions stay out of a frontend session, while the root `CLAUDE.md` and the shared conventions it brings in with `@import` load in every session as the common baseline. Each file stays focused, shared rules keep a single copy, and rules stop bleeding between packages.",
+    "rationale": [
+      "",
+      "This leaves every package's rules loaded in every session and relies on developers steering Claude by hand, which is error-prone and does not scale.",
+      "Removing the shared baseline forces common conventions to be copied into five files, which then drift apart as each one is edited.",
+      "`paths` is the only frontmatter field Claude Code reads in a rule file, so a `projects:` key is ignored and every rule loads in every session, which reproduces the bleed."
+    ],
+    "source": "legris",
+    "sourceRef": "Q54",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.1-001",
+    "domain": 3,
+    "task": "3.1",
+    "scenario": 2,
+    "stem": "A developer on your team wants Claude Code to write commit messages in the imperative mood and to explain every change in plain language, in every repository they work on. For the `checkout-web` repository only, they also want Claude to run smoke tests against their personal staging URL, `https://staging-dk.internal`. Neither preference should change how Claude behaves for teammates.\n\nWhere should these instructions live?",
+    "options": [
+      "Put both preferences in the project `CLAUDE.md` under a heading that names the developer, so teammates can skip that section.",
+      "Put the cross-repository preferences in `~/.claude/CLAUDE.md` and the staging URL in a gitignored `CLAUDE.local.md` in `checkout-web`.",
+      "Put both preferences in `~/.claude/CLAUDE.md`, adding a line that tells Claude to use the staging URL only inside `checkout-web`.",
+      "Put both preferences in a gitignored `CLAUDE.local.md` in every repository the developer clones, copying it into each new clone."
+    ],
+    "answer": 1,
+    "explanation": "User-level `~/.claude/CLAUDE.md` applies to every project on the developer's machine and is never shared, which suits commit-style and explanation preferences. `CLAUDE.local.md` is the personal, per-project file that loads alongside the project `CLAUDE.md`, and adding it to `.gitignore` keeps the staging URL out of version control and out of teammates' sessions.",
+    "rationale": [
+      "The project `CLAUDE.md` is shared through version control and loaded for everyone, and Claude has no reliable way to apply a section to one person only.",
+      "",
+      "This puts a repository-specific URL into every project's context and relies on Claude inferring which repository it is in, when a per-project personal file exists for exactly this purpose.",
+      "Copying the cross-repository preferences into each clone duplicates them and lets the copies drift, and it also puts the `checkout-web` staging URL into every other repository."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.1-002",
+    "domain": 3,
+    "task": "3.1",
+    "scenario": 2,
+    "stem": "Midway through a long refactoring session, a developer tells Claude Code, \"In this repository, always return the shared `Result<T, AppError>` type from service functions and never throw.\" Claude follows the instruction for the next hour. After the session auto-compacts, new service functions start throwing exceptions again. The project root has a `CLAUDE.md` that the team maintains.\n\nWhat is the most effective way to stop this recurring?",
+    "options": [
+      "Add the rule to the project root `CLAUDE.md`, which Claude Code re-reads from disk and re-injects after every compaction.",
+      "Restate the rule in the chat after each compaction, prefixing it with IMPORTANT so the next summary is more likely to keep it.",
+      "Turn off auto-compaction for the repository, so the original chat instruction always stays in the conversation history.",
+      "Save the rule as a user-invocable skill and ask every developer to run it at the start of each new Claude Code session."
+    ],
+    "answer": 0,
+    "explanation": "An instruction given only in conversation can be lost or blurred when the history is summarised. The project-root `CLAUDE.md` survives compaction because Claude Code re-reads it from disk afterwards, and committing the rule there also gives every teammate the same convention in every session.",
+    "rationale": [
+      "",
+      "This treats the symptom by hand each time and still depends on the summariser preserving a chat message.",
+      "Disabling compaction does not make a long session fit its context window, and the rule would still be missing from every new session.",
+      "Skills suit on-demand procedures, and an always-on coding convention that depends on someone remembering to invoke it belongs in `CLAUDE.md` instead."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.1-003",
+    "domain": 3,
+    "task": "3.1",
+    "scenario": 2,
+    "stem": "Two developers working on the same branch get different behaviour from Claude Code. For one, Claude writes tests with `pytest` fixtures, as the project `CLAUDE.md` requires. For the other, Claude keeps generating `unittest.TestCase` classes. Both run the latest Claude Code release, and neither has modified the project `CLAUDE.md`.\n\nWhat should the team do first to find the cause?",
+    "options": [
+      "Run `/memory` in both sessions and compare the memory files each one loads, looking for a user-level or local file that conflicts.",
+      "Run `/init` in the second developer's checkout, so Claude regenerates the project `CLAUDE.md` from the current state of the code.",
+      "Write IMPORTANT in capitals before the `pytest` instruction in the project `CLAUDE.md`, so that it outweighs any other guidance.",
+      "Ask the second developer to reinstall Claude Code and clear its caches, because both checkouts already share the same project file."
+    ],
+    "answer": 0,
+    "explanation": "When the shared project file is identical, the difference usually comes from a file only one person has, such as `~/.claude/CLAUDE.md` or `CLAUDE.local.md`. Loaded files are concatenated rather than overriding each other, so a conflicting personal instruction can win arbitrarily. `/memory` lists the memory files across user and project scopes so the developers can open and compare them, and current versions also list the files loaded at launch under Memory files in `/context all`.",
+    "rationale": [
+      "",
+      "Regenerating the shared file changes nothing that differs between the two developers and may discard conventions the team wrote by hand.",
+      "Adding emphasis is a guess that skips diagnosis, and a conflicting personal instruction would still be in context.",
+      "The release is already current, and reinstalling does not remove user-level or local instruction files, which are the likely difference."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.1-004",
+    "domain": 3,
+    "task": "3.1",
+    "scenario": 4,
+    "stem": "Your platform team builds a legacy-code explorer with the Claude Agent SDK. Each session starts with `cwd` set to the engineer's repository checkout and `settingSources: [\"user\"]`, copied from an internal sample. Repositories commit their conventions to `CLAUDE.md` and `.claude/rules/`, such as \"build with `make legacy-build`, never `mvn package`\", yet the agent ignores them while honouring each engineer's personal preferences.\n\nWhat change makes the agent follow the repository conventions?",
+    "options": [
+      "Copy each repository's `CLAUDE.md` into the agent's `systemPrompt`, because the SDK reads `CLAUDE.md` only in the interactive CLI.",
+      "Point `cwd` at the repository's `.claude/` folder instead of its root, so that the SDK finds the committed instruction files.",
+      "Add `\"project\"` to `settingSources`, so that the SDK loads the project `CLAUDE.md` and `.claude/rules/` files from `cwd`.",
+      "Pass the repository root in `additionalDirectories`, so the SDK discovers its instruction files alongside the user-level ones."
+    ],
+    "answer": 2,
+    "explanation": "`settingSources` decides which filesystem instruction sources the SDK loads. The `\"user\"` source covers only `~/.claude/`, which is why personal preferences apply, while the `\"project\"` source loads `CLAUDE.md` and `.claude/rules/` from `cwd` and its parent directories. Omitting `settingSources` loads every source in current SDK versions, but an explicit list loads only what it names.",
+    "rationale": [
+      "The SDK does load `CLAUDE.md` when the project source is enabled, and copying files into code creates a second copy that drifts from the repository.",
+      "Changing `cwd` does not help while the project source is excluded, and it would move file access and project settings away from the repository root.",
+      "",
+      "An additional directory grants file access but does not load its `CLAUDE.md` or rules by default, and the project source would still be excluded."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.1-005",
+    "domain": 3,
+    "task": "3.1",
+    "scenario": 4,
+    "stem": "Engineers on the payments team run Claude Code at the root of a 60-package monorepo because the build tooling requires it. As Claude reads files across the tree to trace legacy call paths, `CLAUDE.md` files from unrelated `packages/legacy-*` directories load on demand, and their instructions, such as \"target Python 2.7\" and \"indent with tabs\", start appearing in payments code. Other teams still rely on those files.\n\nWhat is the most effective fix for the payments engineers?",
+    "options": [
+      "Add a `claudeMdExcludes` pattern such as `**/packages/legacy-*/**` to each engineer's `.claude/settings.local.json` file.",
+      "Delete the `CLAUDE.md` files in the `packages/legacy-*` directories, since their conventions no longer apply to current code.",
+      "Add a line to the root `CLAUDE.md` telling Claude to disregard any instructions it finds inside legacy package directories.",
+      "Merge every package's instructions into the root `CLAUDE.md` under headings, so that nothing loads on demand during exploration."
+    ],
+    "answer": 0,
+    "explanation": "`claudeMdExcludes` skips matching `CLAUDE.md` and rules files by path or glob, so the legacy instructions never enter the payments engineers' context while the files stay in place for the teams that own them. Keeping the setting in `.claude/settings.local.json` limits the exclusion to those engineers' machines.",
+    "rationale": [
+      "",
+      "Deleting the files breaks Claude Code for the legacy teams, who still depend on those instructions.",
+      "This is a prompt-level request that competes with instructions already in context, so Claude may still follow either one.",
+      "One merged file loads every package's conventions into every session, which adds noise and makes conflicting rules more likely."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.1-006",
+    "domain": 3,
+    "task": "3.1",
+    "scenario": 4,
+    "stem": "Your monorepo keeps shared standards in `standards/`, with files such as `security.md`, `grpc.md`, `react.md` and `sql-migrations.md`. The boilerplate agent your team built runs from the repository root and generates new services inside individual packages. Package maintainers know which standards apply to their code, and the `react.md` guidance is irrelevant, even misleading, in the Go services.\n\nHow should each package's `CLAUDE.md` bring in the standards it needs?",
+    "options": [
+      "Import every standards file from the root `CLAUDE.md`, so that each package automatically inherits the full set at launch.",
+      "Have each maintainer add `@` imports for only the relevant files, such as `@../../standards/grpc.md`, to the package `CLAUDE.md`.",
+      "Paste the relevant standards text directly into each package's `CLAUDE.md`, so that packages never depend on shared files.",
+      "Tell the agent in its system prompt to browse `standards/` and read whichever files look relevant before generating code."
+    ],
+    "answer": 1,
+    "explanation": "An `@path` import expands the referenced file into context alongside the `CLAUDE.md` that imports it, with relative paths resolved from the importing file. Letting each maintainer import only the standards that apply keeps one copy of each standard while keeping irrelevant guidance, such as React conventions, out of Go service sessions.",
+    "rationale": [
+      "Importing everything at the root loads irrelevant standards into every session, including React guidance in Go services.",
+      "",
+      "Pasting copies into each package duplicates the standards, so every update must be made in many places and the copies drift.",
+      "This relies on the agent's judgement about what looks relevant instead of the maintainers' explicit knowledge, so coverage varies between runs."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.1-007",
+    "domain": 3,
+    "task": "3.1",
+    "scenario": 4,
+    "stem": "A developer-productivity team split a 900-line root `CLAUDE.md` into six topic files, including `api.md`, `frontend.md` and `mainframe-bridge.md`, and replaced the original content with six `@` imports. A week later, `/context` shows the same instruction-file token count in every session, and engineers exploring the mainframe bridge still see frontend conventions applied to their code.\n\nWhich change would actually reduce what each session loads?",
+    "options": [
+      "Chain the imports so that each topic file imports the next, letting Claude Code load the deeper files lazily when needed.",
+      "Combine the six topic files back into one file, because separate imports add a fixed per-file overhead to every session.",
+      "Move the topic files into `~/.claude/` and import them from there, so they load from user scope rather than project scope.",
+      "Move the topic files into `.claude/rules/` with `paths` frontmatter, so each one loads only for matching files."
+    ],
+    "answer": 3,
+    "explanation": "Imported files are expanded and loaded together with the `CLAUDE.md` that imports them, so imports improve organisation but do not reduce context. Path-scoped rules in `.claude/rules/` load only when Claude reads or edits files that match their `paths` globs, which keeps frontend guidance out of mainframe sessions.",
+    "rationale": [
+      "Chained imports still expand when the importing file loads, up to the depth limit, so nothing becomes lazy.",
+      "Recombining restores the original monolith and does not change the total content loaded in each session.",
+      "User-scope files still load in full every session, and moving team conventions out of the repository stops sharing them through version control.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.1-008",
+    "domain": 3,
+    "task": "3.1",
+    "scenario": 4,
+    "stem": "Your security team deployed a managed policy `CLAUDE.md` to every engineer's machine stating \"Never read `.env` files or print their contents.\" Audit logs from your codebase-exploration agent show that it still calls `Read` on `.env` files in about one session in fifty while tracing configuration. The security team needs the agent's file tools to be unable to read these files, not merely discouraged.\n\nWhat should they do?",
+    "options": [
+      "Add a `Read` deny rule for `.env` files to `permissions.deny` in managed settings, enforced by the client.",
+      "Add a path-scoped rule in `.claude/rules/` with `paths` set to `**/.env`, repeating the instruction for those files.",
+      "Move the instruction to the top of every project `CLAUDE.md` in bold, so it is the first thing that Claude reads.",
+      "Repeat the instruction in each engineer's `~/.claude/CLAUDE.md`, so it appears at both managed and user scope."
+    ],
+    "answer": 0,
+    "explanation": "`CLAUDE.md` files at every scope are context that shapes behaviour, not enforced configuration. A deny rule in managed settings is applied by the client regardless of what Claude decides, and user or project settings cannot override it, which gives the security team the guarantee it needs.",
+    "rationale": [
+      "",
+      "A path-scoped rule is still guidance, and it loads only once Claude works with a matching file, which in current releases includes the very read it is meant to prevent.",
+      "Emphasis and position may improve adherence slightly, but the instruction remains guidance that Claude can fail to follow.",
+      "Duplicating guidance across scopes does not turn it into enforcement and adds maintenance on every machine."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.1-009",
+    "domain": 3,
+    "task": "3.1",
+    "scenario": 5,
+    "stem": "A tech lead documented the team's test-fixture conventions, such as \"use the factories in `tests/factories.py`, never hand-build ORM objects\", in their own `~/.claude/CLAUDE.md`. Tests that Claude Code generates on the lead's laptop follow them, but the CI job that runs `claude -p` to generate tests for each pull request builds objects by hand. The runner checks out the repository into a fresh container for every job.\n\nWhat is the most effective fix?",
+    "options": [
+      "Copy the lead's `~/.claude/CLAUDE.md` into the runner's home directory during the job's setup step, before Claude Code starts.",
+      "Run `/init` at the start of each CI job, so that Claude regenerates a project `CLAUDE.md` that captures the fixture conventions.",
+      "Add a sentence to the CI prompt asking Claude to search the repository for testing conventions before it writes any tests.",
+      "Move the fixture conventions into the project `CLAUDE.md` and commit it, so CI and every developer load the same instructions."
+    ],
+    "answer": 3,
+    "explanation": "`~/.claude/CLAUDE.md` is user-scoped, so it exists only on the lead's machine and never reaches a fresh CI container or a teammate's checkout. Committing the conventions to the project `CLAUDE.md` makes them part of the repository, so every `claude -p` run in CI and every developer session loads them automatically.",
+    "rationale": [
+      "This fixes CI only, leaves teammates without the conventions, and ties a team standard to one person's file, which also carries their personal preferences.",
+      "`/init` infers a starting file from the codebase and cannot recover conventions that exist only in the lead's personal file, and regenerating it per job makes results unstable.",
+      "Nothing in the repository documents the fixture rule, so asking Claude to look for conventions leaves it to infer them from existing code.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.1-010",
+    "domain": 3,
+    "task": "3.1",
+    "scenario": 5,
+    "stem": "A CI job reviews pull requests in a monorepo by running `gh pr diff \"$PR\" | claude -p \"Review this diff against our conventions\"` from the repository root. The root `CLAUDE.md` holds repository-wide rules, and `services/billing/CLAUDE.md` adds billing rules such as \"amounts are integer pence, never floats\". Reviews of billing pull requests catch root-level violations but never flag float amounts, even when they are obvious in the diff. The job logs show Claude reviewing the piped diff without opening any files.\n\nWhat is the most likely cause?",
+    "options": [
+      "Subdirectory `CLAUDE.md` files are ignored in non-interactive `-p` mode, which loads only the file in the working directory.",
+      "The root `CLAUDE.md` takes precedence over subdirectory files, so its general rules override the billing-specific ones.",
+      "The billing file loads only once Claude reads or edits a file under `services/billing/`, and this review saw only the diff.",
+      "Subdirectory `CLAUDE.md` files are discovered only when the root `CLAUDE.md` imports them, which this repository never does."
+    ],
+    "answer": 2,
+    "explanation": "Claude Code loads `CLAUDE.md` files from the working directory and its parents at launch, but files in subdirectories load on demand, once Claude reads, writes or edits a file in that subdirectory. Because the diff arrived on stdin and Claude never opened a billing file, the billing rules never entered context. Running the job from `services/billing/`, or having the review read the changed files, would load them.",
+    "rationale": [
+      "`-p` mode discovers and loads instruction files as an interactive session would, including subdirectory files that load on demand.",
+      "`CLAUDE.md` files are concatenated rather than overriding each other, so the billing rules would add to the root rules if they had loaded.",
+      "",
+      "Subdirectory files are discovered automatically as Claude works in those directories, with no import needed."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.1-011",
+    "domain": 3,
+    "task": "3.1",
+    "scenario": 5,
+    "stem": "After a large merge, the CI job that generates integration tests with `claude -p` starts pointing every new test at `https://sandbox-rk.internal` instead of the shared `https://staging.internal`. Investigation shows that a developer accidentally committed their `CLAUDE.local.md`, which says \"run integration tests against `https://sandbox-rk.internal`\", while the project `CLAUDE.md` names the shared staging URL.\n\nWhat is the most effective fix?",
+    "options": [
+      "Add a line to the project `CLAUDE.md` stating that its staging URL overrides any URL that appears in other instruction files.",
+      "Remove `CLAUDE.local.md` from the repository and add it to `.gitignore`, keeping the shared staging URL in `CLAUDE.md`.",
+      "Rename the committed file to `CLAUDE.dev.md`, so that only the developer's own Claude Code sessions continue to load it.",
+      "Set the shared staging URL as an environment variable in the CI job, so that Claude prefers it over the instruction files."
+    ],
+    "answer": 1,
+    "explanation": "`CLAUDE.local.md` is meant for personal, per-project notes and loads alongside `CLAUDE.md` wherever it exists, so committing it pushes one developer's sandbox into CI and into every teammate's session. Untracking it and adding it to `.gitignore` restores the intended scope, and the developer can keep a local copy for their own use.",
+    "rationale": [
+      "Both files would still be in context with conflicting URLs, and Claude may follow either one, so a precedence sentence does not reliably resolve it.",
+      "",
+      "Claude Code does not load a file named `CLAUDE.dev.md` automatically, so the developer would lose the note while it stayed in the repository for everyone else.",
+      "An environment variable does not remove the conflicting instruction from context, and Claude has no rule that ranks variables above instruction files."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.1-012",
+    "domain": 3,
+    "task": "3.1",
+    "scenario": 5,
+    "stem": "Your CI review job needs instructions that only make sense in automation, such as \"emit findings as JSON lines with `file`, `line` and `severity`\" and \"never ask clarifying questions\". A teammate proposes adding them to the project `CLAUDE.md` under a heading called CI only. Developers use Claude Code interactively in the same repository every day, and the team wants every instruction change reviewed in pull requests.\n\nWhere should these CI-only instructions go?",
+    "options": [
+      "Under a CI-only heading in the project `CLAUDE.md`, trusting Claude to detect that it is running in a pipeline before applying them.",
+      "In a `CLAUDE.local.md` committed to the repository, so the pipeline loads it while developers delete their own local copies.",
+      "In the CI invocation itself, through the job's prompt or `--append-system-prompt`, leaving `CLAUDE.md` for shared conventions.",
+      "In `~/.claude/CLAUDE.md` on the CI runner image, maintained by the infrastructure team separately from the repository."
+    ],
+    "answer": 2,
+    "explanation": "Instructions in the project `CLAUDE.md` load in every session, so CI-only rules would leak into interactive work and Claude would have to guess which context it is in. Passing them in the job's prompt or with `--append-system-prompt` scopes them to the pipeline, and because the workflow file lives in the repository, changes are still reviewed in pull requests.",
+    "rationale": [
+      "Every developer session would load the CI rules too, and relying on Claude to detect a pipeline makes behaviour unpredictable in both places.",
+      "`CLAUDE.local.md` is a personal file meant to be gitignored, and committing it would load the CI rules in every developer's session as well.",
+      "",
+      "A file on the runner image sits outside the repository, so changes skip pull-request review and are lost whenever the image is rebuilt without it."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.1-013",
+    "domain": 3,
+    "task": "3.1",
+    "scenario": 4,
+    "stem": "Your developer productivity team maintains a 700-line root `CLAUDE.md` that both engineers' Claude Code sessions and your boilerplate agent load. Its security, testing and API sections have different owners, and edits to the single file cause merge conflicts most weeks. Every section applies to every task, so the team wants all of it still loaded in each session while splitting it into files that each owner maintains.\n\nWhich two restructurings meet these goals?",
+    "options": [
+      "Move each section into a skill, such as `.claude/skills/security/`, that Claude loads when it is relevant.",
+      "Move each section into a subdirectory `CLAUDE.md`, such as `security/CLAUDE.md`, beside related code.",
+      "Move each section into its owner's `~/.claude/CLAUDE.md`, so that each owner can edit it without review.",
+      "Move each section into its own file under `docs/claude/` and pull each into `CLAUDE.md` with an `@` import.",
+      "Move each section into `.claude/rules/` as a file such as `security.md`, with no `paths` frontmatter."
+    ],
+    "answer": [
+      3,
+      4
+    ],
+    "explanation": "Both approaches split the content into separately owned files while keeping every instruction in each session. An `@` import expands the referenced file into context alongside the `CLAUDE.md` that imports it, so the security and testing files load whenever the root file does. Files in `.claude/rules/` without a `paths` field load at launch with the same priority as `.claude/CLAUDE.md`, which gives the same always-on result with files the owners can edit without conflicts.",
+    "rationale": [
+      "Skills load on demand, so conventions that apply to every task would be missing from sessions in which Claude does not invoke them.",
+      "A subdirectory `CLAUDE.md` loads only when Claude works on files in that directory, so these universal conventions would often be absent.",
+      "User-level files are personal and not shared through version control, so teammates and the boilerplate agent would lose the conventions entirely.",
+      "",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": null
+  },
+  {
+    "id": "claude-3.1-014",
+    "domain": 3,
+    "task": "3.1",
+    "scenario": 2,
+    "stem": "A developer starts Claude Code in `shop/services/billing/` of a monorepo whose root is `shop/`. The repository has `CLAUDE.md` files in `shop/`, `shop/services/billing/`, `shop/services/billing/legacy/`, `shop/services/payments/` and `shop/docs/`. Before asking for any change, the developer wants to know which of these instructions Claude has at the start of the session, before it reads any file.\n\nWhich two of these files are loaded when the session starts?",
+    "options": [
+      "`shop/CLAUDE.md`, the repository-wide file at the root of the monorepo",
+      "`shop/services/billing/CLAUDE.md`, in the directory where Claude was started",
+      "`shop/services/billing/legacy/CLAUDE.md`, covering the legacy billing code",
+      "`shop/services/payments/CLAUDE.md`, covering the neighbouring payments service",
+      "`shop/docs/CLAUDE.md`, covering the documentation site kept in the repository"
+    ],
+    "answer": [
+      0,
+      1
+    ],
+    "explanation": "Claude Code loads the `CLAUDE.md` files in the working directory and in every directory above it at launch, so `shop/CLAUDE.md` and `shop/services/billing/CLAUDE.md` are both in context before any file is read, with the closer file read last. Files in subdirectories of the working directory, such as the legacy one, load on demand once Claude works with a file in that subdirectory. The payments and docs files are not on the path from the working directory up to the root, so they are not loaded at launch.",
+    "rationale": [
+      "",
+      "",
+      "This file sits below the working directory, so it loads on demand only once Claude works with a file under `legacy/`.",
+      "The payments directory is a sibling of the working directory rather than an ancestor, so its file is not part of what loads at launch.",
+      "The docs directory is not on the path from the working directory up to the root, so its file is not loaded when the session starts."
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

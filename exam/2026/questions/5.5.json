@@ -1,0 +1,285 @@
+[
+  {
+    "id": "legris-075",
+    "domain": 5,
+    "task": "5.5",
+    "scenario": 6,
+    "stem": "A structured data extraction system for insurance claims achieves 97% overall accuracy on a validation set. The team proposes automating the full workflow without human review. A colleague argues that this aggregate metric masks important risks.\n\nWhat is the most important concern?",
+    "options": [
+      "A 3% error rate means some claims will be processed wrongly, which could create legal liability if nobody checks them.",
+      "The aggregate can hide much lower accuracy on particular claim types or fields, so accuracy must be checked per segment first.",
+      "The validation set may not match production data volumes, so the 97% figure cannot be relied on for the live workflow.",
+      "Human review should always be retained for insurance claims, because automating these decisions creates regulatory risk."
+    ],
+    "answer": 1,
+    "explanation": "An aggregate accuracy figure can hide poor performance on specific document types or fields, such as 85% accuracy on `claim_amount` for one claim type, masked by strong results elsewhere. Before automating, accuracy should be validated by document type and field so that every segment is shown to meet the bar, with stratified sampling continuing after launch.",
+    "rationale": [
+      "Any automated system has some error rate, and this concern does not engage with the point that the aggregate hides where the errors concentrate.",
+      "",
+      "Production volume does not change the accuracy achieved on each document, and the concern does not identify what the aggregate figure conceals.",
+      "A blanket policy position ignores the evidence entirely, when segment-level analysis could show where automation is safe."
+    ],
+    "source": "legris",
+    "sourceRef": "Q75",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-076",
+    "domain": 5,
+    "task": "5.5",
+    "scenario": 6,
+    "stem": "An extraction pipeline achieves high accuracy on average, and the team wants to implement confidence-based routing in which high-confidence extractions proceed automatically while low-confidence ones go to human review. A developer proposes using the model's stated confidence scores directly as the routing threshold.\n\nWhat is the critical flaw in this approach?",
+    "options": [
+      "Asking for confidence scores adds tokens to every response, which increases API costs without improving the extractions.",
+      "Raw stated scores are not reliable predictors of correctness until a threshold is calibrated against a labelled validation set.",
+      "Confidence scores only work when the model outputs a single value, so documents with many fields need a different approach.",
+      "Routing on confidence creates two code paths that are harder to maintain than a single uniform review workflow for all cases."
+    ],
+    "answer": 1,
+    "explanation": "A model's stated confidence scores are not calibrated by default, so a raw score of 0.85 has no known relationship to an acceptable error rate. Comparing stated confidence with actual correctness on a labelled validation set shows which threshold delivers the required accuracy, and only then can the score be trusted to route extractions.",
+    "rationale": [
+      "The extra tokens are a minor operational cost rather than a flaw in the routing logic.",
+      "",
+      "Confidence can be reported per field, so documents with many fields are routed field by field rather than needing a different approach.",
+      "Two routing paths are an ordinary engineering trade-off, not a flaw in using confidence to direct review attention."
+    ],
+    "source": "legris",
+    "sourceRef": "Q76",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.5-001",
+    "domain": 5,
+    "task": "5.5",
+    "scenario": 1,
+    "stem": "A support agent built with the Claude Agent SDK proposes a resolution for every refund request, and a QA team reviews each proposal before `process_refund` runs. Over six weeks reviewers approved 96% of 4,800 proposals unchanged, against a 95% target, although most proposals were simple \"item not received\" refunds and subscription billing disputes made up only 6% of volume. Operations now wants to stop reviewing refunds altogether.\n\nWhat should the team do before reducing human review?",
+    "options": [
+      "Break the approval rate down by request type and refund size, and remove review only for segments that each meet the target.",
+      "Remove review for all refunds straight away, because the overall approval rate across 4,800 proposals already exceeds the target.",
+      "Have the agent attach a confidence score to each proposal, and stop reviewing every proposal that it scores above 0.9.",
+      "Keep reviewing every refund indefinitely, because any automated refund error could damage customer trust in the brand."
+    ],
+    "answer": 0,
+    "explanation": "An aggregate rate dominated by simple, high-volume cases can hide much weaker performance in smaller segments such as billing disputes. Measuring accuracy per request type and refund size shows where automation is safe, so review can be removed segment by segment while it stays in place wherever accuracy falls short.",
+    "rationale": [
+      "",
+      "The 96% figure is mostly made up of easy refunds, so it says little about accuracy on billing disputes or other small segments.",
+      "A raw self-reported score has not been calibrated against reviewed outcomes, so 0.9 has no known relationship to accuracy.",
+      "Refusing to act on the review data wastes reviewer capacity on segments where the agent may already be reliably accurate."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.5-002",
+    "domain": 5,
+    "task": "5.5",
+    "scenario": 1,
+    "stem": "After a segment analysis, a support team lets its agent execute refunds automatically in three request categories when the agent's calibrated confidence is high. About 9,000 refunds a week now run without review, reviewers can audit 150 of them, and a new returns policy takes effect next month.\n\nHow should the weekly audit sample be chosen?",
+    "options": [
+      "Audit the cases where the customer later reopened the ticket or complained, since those are the ones most likely to be wrong.",
+      "Audit the 150 automatically executed cases whose confidence scores sat closest to the threshold during that week.",
+      "Sample at random within each category and refund band, oversampling small strata, from all automatically executed cases.",
+      "Draw a simple random sample of 150 from all automatically executed refunds, so that every refund has an equal chance."
+    ],
+    "answer": 2,
+    "explanation": "Stratified random sampling of automatically handled cases gives an unbiased error rate for each segment, including small ones, and is how new error patterns surface after a change such as the returns policy. Because the sample includes confident cases, it can catch errors that the confidence threshold never flags.",
+    "rationale": [
+      "Complaint-driven audits miss errors that customers have no reason to report, such as refunds that were larger than they should have been.",
+      "Cases near the threshold say little about confidently wrong decisions, which are exactly the errors the audit must be able to detect.",
+      "",
+      "An unstratified sample of 150 from 9,000 may include few or no cases from low-volume categories, leaving their error rates unmeasured."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.5-003",
+    "domain": 5,
+    "task": "5.5",
+    "scenario": 1,
+    "stem": "A support agent proposes resolutions for about 2,400 billing disputes a day, and four specialists can review roughly 300 of them before execution. An audit of last month's errors found that most wrong resolutions came from cases where the agent's calibrated confidence was low or where `get_customer` and `lookup_order` returned conflicting records, while error rates showed no relationship to the amount in dispute.\n\nWhich routing rule makes the best use of the specialists' time?",
+    "options": [
+      "Send the 300 disputes with the largest amounts to the specialists each day, and let the agent resolve all of the rest.",
+      "Send a random 300 disputes to the specialists each day, so that review effort is spread evenly across every kind of case.",
+      "Send every dispute in which the customer's messages show frustration, since unhappy customers are the costliest to get wrong.",
+      "Send disputes with low calibrated confidence or conflicting records to the specialists, and let the agent resolve the rest."
+    ],
+    "answer": 3,
+    "explanation": "Limited reviewer capacity is best spent where errors are most likely, and the audit shows that low calibrated confidence and contradictory source records are the strongest signals. Routing those cases to specialists targets the decisions most in need of human judgement, while sampling audits can continue to check the automatically resolved remainder.",
+    "rationale": [
+      "The audit found no link between dispute amount and error rate, so value-based routing spends review time on cases the agent usually gets right.",
+      "Random selection spreads effort evenly instead of concentrating it on the cases where the audit shows that errors cluster.",
+      "Customer sentiment is a reason to escalate a live conversation, not evidence that the agent's proposed resolution is wrong.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.5-004",
+    "domain": 5,
+    "task": "5.5",
+    "scenario": 5,
+    "stem": "A CI job runs Claude Code in headless mode on every pull request and posts review findings as comments when their self-reported confidence is 0.8 or higher. Developers dismiss many of the comments, so the team labels 1,200 past findings as accepted or dismissed by maintainers; at the 0.8 cut-off, null-handling findings were accepted 94% of the time but concurrency findings only 58%.\n\nWhat should the team change?",
+    "options": [
+      "Raise the single threshold to 0.95 for every category, so that only the most confident findings are ever posted as comments.",
+      "Use the labelled findings to set a separate threshold per category, so posted findings in each category meet the target.",
+      "Tell Claude in the review prompt to rate its confidence more conservatively whenever it reports a concurrency problem.",
+      "Stop reporting concurrency findings altogether, since they account for most of the comments that developers dismiss."
+    ],
+    "answer": 1,
+    "explanation": "Self-reported confidence means different things in different categories, and the labelled set shows how acceptance varies with the score for each one. Calibrating a threshold per category from that data lets reliable categories keep posting at their current level while weaker ones post only where their accuracy is acceptable.",
+    "rationale": [
+      "A blanket higher threshold suppresses many null-handling findings that were already accurate, and it is not calibrated for concurrency findings either.",
+      "",
+      "A prompt instruction shifts the scores by an unmeasured amount, whereas the labelled data allows the threshold to be set from evidence.",
+      "Dropping the category discards real concurrency defects, which are often among the most valuable findings a reviewer can raise."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.5-005",
+    "domain": 5,
+    "task": "5.5",
+    "scenario": 5,
+    "stem": "A Claude Code review step in CI labels about 70% of pull requests \"no issues found\", and those pull requests merge after only a brief human glance. The engineering manager wants to know how many real defects the automated review is missing across 30 repositories that range from front-end code to payment services.\n\nWhich approach measures this most reliably?",
+    "options": [
+      "Count production incidents traced back to \"no issues found\" pull requests, and treat that count as the measure of misses.",
+      "Re-run the review on each \"no issues found\" pull request with a different prompt, and count every disagreement as a miss.",
+      "Have engineers fully review the \"no issues found\" pull requests with the largest diffs, since they carry the most risk.",
+      "Have engineers fully review a stratified random sample of \"no issues found\" pull requests, by repository and change type."
+    ],
+    "answer": 3,
+    "explanation": "Pull requests that the review passes silently are its high-confidence outputs, and only a human review of a random sample of them gives a direct, unbiased estimate of the miss rate. Stratifying by repository and change type measures the rate for each segment, including small but critical ones such as payment services, and reveals new kinds of miss as they emerge.",
+    "rationale": [
+      "Incidents capture only defects that reach production and are traced, so they undercount misses and arrive long after the fact.",
+      "Disagreement between two automated runs is not ground truth, and both runs can miss the same defect.",
+      "Selecting by diff size biases the sample, so the resulting miss rate cannot be generalised to the other pull requests.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.5-006",
+    "domain": 5,
+    "task": "5.5",
+    "scenario": 5,
+    "stem": "A CI pipeline uses Claude Code to generate unit tests for the functions changed in each pull request. In one pull request, the docstring for `calculate_late_fee` says fees are capped at 10%, the implementation caps them at 15%, and the linked ticket specifies 12%; the pipeline currently writes tests that assert the implementation's 15%.\n\nHow should the pipeline handle cases like this?",
+    "options": [
+      "Flag the discrepancy in the pull request feedback, citing all three sources, and route it to a human rather than assert a value.",
+      "Generate tests that assert the docstring's 10%, since documentation records what the author intended the code to do.",
+      "Keep generating tests that assert the implementation's 15%, so that the new tests pass and the pipeline stays green.",
+      "Have Claude infer the intended cap from the commit history, then generate tests asserting whichever value it judges right."
+    ],
+    "answer": 0,
+    "explanation": "When sources that should agree contradict each other, the correct behaviour is a human decision rather than something the model should settle on its own. Surfacing the conflict with each source cited, and routing it to a reviewer, keeps the generated tests from cementing a possible bug or an outdated document.",
+    "rationale": [
+      "",
+      "Choosing the docstring is arbitrary when the ticket disagrees as well, and the docstring may simply be out of date.",
+      "Asserting current behaviour encodes a possible bug into the test suite, which would then defend the wrong value.",
+      "An inference from history is still the model resolving a business rule alone, with no human confirming which value is right."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.5-007",
+    "domain": 5,
+    "task": "5.5",
+    "scenario": 5,
+    "stem": "A team uses Claude Code in CI to generate test files for pull requests across 14 repositories, and a human currently approves each generated file. Last quarter reviewers accepted 95% of generated tests unchanged, against a 90% target, and the team now proposes dropping approval everywhere; most generated tests came from four large TypeScript repositories, while two legacy Java services contributed only a few dozen.\n\nWhat should happen before human approval is reduced?",
+    "options": [
+      "Drop approval across all 14 repositories now, because the overall acceptance rate comfortably clears the 90% target.",
+      "Drop approval everywhere and rely on the CI test run itself to reject any generated test that turns out to be wrong.",
+      "Measure acceptance per repository, language and kind of test, and drop approval only where each segment meets the target.",
+      "Collect another full quarter of acceptance data across all repositories, then decide using the larger aggregate figure."
+    ],
+    "answer": 2,
+    "explanation": "A rate dominated by four large repositories can hide much weaker results in the legacy Java services or in particular kinds of test. Validating acceptance per segment shows where generated tests are reliably correct, so approval can be removed there and kept wherever a segment falls short.",
+    "rationale": [
+      "The aggregate is mostly measured on four repositories, so it says little about how generated tests perform in the others.",
+      "A generated test can pass while asserting the wrong behaviour, so a green run does not show that the test is correct.",
+      "",
+      "More aggregate data would still be dominated by the same large repositories and would not reveal weak segments."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.5-008",
+    "domain": 5,
+    "task": "5.5",
+    "scenario": 6,
+    "stem": "An invoice extraction system posts extractions straight to the ERP when every field clears its calibrated confidence threshold, covering about 40,000 invoices a month from 1,100 vendors. Last quarter, a vendor responsible for 0.3% of volume changed its template so that net and gross amounts swapped columns, and five weeks of confident but wrong extractions went unnoticed. Reviewers can audit 400 automatically posted invoices a month.\n\nHow should the monthly audit be designed?",
+    "options": [
+      "Audit the 400 automatically posted invoices whose lowest field confidence sat closest to the threshold that month.",
+      "Sample at random within strata such as vendor tier, layout and recently changed vendors, across all posted invoices.",
+      "Draw a simple random sample of 400 invoices from everything posted automatically, giving each invoice an equal chance.",
+      "Audit the 400 automatically posted invoices with the largest totals, since errors on those would cost the business most."
+    ],
+    "answer": 1,
+    "explanation": "Errors like the swapped columns are confident, so only random audits of automatically posted extractions will find them, and stratifying ensures that small vendors and new or changed layouts are sampled every month. The per-stratum error rates also show where the threshold or the extraction prompt needs attention.",
+    "rationale": [
+      "Borderline cases reveal little about extractions that are confidently wrong, which is exactly how the swapped columns appeared.",
+      "",
+      "A vendor with 0.3% of volume would contribute only about one invoice to a simple random sample, so its errors could go unseen for months.",
+      "Selecting by invoice total ignores small vendors and layout changes, so the sample is biased towards a few large suppliers."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.5-009",
+    "domain": 5,
+    "task": "5.5",
+    "scenario": 6,
+    "stem": "A system extracts 30 fields from each of about 3,000 loan applications a day, and reviewers have time to check roughly 450 applications' worth of fields. Any application whose average field confidence is below 0.85 goes for full review, so reviewers re-check all 30 fields when only one or two are doubtful, while some applications with a single very doubtful `annual_income` value pass because their average is high. Some applications also state an income on the form that differs from the attached payslip.\n\nWhich redesign makes the best use of reviewer capacity?",
+    "options": [
+      "Lower the document-average threshold to 0.80, so that fewer applications go for full review and reviewers can keep up.",
+      "Route applications for full review by loan amount, so that reviewers concentrate on the applications with most at stake.",
+      "Re-extract each low-average application a second time, and accept its values automatically when the two runs agree.",
+      "Route only fields below their calibrated threshold, or whose sources conflict, to reviewers along with the source text."
+    ],
+    "answer": 3,
+    "explanation": "Field-level routing directs reviewers to the specific values that are doubtful or contradicted, instead of whole documents chosen by an average that hides a single weak field. Showing the conflicting source text with each routed field lets a reviewer settle it quickly, so the same capacity covers far more of the values that actually need human judgement.",
+    "rationale": [
+      "A lower average threshold lets even more applications with one doubtful critical field pass without review.",
+      "Loan amount does not indicate which extractions are wrong, so reviewers still miss doubtful fields on smaller applications.",
+      "Two runs can agree on the same wrong value, and agreement does nothing to resolve a conflict between the form and the payslip.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.5-010",
+    "domain": 5,
+    "task": "5.5",
+    "scenario": 6,
+    "stem": "An insurer plans to let its extraction system post medical invoices straight to the claims platform when every field is confident, and to send the rest to a team of six reviewers. The model already outputs a confidence score for each field, and the design team is deciding what the review workflow must include.\n\nWhich two practices should the design include?",
+    "options": [
+      "Use 0.9 as the threshold for every field, since the model's raw confidence already reflects how likely a value is right.",
+      "Audit only the automatically posted invoices whose confidence sat just above the threshold, since errors cluster there.",
+      "Set each field's threshold from a labelled validation set, checking the accuracy achieved above each candidate value.",
+      "Keep reviewing a stratified random sample of automatically posted invoices, to track error rates and catch new errors.",
+      "Stop all human review once overall accuracy on the validation set exceeds 97%, since that is high enough to automate."
+    ],
+    "answer": [
+      2,
+      3
+    ],
+    "explanation": "Raw confidence scores are not reliable on their own, so each field's threshold should be calibrated against a labelled validation set to find the score at which accuracy is acceptable. Once invoices post automatically, a stratified random sample of them measures the real error rate across segments and surfaces new error patterns, such as a changed invoice layout, that confidence scores would miss. Both practices are needed, and each is valuable on its own.",
+    "rationale": [
+      "Uncalibrated model confidence does not map reliably to accuracy, and a single threshold ignores differences between fields.",
+      "Errors that arrive with high confidence, such as those caused by a layout change, never appear near the threshold, so this sample misses them.",
+      "",
+      "",
+      "An aggregate figure can hide poor accuracy on particular invoice types or fields, and with no ongoing measurement new errors would go unnoticed."
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

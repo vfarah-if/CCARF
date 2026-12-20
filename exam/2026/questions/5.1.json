@@ -1,0 +1,336 @@
+[
+  {
+    "id": "legris-069",
+    "domain": 5,
+    "task": "5.1",
+    "scenario": 1,
+    "stem": "A customer support agent is handling a complex billing dispute that spans more than 20 turns, and older turns are condensed into a running summary to manage context length. Early in the conversation the customer said they were charged $847.50 on 3 March for a service they cancelled on 28 February. Midway through the conversation, the agent refers to the charge as \"the overcharge from last month\" without the specific amount, and the customer disputes the agent's understanding of the case.\n\nWhich context management technique would prevent this?",
+    "options": [
+      "Run `/compact` more often during the conversation so that earlier turns are condensed into a tighter summary.",
+      "Extract amounts, dates, order numbers and statuses into a persistent \"case facts\" block included in every prompt.",
+      "Switch to a model with a larger context window so that more turns fit before the running summary takes over.",
+      "Instruct the agent to re-read the full conversation history carefully before it writes each new response."
+    ],
+    "answer": 1,
+    "explanation": "Extracting transactional facts such as amounts, dates, order numbers and statuses into a persistent \"case facts\" block, included in every prompt and kept outside the summarised history, keeps the exact values in front of the agent on every turn. Progressive summarisation condenses details like \"$847.50 charged on 3 March\" into vague references such as \"the overcharge from last month\", and each further cycle loses a little more precision.",
+    "rationale": [
+      "Compacting more often only adds summarisation cycles, so the exact amount and dates are condensed away sooner rather than preserved.",
+      "",
+      "A larger window postpones summarisation but does not stop it, so a long enough dispute still loses the exact figures.",
+      "Once older turns have been summarised the original figures are no longer in the history, so re-reading it cannot recover them."
+    ],
+    "source": "legris",
+    "sourceRef": "Q69",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-070",
+    "domain": 5,
+    "task": "5.1",
+    "scenario": 3,
+    "stem": "A multi-agent research pipeline aggregates findings from six subagents, each returning 800 to 1,200 tokens of raw tool output and reasoning. The synthesis agent receives all results in a single large message. The final report consistently omits or contradicts findings that appeared in the middle sections of the aggregated input.\n\nWhat is the most likely cause and the most effective mitigation?",
+    "options": [
+      "The subagents are returning conflicting information; add a deduplication step that reconciles their findings before synthesis.",
+      "The synthesis agent is reaching its output token limit; raise `max_tokens` so that the report has room for every finding.",
+      "The \"lost in the middle\" effect; open the input with a summary of key findings and give each subagent's results its own header.",
+      "The synthesis agent's context window is exhausted; route some subagent outputs through a separate summarisation agent first."
+    ],
+    "answer": 2,
+    "explanation": "Models process the beginning and end of long inputs most reliably and may omit material from the middle, which matches a report that drops findings from the middle sections specifically. Placing a summary of key findings at the start of the aggregated input and organising the detailed results under explicit section headers mitigates this position effect.",
+    "rationale": [
+      "Conflicting findings would not explain why the omissions cluster in the middle of the input, and deduplication does nothing about position.",
+      "An output limit would cut off the end of the report rather than drop findings according to where they sat in the input.",
+      "",
+      "Six results of at most 1,200 tokens each come to well under 10,000 tokens, nowhere near the context limit, and another summarisation step adds loss without fixing the position effect."
+    ],
+    "source": "legris",
+    "sourceRef": "Q70",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.1-001",
+    "domain": 5,
+    "task": "5.1",
+    "scenario": 1,
+    "stem": "Your support agent calls `lookup_order` for every order a customer mentions, and each call returns 46 fields, including warehouse bin codes, carrier scan events, tax breakdowns and marketing attribution. Return requests typically involve six to eight lookups, and by turn 25 the order payloads make up most of the context. The agent has started quoting the delivery date of one order when discussing another, although only about five fields per order matter for returns.\n\nWhich change most directly addresses the problem?",
+    "options": [
+      "Filter each `lookup_order` result down to the return-relevant fields before it is added to the agent's context.",
+      "Summarise the conversation every ten turns so that older order payloads are condensed into prose.",
+      "Add a system prompt instruction telling the agent to ignore fields that are not relevant to returns.",
+      "Move the agent to a model with a larger context window so all the order payloads fit comfortably."
+    ],
+    "answer": 0,
+    "explanation": "Tool results accumulate in context and consume tokens out of proportion to their relevance, so trimming `lookup_order` output to the handful of fields that returns need (order ID, items, delivery date, amount paid, return eligibility) stops the noise before it builds up. The filtering can live in the MCP tool's handler or in a wrapper that processes results before they reach the agent. With far fewer near-identical values in context, the agent has much less to confuse between orders.",
+    "rationale": [
+      "",
+      "Periodic summarisation tends to blur the exact dates and amounts the agent needs, and every new lookup still arrives with all 46 fields.",
+      "An instruction to ignore fields does not remove them, so the payloads still fill the context and still compete for the model's attention.",
+      "A larger window delays the point at which context runs out but leaves the same irrelevant data diluting attention and raising cost on every turn."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.1-002",
+    "domain": 5,
+    "task": "5.1",
+    "scenario": 1,
+    "stem": "In one chat, a customer raises three issues, namely a damaged item on order A-1042 for which they want a replacement, a duplicate charge of £64.99 taken on 2 November, and a late delivery on order A-1107 for which they want a new delivery date. By turn 30 the agent offers the replacement against A-1107 and quotes a delivery date for A-1042, and it has not mentioned the duplicate charge since turn 6. The full conversation history is being sent and is well within the context window.\n\nWhich design change best prevents this?",
+    "options": [
+      "Ask the customer to raise each issue in a separate chat so that every conversation covers a single order.",
+      "Maintain a per-issue record of order ID, amount, requested outcome and status, and include it in every prompt.",
+      "Spawn a separate subagent for each issue and let each one reply to the customer directly in the shared chat.",
+      "Add a system prompt instruction reminding the agent to keep careful track of which order each issue relates to."
+    ],
+    "answer": 1,
+    "explanation": "When one session covers several issues, details from one issue easily attach to another as the history grows. Extracting each issue into a structured record (order ID, amount, requested outcome, status) held in a separate context layer and included in every prompt gives the agent an unambiguous mapping between issues and orders, and keeps an open item such as the duplicate charge visible until its status changes. The agent updates each record as its issue progresses.",
+    "rationale": [
+      "Splitting the conversation pushes work back onto the customer and lowers first-contact resolution without improving how the agent tracks facts.",
+      "",
+      "Several agents replying in one chat fragment the conversation and add coordination problems, and none of them holds an overview of all three issues.",
+      "A reminder does nothing to make the mapping between issues and orders explicit, so the agent still has to reconstruct it from a long transcript."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.1-003",
+    "domain": 5,
+    "task": "5.1",
+    "scenario": 1,
+    "stem": "Before chats reach the main support agent, a lightweight triage step calls the Messages API directly to collect the customer's order number and reason for contact. The triage service stores the transcript in its own database for auditing, and each request it sends contains the system prompt and only the customer's newest message. Customers complain that the triage step asks for their order number again after they have already given it.\n\nWhat is the most likely cause?",
+    "options": [
+      "The `max_tokens` value is too low, so the model cuts off the part of its reply that confirms the order number.",
+      "Prompt caching is not enabled, so the model cannot recall content from the requests it processed earlier.",
+      "Each request omits the earlier turns, and the Messages API keeps no conversation state between requests.",
+      "The system prompt is too long, so the order number given earlier is lost in the middle of the context."
+    ],
+    "answer": 2,
+    "explanation": "The Messages API is stateless, so the model sees only what the current request contains. To keep the conversation coherent, each request must include the complete prior history of user and assistant turns, not just the newest message. Storing the transcript for auditing does nothing for the model unless it is sent back in `messages`.",
+    "rationale": [
+      "A low `max_tokens` truncates output, but the model asks for the number again because it never received it, not because its reply was cut short.",
+      "Prompt caching reuses an identical prompt prefix to reduce cost and latency, and it never supplies content that the current request does not contain.",
+      "",
+      "The earlier turns are not in the request at all, so their position within the context cannot be the cause."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.1-004",
+    "domain": 5,
+    "task": "5.1",
+    "scenario": 1,
+    "stem": "Your support agent summarises all but the most recent 15 turns into a running summary, and to protect key details it writes the extracted case facts into that same summary. After three summarisation cycles in a long billing dispute, 'refund of £1,284.60 to the original Visa card by 14 November; customer will not accept store credit' has become 'a refund is being arranged', and the agent offers the customer store credit.\n\nWhat is the most effective fix?",
+    "options": [
+      "Summarise less often, after every 30 turns instead of 15, so the facts pass through fewer summarisation cycles.",
+      "Instruct the summariser to keep all numbers, dates and customer preferences whenever it rewrites the summary.",
+      "Move the running summary to the end of the prompt, after the recent turns, so that it receives more attention.",
+      "Keep the case facts in a separate block included in every prompt, outside the history that gets summarised."
+    ],
+    "answer": 3,
+    "explanation": "Facts that pass through repeated summarisation are condensed a little more on each cycle, so exact amounts, dates and customer-stated expectations decay into vague phrases. Holding the case facts in their own block, included in every prompt but outside the summarised history, means the summariser never rewrites them, so the agent always sees the exact amount, card, deadline and the customer's refusal of store credit. The running summary can then stay short because it no longer has to carry the facts.",
+    "rationale": [
+      "Fewer cycles slow the decay but do not stop it, and each remaining summary can still blur the same details.",
+      "An instruction helps any single summary, but the facts are still rewritten on every cycle, so small losses compound over a long dispute.",
+      "Moving the summary changes where it sits but not what it contains, and the details have already been lost inside it.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.1-005",
+    "domain": 5,
+    "task": "5.1",
+    "scenario": 2,
+    "stem": "Early in a long Claude Code session building a client for your public API, you told Claude that the rate limit is 600 requests per minute per key, that errors arrive in an `error.code` field and that the v1 endpoints are removed on 31 March 2027. After the conversation is compacted automatically, Claude writes retry logic around 'the API's rate limit', reads `error.type` and adds new calls to v1 endpoints. These facts apply to all work on the client, by anyone on the team.\n\nWhat is the most effective fix?",
+    "options": [
+      "Restate the three facts in the conversation each time you notice that the session has been compacted.",
+      "Record the three facts in the project-root `CLAUDE.md`, which is reloaded in full after compaction.",
+      "Raise the auto-compaction threshold so the session runs much longer before any summary is created.",
+      "Run `/compact` with an instruction to keep the three facts whenever the context is close to full."
+    ],
+    "answer": 1,
+    "explanation": "Precise values given only in conversation sit in the history that compaction summarises, and a summary tends to condense '600 requests per minute per key' into 'the rate limit'. The project-root `CLAUDE.md` sits outside that summarised history, because Claude Code re-reads it from disk after compaction and loads it at the start of every session, so it acts as a persistent facts block for the project. Facts that apply to all work on the client belong there rather than in the conversation.",
+    "rationale": [
+      "Restating the facts by hand depends on noticing every compaction, and the facts remain exposed to the next summary.",
+      "",
+      "Compacting later only postpones the loss, and the facts still disappear once a summary is eventually produced.",
+      "A focused `/compact` steers one summary, but that summary is still a condensed rewrite, the instruction must be repeated, and new sessions start without the facts."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.1-006",
+    "domain": 5,
+    "task": "5.1",
+    "scenario": 2,
+    "stem": "While Claude Code fixes a failing feature, it runs your full test suite after each change, and every run prints about 3,000 lines, almost all of them names of passing tests and coverage tables, with the four failures and their stack traces scattered among them. After a dozen runs, test output fills a growing share of the context, and Claude has begun mixing up which of the four failing tests produced which error.\n\nWhich change most directly addresses this?",
+    "options": [
+      "Run `/compact` after every test run so that the earlier test output is condensed into a short summary.",
+      "Add an instruction to `CLAUDE.md` telling Claude to ignore passing tests and coverage tables in test output.",
+      "Move the session to a model with a larger context window so that every test run's full output can be kept.",
+      "Run the tests with a reporter that prints only failures and their errors, so passing output never enters context."
+    ],
+    "answer": 3,
+    "explanation": "Tool output accumulates in context and consumes tokens out of proportion to its relevance, and here almost every line of each run is irrelevant to the fix. Trimming the output at its source, with a failures-only reporter or a filter on the command, means only the four failing tests and their errors enter context, so they stay distinct and the session lasts longer. Current Claude Code passes a failing command's output inline only as a head-and-tail excerpt of about 10,000 characters, so in a long log some failures may not reach Claude at all, which is another reason to trim at the source.",
+    "rationale": [
+      "Compacting after each run is reactive and lossy, and it risks blurring exactly the error details Claude needs to keep apart.",
+      "An instruction to ignore lines does not remove them, so the irrelevant output still fills the context and competes for attention.",
+      "A larger window holds more irrelevant output and dilutes attention further, without making the failing tests easier to tell apart.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.1-007",
+    "domain": 5,
+    "task": "5.1",
+    "scenario": 2,
+    "stem": "Your team's `/fix-ci` slash command gathers the output of four checks into one prompt for Claude Code, in the order lint, type-check, unit tests and security scan, about 2,500 lines in total. Claude reliably fixes the lint and security findings but often misses type-check errors and failing unit tests, even though they are clearly present in the prompt.\n\nWhich change to the command best addresses this?",
+    "options": [
+      "Put a summary of the key failures from every check at the top, and place each check's output under its own header.",
+      "Move the type-check output to the end of the prompt, since content in that position is handled most reliably.",
+      "Add a closing line to the prompt reminding Claude to fix every type-check error before it finishes the task.",
+      "Run the command on a model with a larger context window so that all four outputs fit with plenty of room."
+    ],
+    "answer": 0,
+    "explanation": "Models process the beginning and end of long inputs most reliably and may overlook material in the middle, which is where the type-check and unit test output sits. Opening with a summary of the key failures from every check brings each problem into the most reliable position, and explicit section headers make the detailed output easy to locate and refer back to. Together these mitigate the position effect for all four checks rather than favouring one.",
+    "rationale": [
+      "",
+      "Reordering only moves a different check into the middle, so unit test or lint failures would then be missed instead.",
+      "A reminder about type-check errors does nothing for the unit test failures in the middle and leaves the underlying position effect in place.",
+      "The outputs already fit in the window, so more capacity does not change how reliably the middle of the input is processed."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.1-008",
+    "domain": 5,
+    "task": "5.1",
+    "scenario": 3,
+    "stem": "In your research system, the synthesis subagent can accept about 40,000 tokens of input. Each of five document analysis subagents returns a 9,000 to 12,000 token narrative containing its step-by-step reasoning, long quoted passages and tangential observations, with citations listed at the end. The coordinator truncates each narrative to fit, so citations are often cut off and the final report contains unsupported claims.\n\nWhich change best addresses this?",
+    "options": [
+      "Have the coordinator summarise each narrative into a short paragraph before passing it to the synthesis subagent.",
+      "Split the synthesis step across two subagents, each receiving the narratives from half of the document analyses.",
+      "Have each analysis subagent return structured findings with citations and relevance scores instead of narrative.",
+      "Move the synthesis subagent to a model with a 1M-token context window so that no narrative needs truncating."
+    ],
+    "answer": 2,
+    "explanation": "When a downstream agent has a limited context budget, upstream agents should return structured data (key facts, citations, relevance scores) rather than verbose content and reasoning chains. Structured findings keep each claim attached to its source, fit comfortably within the budget and let the synthesis subagent prioritise by relevance. The reasoning behind the findings is useful for debugging but adds little to synthesis.",
+    "rationale": [
+      "A prose summary written by the coordinator is another lossy step that tends to drop citations and figures, and it fills the coordinator's own context with every narrative.",
+      "Splitting synthesis stops either subagent from comparing findings across all five analyses, and each half still receives the same verbose, citation-last format.",
+      "",
+      "A bigger window avoids truncation but keeps the reasoning and tangents that dilute attention and raise cost, and citations stay separated from the claims they support."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.1-009",
+    "domain": 5,
+    "task": "5.1",
+    "scenario": 3,
+    "stem": "For a report on European heat-pump adoption, the web search subagent returns the findings '2.6 million heat pumps in 2025' and '3.1 million heat pumps in 2025', each with a URL. The synthesis subagent reports the figures as conflicting estimates, but a reviewer finds that one counts units sold across the EU-27 and the other counts installations across Europe including the UK and Norway, as each source's methodology section states.\n\nWhich change most effectively prevents this kind of misrepresentation?",
+    "options": [
+      "Instruct the synthesis subagent to resolve conflicting figures by keeping the one from the more authoritative source.",
+      "Add a fact-checking subagent that searches again for every figure the synthesis subagent marks as conflicting.",
+      "Tell the synthesis subagent to present both figures as a range and let the reader decide which one applies.",
+      "Require the search subagent to report each figure with what it measures, its scope and its location in the source."
+    ],
+    "answer": 3,
+    "explanation": "Findings passed between agents lose their meaning when the context that qualifies them is stripped away. Requiring subagents to include methodological context (what was measured and over which geography), the source location and dates in their structured output lets the synthesis subagent see that the two figures answer different questions and report each accurately. Once that context has been discarded upstream, no instruction to the synthesis subagent can recover it.",
+    "rationale": [
+      "The figures do not genuinely conflict, so choosing one discards valid data, and a bare number gives the synthesis subagent nothing to judge scope by.",
+      "Searching again treats the symptom and adds cost, when the qualifying details were in front of the search subagent from the start.",
+      "Presenting the figures as a range still implies that they estimate the same quantity, which misrepresents both.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.1-010",
+    "domain": 5,
+    "task": "5.1",
+    "scenario": 3,
+    "stem": "A user starts a research job with the brief 'Use only peer-reviewed sources published from 2022 onwards, and exclude vendor white papers.' The coordinator runs for many rounds of delegation, and its older history is summarised automatically twice to stay within the context window. After the second summary, the coordinator's task prompts to the web search subagent no longer mention the source restrictions, and white papers begin appearing in the findings.\n\nWhat is the most effective fix?",
+    "options": [
+      "Summarise the coordinator's history less often, so that the constraints survive further into long research jobs.",
+      "Tell the web search subagent to infer the user's likely source preferences from the topic of each query it gets.",
+      "Hold the brief's source restrictions in a persistent block, such as the system prompt, that is never summarised.",
+      "Add a final review step that removes vendor white papers from the findings before report generation begins."
+    ],
+    "answer": 2,
+    "explanation": "Summarisation replaces older history with a condensed version, so constraints that exist only in the first user turn can be lost, after which the coordinator stops passing them on. Keeping critical constraints in a block that is sent with every request and never summarised, such as the system prompt, keeps them in force for the whole job, so the coordinator can include them in every subagent prompt. Subagents do not inherit the coordinator's context, so they only apply restrictions the coordinator passes to them explicitly.",
+    "rationale": [
+      "Summarising less often delays the loss but does not prevent the next summary from dropping the restrictions.",
+      "The subagent cannot reliably infer restrictions it was never given, and guessed preferences will not match the user's explicit brief.",
+      "",
+      "Filtering at the end catches only the white papers, ignores the date and peer-review restrictions, and wastes the work spent on excluded sources."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.1-011",
+    "domain": 5,
+    "task": "5.1",
+    "scenario": 1,
+    "stem": "A billing dispute with the support agent has run to 48 turns, and turns older than the last 15 are condensed into a running summary. The agent now refers to \"the refund we agreed\" without its amount of £312.40 or the 9 December deadline the customer set, and each of the 11 `lookup_order` results still in context carries 46 fields, of which about 5 matter for the dispute.\n\nWhich two changes best address these problems?",
+    "options": [
+      "Summarise the history every 5 turns instead of every 15, so that the running summary stays short and up to date.",
+      "Keep amounts, dates, order numbers and the customer's stated expectations in a case facts block outside the summary.",
+      "Move the agent to a model with a larger context window, so that summarising starts later and every lookup still fits.",
+      "Trim each `lookup_order` result to the fields relevant to the dispute before it is added to the conversation context.",
+      "Tell the agent in its system prompt to re-read the whole conversation carefully before it replies to each message."
+    ],
+    "answer": [
+      1,
+      3
+    ],
+    "explanation": "Facts such as the £312.40 refund and the 9 December deadline lose precision each time the history is summarised, so holding them in a case facts block that is included in every prompt, outside the summarised history, keeps them exact. Trimming each `lookup_order` result to the few relevant fields before it enters the context stops verbose tool output consuming tokens out of all proportion to its value. Each change fixes one of the two problems independently.",
+    "rationale": [
+      "Summarising more often puts the facts through more condensing cycles, which makes the loss of exact figures worse.",
+      "",
+      "A larger window delays summarisation but neither protects the facts once it happens nor stops irrelevant fields accumulating.",
+      "",
+      "The earlier turns survive only as a summary, so re-reading it cannot recover the exact amount or deadline."
+    ],
+    "source": "claude",
+    "reviewed": null
+  },
+  {
+    "id": "claude-5.1-012",
+    "domain": 5,
+    "task": "5.1",
+    "scenario": 3,
+    "stem": "In the research system, the report generation subagent receives the outputs of 12 document analyses joined into one 60,000-token input, in the order the analyses finished. Its reports regularly omit findings from analyses near the middle of the input, and fact-checkers cannot verify many claims because the analyses give no page or section for what they found.\n\nWhich two changes best address these problems?",
+    "options": [
+      "Open the input with a summary of the key findings, and put each analysis under an explicit header naming its document.",
+      "Move the report generation subagent to a model with a 1M-token context window, so that all 12 analyses fit with room.",
+      "Require each analysis to return structured findings, with the page, section and date of the source for each one.",
+      "Shuffle the order of the analyses on every run, so that no single analysis sits in the middle of the input every time.",
+      "Instruct the report generation subagent to read every analysis with equal care before it begins drafting the report."
+    ],
+    "answer": [
+      0,
+      2
+    ],
+    "explanation": "Models process the beginning and end of a long input more reliably than the middle, so a key-findings summary at the top and an explicit header for each analysis mitigate the omissions. Requiring each analysis to return structured findings with source locations and dates gives the report generator the metadata it needs to cite claims accurately, which fixes the verification problem. The two changes address different failures, and each is useful on its own.",
+    "rationale": [
+      "",
+      "The input already fits, so a larger window changes neither how attention falls across its middle nor the missing source locations.",
+      "",
+      "Shuffling only changes which findings get lost on each run, and it makes the reports inconsistent from one run to the next.",
+      "An instruction to read carefully does not overcome position effects in a long input, and it cannot add locations the analyses never gave."
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

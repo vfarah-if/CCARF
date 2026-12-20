@@ -1,0 +1,308 @@
+[
+  {
+    "id": "legris-003",
+    "domain": 5,
+    "task": "5.2",
+    "scenario": 1,
+    "stem": "Your agent achieves 55% first-contact resolution, well below the 80% target. Logs show it escalates straightforward cases while attempting to handle complex situations requiring policy exceptions autonomously.\n\nWhat is the most effective way to improve escalation calibration?",
+    "options": [
+      "Add explicit escalation criteria to your system prompt with few-shot examples demonstrating when to escalate versus resolve autonomously.",
+      "Have the agent self-report a confidence score (1-10) before each response and automatically route requests to humans when confidence falls below a threshold.",
+      "Deploy a separate classifier model trained on historical tickets to predict which requests need escalation before the main agent begins processing.",
+      "Implement sentiment analysis to detect customer frustration levels and automatically escalate when negative sentiment exceeds a threshold."
+    ],
+    "answer": 0,
+    "explanation": "The logs point to unclear decision boundaries, since the agent escalates straightforward cases while keeping complex ones that need policy exceptions. Adding explicit escalation criteria to the system prompt, with few-shot examples showing when to escalate and when to resolve autonomously, addresses that root cause directly and is the proportionate first step before any additional infrastructure.",
+    "rationale": [
+      "",
+      "Self-reported confidence is poorly calibrated, and an agent that already handles policy exceptions with confidence would not fall below the threshold for exactly the cases it should escalate.",
+      "A separately trained classifier is over-engineered as a first step, adding labelled data and upkeep before the prompt has even been given explicit criteria.",
+      "Sentiment measures the customer's mood rather than case complexity or the need for a policy exception, so it does not address the misrouting the logs show."
+    ],
+    "source": "legris",
+    "sourceRef": "Q3",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-071",
+    "domain": 5,
+    "task": "5.2",
+    "scenario": 1,
+    "stem": "A customer opens a support chat saying \"I'd like to speak to a human please. I've been dealing with this billing issue for three weeks and I'm frustrated.\" The agent has already identified this as a standard billing adjustment that it can resolve in two steps using its available tools. Your agent responds by saying \"I can help with that right away, let me pull up your account.\" and proceeds to investigate. The customer repeats their request for a human.\n\nWhat is wrong with this behaviour, and what should be corrected?",
+    "options": [
+      "The agent should honour an explicit request for a human agent as soon as it is made, without investigating first.",
+      "The agent should detect negative sentiment and escalate once the frustration score exceeds a defined threshold.",
+      "The agent should complete its investigation, present the proposed solution, and escalate only if the customer still insists afterwards.",
+      "The agent should apologise for the wait, then proceed with automated resolution since the case is within its capability."
+    ],
+    "answer": 0,
+    "explanation": "An explicit request for a human agent should be honoured immediately, even when the agent believes it could resolve the issue itself. Offering to resolve first suits a customer who is frustrated but has not asked for a person, whereas this customer asked in their first message and then repeated the request, so continuing to investigate overrides a clear preference.",
+    "rationale": [
+      "",
+      "The customer has already stated an explicit preference for a human, so a sentiment score adds an unreliable proxy where none is needed.",
+      "Finishing the investigation first delays an explicit request that should be honoured straight away and adds to the customer's frustration.",
+      "This is the agent's current behaviour, and capability is not the deciding factor once a customer has explicitly asked for a human."
+    ],
+    "source": "legris",
+    "sourceRef": "Q71",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.2-001",
+    "domain": 5,
+    "task": "5.2",
+    "scenario": 1,
+    "stem": "A customer writes, 'I bought a 55-inch TV from you for £899 last week and it is £749 at another retailer. Can you match that?' Your refund policy allows a price adjustment when your own website lowers the price within 14 days of purchase, but it says nothing about competitors' prices. Logs show the agent sometimes refuses outright and sometimes calls `process_refund` for £150, reasoning that the spirit of the policy supports it.\n\nWhich instruction should you add to the agent's system prompt?",
+    "options": [
+      "Apply the own-site adjustment rule to competitor prices when the customer can provide a link showing the lower price.",
+      "Decline requests that the policy does not explicitly cover, and explain which situations the policy does allow.",
+      "Escalate to a human when the policy is silent or ambiguous on the specific request, such as competitor price matching.",
+      "Offer store credit for the price difference as a compromise whenever the policy does not address the customer's request."
+    ],
+    "answer": 2,
+    "explanation": "When policy is silent on a request, the agent should escalate rather than decide, because matching a competitor's price is a business decision it has no authority to make in either direction. Here the policy covers own-site price drops only, so calling `escalate_to_human` gets the customer a consistent answer from someone who can grant or refuse an exception. It also stops the agent from inventing policy, which is what produces the inconsistent outcomes in the logs.",
+    "rationale": [
+      "Extending the rule by analogy is the agent inventing policy, which is exactly the inconsistency the logs show.",
+      "Treating silence as a prohibition refuses customers the business may well choose to accommodate, replacing one form of improvisation with another.",
+      "",
+      "A store-credit compromise is still the agent creating a remedy that the policy does not grant."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.2-002",
+    "domain": 5,
+    "task": "5.2",
+    "scenario": 1,
+    "stem": "When a customer gives only their name, the agent calls `get_customer` with it. For common names the tool often returns several accounts, and the agent currently picks the account with the most recent order. An audit finds that in about 7% of these cases the agent discussed another person's orders, and in some it started a refund on the wrong account.\n\nWhat is the most effective change?",
+    "options": [
+      "Instruct the agent to ask for another identifier, such as the account email or an order number, whenever several accounts match.",
+      "Instruct the agent to choose the account whose recent orders best match the product the customer has described.",
+      "Change `get_customer` to return only the single best match, ranked by name similarity and how recently the account was used.",
+      "Instruct the agent to escalate the conversation to a human whenever `get_customer` returns more than one account."
+    ],
+    "answer": 0,
+    "explanation": "Multiple matches are an ambiguity that the agent should resolve by asking rather than by guessing. Requesting an additional identifier such as the account email, postcode or an order number lets the customer confirm which account is theirs in one short exchange, which protects other customers' data and prevents actions on the wrong account. Heuristic selection, however clever, still picks the wrong account some of the time.",
+    "rationale": [
+      "",
+      "Matching on a described product is still a heuristic, and several accounts can easily hold similar orders.",
+      "Moving the heuristic into the tool hides the ambiguity from the agent, so the wrong-account errors continue unseen.",
+      "Escalating every multiple match sends routine cases to humans and lowers first-contact resolution when one question would settle it."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.2-003",
+    "domain": 5,
+    "task": "5.2",
+    "scenario": 1,
+    "stem": "A customer writes, 'This is the third time I have contacted you about the £12.40 delivery fee you promised to refund. It is ridiculous.' The refund is a standard case the agent can complete with one `process_refund` call, and the customer has not asked for a human. Your agent currently escalates any message that a sentiment detector scores as angry, which sends 18% of chats to humans, most of them simple cases like this one.\n\nHow should the agent handle this message?",
+    "options": [
+      "Escalate immediately, treating strong frustration as equivalent to an explicit request for a human agent.",
+      "Acknowledge the frustration, offer to process the refund now, and escalate if the customer says they want a human.",
+      "Process the refund straight away without comment so that the customer's time is not taken up any further.",
+      "Keep the sentiment-based escalation but raise its threshold so that only the angriest messages are escalated."
+    ],
+    "answer": 1,
+    "explanation": "Frustration alone is not an escalation trigger when the issue is within the agent's capability. The agent should acknowledge how the customer feels, offer to resolve the refund immediately, and escalate only if the customer then makes clear that they want a human. This resolves the case at first contact while still respecting the customer's preference if they express it.",
+    "rationale": [
+      "Frustration is not a request for a human, and treating it as one sends simple, resolvable cases to the queue.",
+      "",
+      "Resolving without acknowledging a third-contact complaint ignores the customer's frustration and gives them no opening to say they would prefer a person.",
+      "Sentiment is an unreliable proxy for whether a case needs a human, so a higher threshold still misroutes cases, only fewer of them."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.2-004",
+    "domain": 5,
+    "task": "5.2",
+    "scenario": 1,
+    "stem": "Logs from a 34-turn chat show the agent investigating a payment that has shown as 'pending' for nine days. It called `get_customer` and `lookup_order` eleven times, received the same unresolved status each time, asked the customer to reconfirm the same details three times and offered general advice, after which the customer left. Your escalation criteria currently cover only explicit requests for a human and refunds above the agent's limit.\n\nWhich escalation criterion should you add?",
+    "options": [
+      "Escalate when the conversation exceeds 20 turns, since long chats indicate that a case is too complex for the agent.",
+      "Escalate when the agent's self-rated confidence in its next response falls below 6 on a 10-point scale.",
+      "Escalate when repeated tool calls and questions stop producing new information that advances the case.",
+      "Escalate when the customer's messages show rising negative sentiment across three or more consecutive turns."
+    ],
+    "answer": 2,
+    "explanation": "Inability to make meaningful progress is one of the core escalation triggers, alongside explicit requests for a human and policy gaps. When repeated tool calls return the same unresolved state and the agent is re-asking for details it already holds, the case needs someone with other tools or authority, and the escalation should carry a summary of what was checked. A progress-based criterion targets this failure without penalising long but productive conversations.",
+    "rationale": [
+      "Turn count is a poor proxy, because many long conversations are progressing well and some stalled ones are short.",
+      "Self-reported confidence is poorly calibrated, and an agent stuck in a loop can remain confident that its next step will help.",
+      "",
+      "Sentiment measures the customer's mood rather than the state of the case, and it reacts only after the experience has already gone wrong."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.2-005",
+    "domain": 5,
+    "task": "5.2",
+    "scenario": 1,
+    "stem": "A customer writes, 'Just cancel it and give me my money back.' Their account has an annual subscription that renewed three days ago for £119 and an unshipped order, B-2231, for £46, and nothing earlier in the chat says which one they mean. The agent cancelled the subscription and refunded £119, but the customer had meant the order and wanted to keep the subscription.\n\nWhich behaviour should the agent have followed?",
+    "options": [
+      "Act on the most recent transaction on the account, since that is the most likely subject of a short request.",
+      "Cancel and refund both items, since that guarantees the one the customer meant is included in the action.",
+      "Escalate to a human, since the request is ambiguous and the actions involved cannot easily be reversed.",
+      "Ask which item the customer means, naming the subscription and order B-2231, before taking any action."
+    ],
+    "answer": 3,
+    "explanation": "When a request could refer to more than one item and the resulting actions differ and are hard to undo, the agent should ask a short clarifying question that names the candidates. One question resolves the ambiguity, keeps the case at first contact and avoids an irreversible refund on the wrong item. Guessing, even from a sensible heuristic, risks exactly the outcome in the logs.",
+    "rationale": [
+      "Recency is a heuristic, and here the most recent transaction (the renewal) was the wrong choice.",
+      "Acting on both cancels something the customer wanted to keep and creates a second error to unwind.",
+      "One clarifying question resolves this within the agent's capability, so escalating adds delay and lowers first-contact resolution.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.2-006",
+    "domain": 5,
+    "task": "5.2",
+    "scenario": 6,
+    "stem": "Your system extracts lease terms into a schema with a required `commencement_date` field, which sets the billing start date downstream. In about 6% of leases the cover page states one commencement date and clause 3.1 states another, and the model silently outputs one of them. The legal team confirms that neither location takes precedence and that the contracts team must resolve any conflict.\n\nWhich change best handles these documents?",
+    "options": [
+      "Instruct the model to always use the date in the clause text, because the body of a contract is usually drafted more carefully.",
+      "Let the output record both dates with their locations and a review flag, and route flagged leases to the contracts team.",
+      "Run the extraction twice and accept the date only when both runs agree, otherwise keeping the date from the first run.",
+      "Add a validation retry that sends the lease back to the model with a note asking it to check the commencement date again."
+    ],
+    "answer": 1,
+    "explanation": "When a document contains genuinely conflicting values and no rule says which one wins, the extraction should surface the ambiguity rather than resolve it by guesswork. Recording both candidate dates with their locations and a review flag lets the contracts team decide quickly and keeps an unverified date out of billing. The schema has to allow this, for example by making the single date nullable alongside a field for conflicting candidates.",
+    "rationale": [
+      "A precedence rule contradicts the legal team's guidance, so it would silently choose the wrong date for some leases.",
+      "",
+      "Two runs can agree on the same arbitrary choice, and agreement says nothing about which date the contracts team would accept.",
+      "Asking the model to look again cannot resolve a conflict that exists in the source document itself."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.2-007",
+    "domain": 5,
+    "task": "5.2",
+    "scenario": 6,
+    "stem": "Your invoice extraction prompt tells the model to 'set `needs_review` to true if anything about the document is unclear'. The model now flags 38% of invoices, mostly for harmless features such as handwritten initials or a faint received stamp, while some invoices whose line items do not add up to the stated total pass unflagged. Reviewers are overwhelmed and have started to skim.\n\nWhat is the most effective change?",
+    "options": [
+      "Strengthen the wording to 'flag only when the document is very unclear' so that the model sets a higher bar.",
+      "Have a second model instance review every flagged invoice and remove any flags it considers unnecessary.",
+      "List explicit flagging criteria and add few-shot examples of invoices that should and should not be flagged.",
+      "Cap the share of flagged invoices at 10% each day by passing through the flags with the lowest priority."
+    ],
+    "answer": 2,
+    "explanation": "A vague instruction such as 'anything unclear' leaves the model to invent its own threshold, which produces both over-flagging and missed problems. Stating the conditions that warrant review (for example, line items that do not sum to the total, an illegible amount or a missing required field) and showing few-shot examples of borderline invoices on each side sets the decision boundary directly. The line-item arithmetic can also be checked in code, which complements the explicit criteria.",
+    "rationale": [
+      "Stronger adjectives are still vague, so the model's threshold shifts unpredictably and real arithmetic mismatches can still pass.",
+      "A second pass trims some over-flagging but never sees the mismatched invoices that were not flagged, and it adds cost without fixing the vague criterion.",
+      "",
+      "An arbitrary cap lets genuine problems through on busy days and does nothing to improve which invoices are flagged."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.2-008",
+    "domain": 5,
+    "task": "5.2",
+    "scenario": 6,
+    "stem": "Your accounts payable pipeline extracts supplier invoices into an invoice schema and posts them to the ERP system. About 3% of the documents arriving in the mailbox are credit notes, statements of account or remittance advices, and the model forces them into the invoice schema, so several credit notes have entered the ERP as positive invoices and been paid.\n\nWhich change best handles documents like these?",
+    "options": [
+      "Classify each document's type first, with an 'other' category, and send anything that is not an invoice for review.",
+      "Add few-shot examples of credit notes to the invoice prompt so that the model learns to enter their amounts as negatives.",
+      "Add a validation rule that rejects any extraction whose total is not positive, and discard the rejected documents.",
+      "Add a validation rule that flags any extraction without an invoice number, and post the remaining documents as usual."
+    ],
+    "answer": 0,
+    "explanation": "The pipeline's instructions are silent on document types other than invoices, so the model improvises by forcing them into the only schema it has. An explicit classification step with an 'other' category makes the gap visible and routes those documents to a person instead of the ERP. Credit notes can later be given their own schema if the volume justifies it.",
+    "rationale": [
+      "",
+      "Examples for credit notes cover one document type and still force statements and remittance advices into the invoice schema.",
+      "The faulty credit notes were extracted with positive totals, so this rule would not catch them, and discarding documents loses them altogether.",
+      "Credit notes and statements usually carry reference numbers that pass for invoice numbers, so a rule aimed at the symptom lets many of them through."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.2-009",
+    "domain": 5,
+    "task": "5.2",
+    "scenario": 6,
+    "stem": "After extraction, each invoice's `vendor_name` is matched against the vendor master file to choose the payee. 'Northwind' matches four records (Northwind Ltd, Northwind GmbH, Northwind Traders Ltd and Northwind Logistics Ltd), and the matcher picks the closest string, so about 2% of payments go to the wrong entity. Almost every invoice also shows the supplier's VAT registration number.\n\nWhich change most effectively resolves these ambiguous matches?",
+    "options": [
+      "Keep the closest-string match but require a similarity score of at least 0.9 before the payment is approved.",
+      "Pick the matching vendor that the business has paid most often, since it is the most likely intended payee.",
+      "Route every invoice with more than one candidate vendor to human review, whatever else the invoice contains.",
+      "Also extract the VAT number and match on it, sending invoices with no unique match to review with the candidates."
+    ],
+    "answer": 3,
+    "explanation": "Several plausible matches call for an additional identifier rather than a heuristic choice. The VAT registration number is already on the document and identifies the legal entity uniquely, so extracting it resolves almost every case automatically, and the few that remain ambiguous go to a reviewer together with the candidate records. This mirrors asking a customer for another identifier when a lookup returns several accounts.",
+    "rationale": [
+      "A similarity threshold is still a heuristic on the name, and 'Northwind Ltd' and 'Northwind Traders Ltd' can both score highly.",
+      "Payment frequency says nothing about who issued this invoice, so it systematically misroutes payments meant for less frequent suppliers.",
+      "Sending every multi-match invoice to review ignores the identifier already on the page and creates avoidable manual work.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.2-010",
+    "domain": 5,
+    "task": "5.2",
+    "scenario": 6,
+    "stem": "Your pipeline extracts supplier invoices from the UK, the US and continental Europe and writes every date in ISO 8601 format. Dates such as 03/04/2026 are ambiguous, and about 4% of extracted due dates are wrong by months, causing late-payment penalties. Many affected invoices contain another date that settles the format, such as 17/04/2026 on the same page, or the month written out in the payment terms.\n\nWhich instruction best handles ambiguous dates?",
+    "options": [
+      "Interpret every ambiguous date as day first, since most of the company's suppliers are based in the UK and Europe.",
+      "Settle the format from unambiguous evidence in the document, and flag the date for review with its raw text if none exists.",
+      "Reject any invoice that contains an ambiguous date and return it to the supplier with a request for a corrected copy.",
+      "Extract each invoice twice and accept the interpretation of the date only when both extraction runs produce the same value."
+    ],
+    "answer": 1,
+    "explanation": "Ambiguity should be resolved from evidence where evidence exists and escalated where it does not. Another date in the same document such as 17/04/2026, or a written-out month, fixes the format, so the model can interpret 03/04/2026 correctly. When nothing in the document settles it, keeping the raw text and flagging the field lets a reviewer decide instead of the pipeline guessing.",
+    "rationale": [
+      "A blanket day-first rule is a heuristic that misreads the US suppliers' dates, which is the error being reported.",
+      "",
+      "Rejecting invoices whose format the document itself settles creates needless supplier friction and payment delays.",
+      "Two runs can share the same misreading, so agreement between them does not resolve the ambiguity."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.2-011",
+    "domain": 5,
+    "task": "5.2",
+    "scenario": 1,
+    "stem": "The support agent can look up orders, change delivery addresses, rebook deliveries and refund up to £200 under a written policy covering refunds, replacements and delivery problems. The team is choosing situations from recent transcripts to use as escalation examples in the system prompt.\n\nIn which two situations should the agent call `escalate_to_human`?",
+    "options": [
+      "A customer writes in capitals that a parcel is two days late, and the agent can track it and rebook delivery in one step.",
+      "`get_customer` returns three accounts for the name the customer gave, and the customer has not offered other details.",
+      "A customer asks to speak to a person about changing their delivery address, which the agent could change in one step.",
+      "The agent rates its own confidence at 5 out of 10 on a standard return that falls clearly within the 30-day policy.",
+      "A customer asks to be compensated for a day off work spent waiting in, and the policy says nothing about lost time."
+    ],
+    "answer": [
+      2,
+      4
+    ],
+    "explanation": "An explicit request for a human should be honoured immediately, even when the agent could make the address change itself. A request for compensation for lost time falls into a gap in the policy, which covers refunds, replacements and delivery problems but says nothing about consequential losses, so a human should decide rather than the agent improvising. Each is an escalation trigger in its own right.",
+    "rationale": [
+      "Anger is not a reliable proxy for complexity, so the agent should acknowledge the frustration and offer the rebooking it can complete, escalating only if the customer then asks for a person.",
+      "Several matching accounts call for asking the customer for another identifier, such as an email address or order number, not for a hand-off.",
+      "",
+      "Self-reported confidence is an unreliable proxy for case complexity, and a standard return within policy is one the agent should resolve itself.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

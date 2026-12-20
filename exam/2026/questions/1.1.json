@@ -1,0 +1,469 @@
+[
+  {
+    "id": "legris-013",
+    "domain": 1,
+    "task": "1.1",
+    "scenario": 1,
+    "stem": "You are building a customer support agent using the Claude Agent SDK. The agent processes billing disputes by calling tools like `lookup_order`, `get_invoice`, and `process_refund`. A code review notes that after each tool call, your loop checks whether Claude's response text contains the phrase \"I have completed\" to decide whether to stop.\n\nWhat is the primary problem with this loop termination approach?",
+    "options": [
+      "The agent will never terminate because `process_refund` always returns a success message that prevents \"I have completed\" from appearing.",
+      "Relying on natural language signals in the assistant's text is unreliable; the correct approach is to inspect `stop_reason` and only terminate when it equals `\"end_turn\"`.",
+      "The loop should terminate as soon as any tool call fails, since continuing after a failure will corrupt the conversation history.",
+      "Checking response text is only valid in synchronous mode; you must use a callback handler for proper loop control in async contexts."
+    ],
+    "answer": 1,
+    "explanation": "Inspecting `stop_reason` is the canonical method for agentic loop control, continuing while it is `\"tool_use\"` and stopping when it is `\"end_turn\"`. Natural language phrases such as \"I have completed\" are unreliable termination signals, because Claude's phrasing varies across responses and prompt updates.",
+    "rationale": [
+      "Tool results do not dictate what Claude writes, and the real flaw is relying on a phrase at all, whether or not it ever appears.",
+      "",
+      "A failed tool call should go back to Claude as a `tool_result` with `is_error` set so that it can recover, and continuing after one does not corrupt the history.",
+      "Loop control rests on `stop_reason` in synchronous and asynchronous code alike, so the execution model is not the problem."
+    ],
+    "source": "legris",
+    "sourceRef": "Q13",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-014",
+    "domain": 1,
+    "task": "1.1",
+    "scenario": 4,
+    "stem": "A developer productivity agent investigates bug reports by calling `search_codebase`, `read_file`, and `run_tests`. During a code review, a colleague proposes adding an iteration cap: if the loop has not finished after 15 tool calls, terminate with a generic \"investigation incomplete\" response.\n\nWhat is the correct characterisation of this design?",
+    "options": [
+      "Iteration caps are the recommended primary stopping mechanism, because they reliably prevent runaway costs in production.",
+      "Iteration caps are a reasonable safety boundary but should not be the primary stopping mechanism; `stop_reason: \"end_turn\"` remains the authoritative signal.",
+      "The iteration cap should be replaced with a time-based timeout, since token counts are a more reliable measure of completion than iteration count.",
+      "Iteration caps are unnecessary if the system prompt instructs the agent to always request only the minimum tools needed."
+    ],
+    "answer": 1,
+    "explanation": "The loop should end primarily when `stop_reason` is `\"end_turn\"`, which signals that the model has finished its task. An iteration cap is a sensible guardrail against runaway loops, but as the primary stopping mechanism it cuts off legitimate multi-step investigations and returns a generic response instead of an answer.",
+    "rationale": [
+      "Recommended practice treats a cap as a backstop, because a cap that drives termination ends long investigations before they finish.",
+      "",
+      "A time limit is another safety bound rather than a signal of completion, and the claim confuses elapsed time with token counts.",
+      "Even a well-prompted agent may legitimately need many tool calls for a complex investigation, so a prompt cannot replace a safety bound."
+    ],
+    "source": "legris",
+    "sourceRef": "Q14",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-015",
+    "domain": 1,
+    "task": "1.1",
+    "scenario": 3,
+    "stem": "Your multi-agent research system's agentic loop appends each tool result to the conversation history before sending the next request. Every tool returns text, such as search snippets and document extracts. A teammate suggests instead storing all tool results in a separate database and providing only a summary to the model at each iteration, rather than the full result.\n\nUnder what condition would this change most likely degrade agent performance?",
+    "options": [
+      "When the tool results contain binary data, such as images or file attachments, that a text summary cannot capture.",
+      "When the model must reason across several earlier results to choose its next action, as summaries may drop details it needs.",
+      "When the number of tool calls per session exceeds 10, since longer conversation histories slow down every API request.",
+      "When tools return results in under 200ms, since such fast results make appending them to the history redundant."
+    ],
+    "answer": 1,
+    "explanation": "The agentic loop relies on tool results being present in the conversation history, so that the model can reason about what it has already found before choosing its next action. A summary can omit field values, error codes or conditional details that the model needs to decide correctly, especially when it must compare several results.",
+    "rationale": [
+      "Every tool here returns text, so binary content is not the risk, and the loss comes from what a summary leaves out.",
+      "",
+      "Ten tool calls is not a recognised threshold for degradation, and long histories are managed by trimming verbose content rather than by summarising every result.",
+      "Result latency has no bearing on whether the model needs the content of a result in its history."
+    ],
+    "source": "legris",
+    "sourceRef": "Q15",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.1-001",
+    "domain": 1,
+    "task": "1.1",
+    "scenario": 1,
+    "stem": "Your support agent's loop sends each request to the Messages API and then runs `if any(b.type == \"text\" for b in response.content): return reply(response)`. Logs show that when a customer asks about a late delivery, Claude responds with the text \"Let me check that order for you\" followed by a `lookup_order` tool call, and the customer receives only that sentence.\n\nWhat is the most effective fix?",
+    "options": [
+      "Instruct Claude in the system prompt never to write explanatory text in the same response as a call to `lookup_order`.",
+      "Strip all text blocks from each response before the check so that only tool calls remain while Claude is still working.",
+      "Branch on `stop_reason`, running tools while it is `\"tool_use\"` and replying only once it is `\"end_turn\"`.",
+      "Reply to the customer only when the text block is longer than 200 characters, since status updates are usually short."
+    ],
+    "answer": 2,
+    "explanation": "A single response can contain both text and a `tool_use` block, so the presence of text says nothing about whether Claude has finished. `stop_reason` is the authoritative signal, where `\"tool_use\"` means run the tools and return the results, and `\"end_turn\"` means the turn is complete. Treating assistant text as a completion indicator is a recognised anti-pattern for agentic loops.",
+    "rationale": [
+      "A prompt rule is probabilistic and leaves the loop unchanged, so any response that mixes text and a tool call would still be misread.",
+      "Removing text also removes the final answer, so the check would never fire and the loop would still lack a reliable completion signal.",
+      "",
+      "Text length is a natural-language heuristic that misfires on short final answers and long status updates alike."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.1-002",
+    "domain": 1,
+    "task": "1.1",
+    "scenario": 1,
+    "stem": "Claude often calls `get_customer` and `lookup_order` together in one response. Your loop executes only the first `tool_use` block it finds, appends that result and sends the next request. Roughly a third of conversations now fail with a 400 error stating that `tool_use` ids were found without `tool_result` blocks immediately after.\n\nWhich change fixes the root cause?",
+    "options": [
+      "Execute every `tool_use` block and return one matching `tool_result` for each in the next user message.",
+      "Set `disable_parallel_tool_use` to true in `tool_choice` so that Claude requests at most one tool in each response.",
+      "Append the second call's output as a plain text block in the user message, placed after the first `tool_result` block.",
+      "Remove the second tool call from Claude's message before resending, so that the history contains only answered calls."
+    ],
+    "answer": 0,
+    "explanation": "Every `tool_use` block in an assistant message needs a corresponding `tool_result` block, matched by `tool_use_id`, in the user message that immediately follows. Running all requested tools and returning all of their results together keeps the history valid and preserves the speed benefit of parallel calls. A tool that fails still gets a `tool_result`, with `is_error` set to true.",
+    "rationale": [
+      "",
+      "Turning off parallel tool use hides the bug by preventing the pattern that exposes it, and slows every conversation that would have benefited from concurrent lookups.",
+      "A text block cannot stand in for a `tool_result`, so the API still sees an unanswered `tool_use` id and rejects the request.",
+      "Rewriting Claude's message corrupts the record of what the model asked for and throws away a lookup it needed."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.1-003",
+    "domain": 1,
+    "task": "1.1",
+    "scenario": 1,
+    "stem": "During a payment gateway outage, `process_refund` raises a timeout exception. Your loop catches any tool exception, ends the session and sends the customer a generic \"Something went wrong, please contact us again later\" message. The support lead wants the agent to handle these failures as a human agent would, for example by explaining the delay or offering escalation.\n\nWhich loop change best supports this?",
+    "options": [
+      "Retry `process_refund` automatically inside the loop until it succeeds, without telling Claude that a failure occurred.",
+      "Call `escalate_to_human` from the exception handler for every tool failure, bypassing Claude's judgement for that turn.",
+      "Add a system prompt instruction telling Claude to apologise and offer escalation whenever a refund cannot be processed.",
+      "Return the failure to Claude as a `tool_result` with `is_error` set and a clear message, and let the loop continue."
+    ],
+    "answer": 3,
+    "explanation": "A tool failure is information the model needs to choose its next step. Sending it back as a `tool_result` with `is_error: true` keeps the loop alive, so Claude can retry, explain the delay or call `escalate_to_human` as the situation warrants. A descriptive message, such as one saying the gateway timed out and no refund was applied, helps it choose well.",
+    "rationale": [
+      "Silent, unbounded retries can hang the conversation during an outage and hide a fact Claude needs to set the customer's expectations.",
+      "Escalating every failure removes the agent's ability to recover from transient errors and works against the first-contact resolution target.",
+      "The loop ends before Claude ever sees the failure, so an instruction about how to react to it can never take effect.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.1-004",
+    "domain": 1,
+    "task": "1.1",
+    "scenario": 1,
+    "stem": "The first version of your support agent runs a fixed sequence for every request, calling `get_customer`, then `lookup_order`, then asking Claude to draft a reply. Simple order-status queries go well, but account lockouts and billing disputes often end with irrelevant order details and no useful action, and the team keeps adding `if` branches for new request types.\n\nWhich redesign best fits the agent's goals?",
+    "options": [
+      "Add a classifier that maps each request type to its own fixed tool sequence, and maintain one sequence per category.",
+      "Give Claude the tools in an agentic loop so that it chooses each next call from the request and the results so far.",
+      "Keep the fixed pipeline and add a final step that asks Claude whether the request is resolved before it replies.",
+      "List the preferred tool order for each request type in the system prompt and ask Claude to follow it strictly."
+    ],
+    "answer": 1,
+    "explanation": "High-ambiguity requests need the next action to depend on what earlier results revealed, which is what model-driven decision-making in an agentic loop provides. Pre-configured sequences suit narrow, predictable flows but grow brittle as request types multiply. Where a business rule must always hold, such as verifying the customer before a refund, enforce it programmatically around the loop rather than fixing the whole path in advance.",
+    "rationale": [
+      "A classifier with per-category pipelines is still a pre-configured decision tree, and it breaks on requests that span categories or reveal new facts midway.",
+      "",
+      "A resolution check at the end cannot change which tools were called, so account and billing cases still lack the information they need.",
+      "A strict ordering in the prompt recreates the decision tree in prose and stops Claude adapting when a result changes what the case requires."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.1-005",
+    "domain": 1,
+    "task": "1.1",
+    "scenario": 1,
+    "stem": "Your loop treats any `stop_reason` other than `\"tool_use\"` as completion. When Claude writes a long case summary as the `summary` argument to `escalate_to_human`, some responses arrive with `stop_reason` set to `\"max_tokens\"` and an incomplete `tool_use` block, and the customer receives a half-finished sentence instead of being escalated.\n\nWhat is the best way to handle this?",
+    "options": [
+      "Parse the partial `tool_use` input as well as possible and call `escalate_to_human` with whichever fields arrived intact.",
+      "Treat `\"max_tokens\"` like `\"end_turn\"` but add a note to the customer explaining that the reply had to be shortened.",
+      "Detect `\"max_tokens\"` explicitly and retry the request with a higher `max_tokens` value so that the tool call is complete.",
+      "Ask Claude in the system prompt to keep escalation summaries short so the output never exceeds the token limit."
+    ],
+    "answer": 2,
+    "explanation": "`\"max_tokens\"` means the response was cut off, not that Claude finished. When the truncated content ends in an incomplete `tool_use` block, Anthropic's documented remedy is to retry with a higher `max_tokens` so that Claude can emit the whole call. A loop should handle each stop reason it can receive rather than treating everything except `\"tool_use\"` as success.",
+    "rationale": [
+      "Executing a truncated call risks escalating with missing or malformed fields, and the summary the human agent relies on may be cut short.",
+      "The turn is not complete, so presenting it as finished leaves the customer without the escalation they needed.",
+      "",
+      "A brevity instruction lowers the frequency but gives no guarantee, and the loop would still mishandle the next truncated response."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.1-006",
+    "domain": 1,
+    "task": "1.1",
+    "scenario": 1,
+    "stem": "Your support agent runs on the Agent SDK with `max_turns` set to 25 as a safety bound. Your handler reads `message.result` from the final `ResultMessage` and sends it to the customer. In a handful of complex billing disputes the run stops at the limit, and those customers receive an empty reply.\n\nWhat should the handler do?",
+    "options": [
+      "Branch on the `ResultMessage` subtype and route `error_max_turns` runs to a human with the case details gathered so far.",
+      "Remove `max_turns` entirely so that every billing dispute can run for as many turns as it needs in order to finish.",
+      "Send the text of the last assistant message to the customer, since it usually describes what the agent was doing.",
+      "Lower `max_turns` to 10 so that stalled disputes fail sooner and customers spend less time waiting for an answer."
+    ],
+    "answer": 0,
+    "explanation": "The `result` field is present only on the `success` subtype, so code that reads it unconditionally sends an empty reply when the run ends with `error_max_turns`. The handler should branch on `subtype` and treat a turn-limit stop as unfinished work, here by handing the case to a human with what has been gathered, or by resuming the session with a higher limit. The cap itself is a sensible guardrail, provided its outcome is handled explicitly.",
+    "rationale": [
+      "",
+      "Removing the guardrail exposes the service to runaway loops and does nothing about the reply handling that produced empty messages.",
+      "The last assistant message is typically a mid-task note or tool request rather than an answer, so sending it would confuse the customer.",
+      "A lower cap makes the problem more frequent and leaves the empty-reply bug in place."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.1-007",
+    "domain": 1,
+    "task": "1.1",
+    "scenario": 3,
+    "stem": "To save tokens, the web search subagent's loop appends only the `tool_result` blocks to `messages` after each search, discarding the assistant message that requested them. Every second iteration now fails with a 400 error about `tool_result` blocks that reference unknown `tool_use` ids.\n\nWhat is the correct way to build the next request?",
+    "options": [
+      "Keep discarding the assistant message but copy each `tool_use` id into a text note at the top of the user message.",
+      "Replace each `tool_result` with a plain user text message summarising the search, so that no ids need to match.",
+      "Start each iteration as a fresh single-turn request containing the original query and only the latest search result.",
+      "Append the assistant response unchanged, then a user message holding one `tool_result` for each `tool_use` block."
+    ],
+    "answer": 3,
+    "explanation": "Each `tool_result` must answer a `tool_use` block in the assistant message immediately before it, so the assistant content has to stay in the history exactly as returned. Keeping both halves of every exchange is also what lets the model reason about which searches it has already run. Token pressure is better handled by trimming verbose result content or by delegating, not by breaking the message structure.",
+    "rationale": [
+      "A text note is not a `tool_use` block, so the results still reference ids the API cannot find, and text placed before `tool_result` blocks is itself rejected.",
+      "Turning results into loose text throws away the pairing of call and result, so the model loses track of which query produced which findings.",
+      "Dropping earlier turns erases what the subagent has already searched, so it repeats queries and cannot build on prior results.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.1-008",
+    "domain": 1,
+    "task": "1.1",
+    "scenario": 3,
+    "stem": "The web search subagent is coded to run exactly three searches and then hand the collected results to the document analysis subagent. For narrow questions the first search already returns an authoritative source, while broad topics are left with obvious gaps that the synthesis step cannot fill.\n\nWhich change addresses both problems?",
+    "options": [
+      "Raise the fixed count to six searches so that broad topics are covered, accepting the extra cost on narrow questions.",
+      "Run the subagent as a loop in which Claude decides after each result whether to search again, refine or stop.",
+      "Have the coordinator set a search count for each query from its length before the subagent begins its work.",
+      "Run the three searches in parallel instead of in sequence so that the subagent covers more ground in the same time."
+    ],
+    "answer": 1,
+    "explanation": "A fixed number of iterations is a pre-configured sequence that cannot react to what the results contain. In a model-driven loop each tool result is appended to the history, and Claude uses it to decide whether the question is answered or another, better-targeted search is needed. A generous iteration cap can remain as a safety net, while completion is signalled by `stop_reason`.",
+    "rationale": [
+      "A bigger fixed count wastes calls on easy questions and still cannot guarantee coverage of a topic that needs more than six searches.",
+      "",
+      "Query length is a weak proxy for research difficulty, and the count is still fixed before any result has been seen.",
+      "Parallelism changes speed, not judgement, so the subagent still cannot tell whether it has found enough."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.1-009",
+    "domain": 1,
+    "task": "1.1",
+    "scenario": 3,
+    "stem": "The web search subagent uses Anthropic's server-side web search tool. On complex queries some responses arrive with `stop_reason` set to `\"pause_turn\"`, and your loop, which continues only on `\"tool_use\"`, passes these partial findings straight to synthesis.\n\nHow should the loop handle `\"pause_turn\"`?",
+    "options": [
+      "Treat it as `\"end_turn\"` and pass the findings to synthesis with a note that the search may have been cut short.",
+      "Raise `max_tokens` and rerun the original request from scratch, discarding the paused response and its results.",
+      "Append the paused response unchanged as an assistant message and send the request again so Claude can continue.",
+      "Return a `tool_result` block for the web search call so that the loop proceeds exactly as it does for `\"tool_use\"`."
+    ],
+    "answer": 2,
+    "explanation": "`\"pause_turn\"` means the server-side sampling loop reached its iteration limit while running a server tool such as web search, so the turn is unfinished. The documented handling is to add the response content unchanged as an assistant message and resend with the same `tools`, letting Claude pick up where it paused. Treating it as completion forwards incomplete research.",
+    "rationale": [
+      "The turn is not finished, so forwarding partial findings guarantees gaps that synthesis cannot repair.",
+      "The pause comes from the server tool's iteration limit rather than output length, and rerunning from scratch throws away the searches already done.",
+      "",
+      "Server tools are executed by the API, so you never send `tool_result` blocks for them."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.1-010",
+    "domain": 1,
+    "task": "1.1",
+    "scenario": 3,
+    "stem": "The document analysis subagent often requests four `read_document` calls in one response. Your loop runs them and then appends each `tool_result` in its own user message. Over a long session Claude stops batching reads and requests one document per turn, which roughly triples the subagent's run time.\n\nWhat is the most likely cause?",
+    "options": [
+      "Separate user messages for each result teach Claude to call one tool at a time, so all results belong in one message.",
+      "The documents are too large for parallel reading, so Claude falls back to sequential calls once context usage grows.",
+      "Parallel tool use switches itself off after the first few turns unless `tool_choice` is set to `\"any\"` on each request.",
+      "The `read_document` tool lacks a `batch` parameter, so Claude cannot ask for several documents in a single response."
+    ],
+    "answer": 0,
+    "explanation": "Anthropic's guidance is that all results for a batch of parallel calls go back together in a single user message. Splitting them across messages builds a history in which every call is answered on its own, and Claude follows that pattern by issuing one call per turn. Fixing the append step restores batched reads without any prompt change.",
+    "rationale": [
+      "",
+      "Context growth does not switch off parallel calls, and the symptom follows the message format rather than document size.",
+      "Parallel tool use stays on unless you disable it, and forcing `\"any\"` would make Claude call a tool every turn rather than restore batching.",
+      "Claude was already batching by issuing several separate calls in one response, which needs no special parameter."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.1-011",
+    "domain": 1,
+    "task": "1.1",
+    "scenario": 3,
+    "stem": "The web search subagent's loop exits as soon as a search returns zero results, on the assumption that nothing more can be found. Analysts notice that reports on niche topics are thin, and transcripts show the subagent stopping after one overly specific query such as `\"2024 cobalt tariff Kinshasa artisanal mines EU directive\"`.\n\nWhat should the loop do instead?",
+    "options": [
+      "Retry the identical query up to three times, because empty results from search APIs are often transient failures.",
+      "Stop on empty results but have the coordinator add a warning to the report that the topic is under-researched.",
+      "Replace the empty result with results from a cached generic query on the same topic before continuing the loop.",
+      "Return the empty result as a `tool_result` and let Claude decide whether to broaden the query, try another angle or stop."
+    ],
+    "answer": 3,
+    "explanation": "An empty result is information. Returned to Claude as a normal `tool_result`, it tells the model that the query was too narrow, so it can reformulate. The loop's job is to execute tools and feed back results until `stop_reason` is `\"end_turn\"`, while the judgement about whether more searching is worthwhile belongs to the model.",
+    "rationale": [
+      "Repeating an over-specific query returns the same nothing, wasting calls without changing the outcome.",
+      "A warning documents the gap instead of closing it, when a broader query would usually have found material.",
+      "Silently substituting other results misleads the model about what its query returned and can bring irrelevant sources into the citations.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.1-012",
+    "domain": 1,
+    "task": "1.1",
+    "scenario": 3,
+    "stem": "The synthesis subagent runs on Claude Sonnet 4.6. To stop it answering from memory, a developer sets `tool_choice` to `{\"type\": \"any\"}` on every request in its loop. The subagent now gathers good evidence but never finishes on its own, and every run ends when the 30-iteration safety cap is reached, still calling `verify_claim`.\n\nWhat is the best fix?",
+    "options": [
+      "Lower the safety cap to 10 iterations so that runs finish sooner while still collecting a reasonable amount of evidence.",
+      "Force tool use only where needed, such as the first request, then use `\"auto\"` so that Claude can end its turn.",
+      "Check the assistant's text for a phrase such as \"Synthesis complete\" and exit the loop as soon as it appears.",
+      "Switch `tool_choice` to `{\"type\": \"tool\", \"name\": \"verify_claim\"}` so that Claude focuses on one tool at a time."
+    ],
+    "answer": 1,
+    "explanation": "With `tool_choice` set to `\"any\"`, Claude must call a tool in every response, so it can never return `\"end_turn\"` and the loop's normal exit is unreachable. Forcing a tool on the opening request, or wherever evidence gathering must start, and reverting to `\"auto\"` lets Claude stop once it has what it needs, so the cap returns to being a safety net rather than the de facto exit. In current releases forced tool use depends on the model, since Claude Opus 5.5, Sonnet 5.5, Fable 5.1 and 5.2 and Mythos 5.1 and 5.2 reject `\"any\"` and named-tool choices with a 400 error, while models such as Haiku 4.5 and Sonnet 4.6 accept them.",
+    "rationale": [
+      "A lower cap only truncates runs sooner, so every synthesis still ends on the cap rather than on completion.",
+      "",
+      "Phrase-matching is an unreliable completion signal, and under forced tool use every response still carries a tool call, so the loop would exit with that call unanswered.",
+      "Forcing a specific tool is still forced tool use, so Claude still cannot finish with `\"end_turn\"`."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.1-013",
+    "domain": 1,
+    "task": "1.1",
+    "scenario": 4,
+    "stem": "Your codebase exploration agent builds each tool-result message as a `tool_result` block followed by a text block reading \"Here is the output. Continue with the task.\" After a few iterations Claude starts returning empty responses with `stop_reason` set to `\"end_turn\"`, often straight after a `Grep` result, and investigations stop early.\n\nWhat is the most likely cause?",
+    "options": [
+      "The `Grep` results are too large, so Claude runs out of output tokens and returns an empty message instead of continuing.",
+      "The text block should come before the `tool_result` blocks, because the API reads instructions before results.",
+      "The text after each `tool_result` sets a pattern of user input after every tool use, so Claude hands back the turn.",
+      "An empty `\"end_turn\"` means the model has finished, so the loop is correct and each task was already complete."
+    ],
+    "answer": 2,
+    "explanation": "Anthropic's documentation names text added immediately after tool results as a common cause of empty `\"end_turn\"` responses. The history then shows a user remark after every tool result, and Claude follows that pattern by ending its turn. Sending only the `tool_result` blocks fixes it, whereas resending the empty response unchanged would not help.",
+    "rationale": [
+      "Running out of output tokens produces `\"max_tokens\"`, not an empty `\"end_turn\"`, and large inputs do not cause this pattern.",
+      "Text placed before `tool_result` blocks is rejected with a 400 error, because results must come first in the user message.",
+      "",
+      "Here `\"end_turn\"` is an artefact of the message pattern rather than evidence of completion, as the unfinished investigations show."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.1-014",
+    "domain": 1,
+    "task": "1.1",
+    "scenario": 4,
+    "stem": "The productivity agent's custom `run_tests` tool returns only the process exit code, so a failing run of the 2,400-test suite reaches Claude as the string `\"1\"`. Transcripts show Claude rerunning the tests repeatedly, opening files at random and eventually guessing at a fix.\n\nWhich change would most improve the loop's effectiveness?",
+    "options": [
+      "Add a system prompt rule telling Claude to read the test files before rerunning `run_tests` after any failure.",
+      "Cap `run_tests` at two calls per session so that Claude cannot keep rerunning the suite while it hunts for the fault.",
+      "Return the full unfiltered console output of the test runner, including every passing test, for complete context.",
+      "Return the failing test names, assertion messages and relevant stack trace lines in the `tool_result` content."
+    ],
+    "answer": 3,
+    "explanation": "The model can reason only about what the tool result tells it. An exit code says that something failed but not what, so Claude falls back on trial and error. Returning the specific failures, with assertion messages and the trace lines that matter, gives the next iteration the evidence it needs while keeping context lean.",
+    "rationale": [
+      "Reading test files without knowing which test failed is still guesswork, and a prompt rule cannot supply missing data.",
+      "Capping calls limits the waste but leaves Claude just as uninformed about why the suite failed.",
+      "Thousands of passing-test lines bury the few failures and consume context that later iterations will need.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.1-015",
+    "domain": 1,
+    "task": "1.1",
+    "scenario": 4,
+    "stem": "A boilerplate generator built on the Agent SDK runs with `max_turns=5`. On a typical task the logs show five turns that each call `Write` or `Edit`, with every file correct, followed by a `ResultMessage` whose subtype is `error_max_turns` and no summary for the engineer.\n\nWhat explains this outcome?",
+    "options": [
+      "An SDK run ends only when Claude calls a completion tool, so a run without one always continues to the turn limit.",
+      "The final text-only response counts as a turn too, so the limit needs headroom beyond the tool-calling turns.",
+      "Five tool-calling turns show that the task was too large, so the engineer should split it across several sessions.",
+      "Reaching the limit means Claude judged the work unfinished, so the run should be resumed with a request to review it."
+    ],
+    "answer": 1,
+    "explanation": "In the Agent SDK a turn is one pass through the loop, and the final text-only response counts as a turn in its own right. Five tool-calling turns therefore need `max_turns` of at least six, or the run ends with `error_max_turns` and no final response. Size the cap as a safety bound with comfortable headroom above legitimate workloads, and handle the subtype explicitly.",
+    "rationale": [
+      "The SDK loop ends when Claude produces a response with no tool calls, so no special completion tool is required.",
+      "",
+      "The files were all correct, so the task fitted comfortably and splitting it would not remove the shortfall in the limit.",
+      "The cap stopped the run before Claude could write its summary, which says nothing about whether Claude judged the work unfinished."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.1-016",
+    "domain": 1,
+    "task": "1.1",
+    "scenario": 4,
+    "stem": "An engineer's codebase question-answering tool runs its own loop around the Messages API. Each iteration sends a new request containing only the original question and the latest tool output pasted as plain text, and the loop stops as soon as Claude's reply contains the word \"done\". Transcripts show Claude running the same `Grep` search several times, some runs ending on replies such as \"Once that search is done, I'll read the tests\", and others running on until the 40-iteration safety cap.\n\nWhich two changes should the engineer make to the loop?",
+    "options": [
+      "Lower the cap from 40 to 10 iterations, so that runs which never write the word \"done\" end sooner and cost less.",
+      "Keep the full history, appending each assistant response and then a `tool_result` for each of its tool calls.",
+      "Tell Claude in the system prompt never to repeat a search and to write \"done\" only once it has fully finished.",
+      "Decide whether to continue from `stop_reason`, running tools on `\"tool_use\"` and finishing on `\"end_turn\"`.",
+      "Set `tool_choice` to `\"any\"` on every request, so that Claude keeps calling tools until the work is finished."
+    ],
+    "answer": [1, 3],
+    "explanation": "Claude can only reason about results it can see, so each request must carry the conversation so far, with each assistant turn and its `tool_use` blocks followed by a user turn holding the matching `tool_result` blocks. Without that history Claude cannot tell that it already ran the `Grep` search, so it runs it again. Separately, the loop should continue while `stop_reason` is `\"tool_use\"` and finish on `\"end_turn\"`, because matching a word in Claude's text stops some runs mid-task and misses runs that finish in other words.",
+    "rationale": [
+      "A lower cap is an arbitrary stopping rule that cuts off long investigations, and it fixes neither the repeated searches nor the early stops.",
+      "",
+      "Claude cannot avoid repeating a search whose result it never sees, and a reserved word in prose remains an unreliable completion signal.",
+      "",
+      "Forcing a tool call on every request stops Claude from ever ending its turn, so every run would continue until the safety cap."
+    ],
+    "source": "claude",
+    "reviewed": null
+  },
+  {
+    "id": "claude-1.1-017",
+    "domain": 1,
+    "task": "1.1",
+    "scenario": 1,
+    "stem": "Your team is replacing the support agent's hard-coded decision tree, which maps each request category to a fixed sequence of `get_customer`, `lookup_order` and `process_refund` calls, with an agentic loop. The old tree failed on requests that crossed categories, such as a refund question that turned out to be an account lockout, and a design review is now agreeing the rules the new loop will follow.\n\nWhich two rules should the new loop follow?",
+    "options": [
+      "Let Claude choose each next tool from the request and the results so far, rather than from a category table.",
+      "Keep a lookup table from request category to tool sequence, and let Claude choose tools only for new categories.",
+      "End the loop as soon as Claude's reply asks the customer whether there is anything else that it can help with.",
+      "Stop after five iterations as the main sign of completion, since most cases need fewer than five tool calls.",
+      "Keep a generous turn limit only as a safety net, handing any case that reaches it to a human with its details."
+    ],
+    "answer": [0, 4],
+    "explanation": "Model-driven decision-making lets Claude pick each next tool from the customer's request and the results it has already seen, which handles requests that cross categories where a pre-configured sequence cannot. The loop's primary stopping signal remains `stop_reason`, ending on `\"end_turn\"`, but a generous turn limit is still sensible as a safety net, provided that reaching it hands the case to a human with the details gathered rather than counting as completion.",
+    "rationale": [
+      "",
+      "Keeping fixed sequences for known categories preserves the decision tree that failed whenever a request crossed categories.",
+      "Matching a phrase in Claude's reply is a natural language signal, so the loop would end whenever such a question appeared, even mid-case.",
+      "An arbitrary iteration count as the main signal cuts off complex cases and treats an unfinished case as resolved.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

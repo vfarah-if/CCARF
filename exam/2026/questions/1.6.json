@@ -1,0 +1,420 @@
+[
+  {
+    "id": "legris-026",
+    "domain": 1,
+    "task": "1.6",
+    "scenario": 5,
+    "stem": "You are building an automated code review system using Claude. The review must cover three aspects for every pull request: security vulnerabilities, style compliance, and performance implications. Each aspect has clear, defined criteria documented in your engineering handbook.\n\nWhich decomposition strategy is most appropriate?",
+    "options": [
+      "Use dynamic adaptive decomposition, with the agent scanning the full PR first and generating a review plan from what it finds.",
+      "Use prompt chaining with one focused pass per aspect (security, style, performance), each applying its own handbook criteria.",
+      "Use a single comprehensive pass that examines all three aspects together, so that concerns cutting across them are captured.",
+      "Run three independent agents that each review the whole PR against all three aspects, then merge and de-duplicate their outputs."
+    ],
+    "answer": 1,
+    "explanation": "When a review has predictable, well-defined aspects that must each be covered, prompt chaining with one focused pass per aspect is the appropriate pattern. Each pass gives its full attention to one set of criteria instead of dividing attention across all three, so no aspect is skimmed.",
+    "rationale": [
+      "Dynamic decomposition suits work whose structure is unknown, but here the three aspects and their criteria are fixed, so planning afresh for each PR adds overhead and lets coverage vary.",
+      "",
+      "A single pass divides attention across all three sets of criteria, which is the attention dilution that focused passes are designed to avoid.",
+      "Each agent still splits its attention across all three aspects, so the dilution remains, and running the same broad review three times triples the cost."
+    ],
+    "source": "legris",
+    "sourceRef": "Q26",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-027",
+    "domain": 1,
+    "task": "1.6",
+    "scenario": 4,
+    "stem": "An engineering team asks you to design a Claude-based system to investigate a production incident. The system must root-cause a bug that was introduced somewhere in the past two weeks across an unknown set of files and services. The scope of the investigation cannot be known in advance.\n\nWhich decomposition approach is most appropriate?",
+    "options": [
+      "Use prompt chaining, running a fixed sequence of investigation steps (check logs, read configs, trace service calls) in order.",
+      "Use dynamic adaptive decomposition, mapping the affected services and symptom timeline first, then creating subtasks from each finding.",
+      "Split the work between two agents, one reading logs and one reading source code, each reporting separately to a human operator.",
+      "Search every file changed in the past two weeks in one pass and produce a ranked list of candidate files for manual review."
+    ],
+    "answer": 1,
+    "explanation": "An investigation whose scope cannot be known in advance needs dynamic adaptive decomposition, where the agent builds and reprioritises its plan from intermediate findings rather than following a fixed sequence. Mapping the affected services and the symptom timeline first gives it a basis for choosing which subtasks to pursue next.",
+    "rationale": [
+      "A fixed chain suits predictable multi-aspect work, and it cannot adapt when the investigation reveals unexpected service dependencies or anomalies.",
+      "",
+      "Two agents reporting separately to a human removes the coordinating reasoning that connects log evidence with code, leaving the synthesis to the operator.",
+      "A single ranked search is a one-pass heuristic that does not follow leads, so it hands the actual root-cause reasoning back to people."
+    ],
+    "source": "legris",
+    "sourceRef": "Q27",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.6-001",
+    "domain": 1,
+    "task": "1.6",
+    "scenario": 2,
+    "stem": "A developer asks Claude Code to \"add comprehensive tests\" to a 60,000-line legacy payments service that has almost no tests and several undocumented modules. A first attempt worked through the files alphabetically and spent most of the session writing tests for small utility helpers, while the settlement logic stayed untested.\n\nWhich approach should the developer ask for instead?",
+    "options": [
+      "Map the module structure first, rank the highest-risk areas, then follow a prioritised plan that adapts as dependencies appear.",
+      "Generate one test file per source file in a single pass, so that every module receives at least some coverage straight away.",
+      "Write a fixed list of test tasks for every module up front and have Claude complete them in order without changing the list.",
+      "Ask Claude to aim for 90% line coverage, measured after each file, and to keep adding tests until that target is reached."
+    ],
+    "answer": 0,
+    "explanation": "An open-ended goal in an unfamiliar codebase needs dynamic decomposition. Mapping the structure and ranking areas by risk puts effort where failures would hurt most, and keeping the plan adaptive lets Claude reorder the work when it discovers, for example, that settlement depends on an untested currency module.",
+    "rationale": [
+      "",
+      "Even coverage across every file repeats the original mistake of spending effort on helpers instead of the code where failures matter most.",
+      "A fixed list written before anyone understands the code cannot adapt when dependencies between modules come to light.",
+      "A line-coverage target rewards testing the easiest code first, which is how the settlement logic was neglected in the first attempt."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.6-002",
+    "domain": 1,
+    "task": "1.6",
+    "scenario": 2,
+    "stem": "Your team is upgrading an internal web app from version 4 to version 5 of its UI framework. The vendor's migration guide lists six ordered steps, each of which depends on the one before, and the test suite must pass after every step. A developer plans to give Claude Code the entire guide and ask for the whole migration in one request.\n\nWhich approach is most likely to succeed?",
+    "options": [
+      "Let Claude explore the codebase freely and choose its own sequence of changes, since it may find a better order than the guide.",
+      "Run six Claude Code sessions in parallel, one per migration step, and merge their branches once every session has finished.",
+      "Work through the guide as six focused steps in sequence, running the test suite after each one before moving to the next.",
+      "Make a single request covering the whole guide, then run the full test suite once at the end to catch any remaining problems."
+    ],
+    "answer": 2,
+    "explanation": "When the steps are known, ordered and dependent, a fixed sequential chain fits best. Each step gets full attention, and running the tests between steps catches a failure while its cause is still small and easy to locate.",
+    "rationale": [
+      "The order is already known and each step depends on the last, so open-ended exploration adds cost and risks breaking the required sequence.",
+      "The steps depend on one another, so parallel sessions would each work from a codebase missing the earlier changes and their branches would conflict.",
+      "",
+      "One large request dilutes attention across six steps, and testing only at the end makes any failure much harder to trace to its cause."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.6-003",
+    "domain": 1,
+    "task": "1.6",
+    "scenario": 2,
+    "stem": "You are using Claude Code to write developer documentation for a service with 30 modules. When asked to document the whole service in one request, it produced detailed pages for the first few modules, thin pages for the rest, and an overview that described the interactions between modules inaccurately.\n\nHow should the work be decomposed?",
+    "options": [
+      "Document the modules in a single request again, but list all 30 module names in the prompt so that none is forgotten.",
+      "Have Claude write the overview first, then document each module in whatever order the overview happens to mention it.",
+      "Split the service into three requests of ten modules each and join the three resulting documents without further editing.",
+      "Document each module in its own focused pass, then run a separate pass that reads those pages to write the overview."
+    ],
+    "answer": 3,
+    "explanation": "Per-module passes give each module full attention, and a separate integration pass that works from the finished pages can describe accurately how the modules interact. It is the same local-then-integration pattern used for large code reviews, applied to generation.",
+    "rationale": [
+      "Listing the names stops modules being skipped but leaves all 30 competing for attention in one request, so depth still falls away.",
+      "An overview written before the modules are understood is the part that was already inaccurate, and every later page would inherit its errors.",
+      "Ten modules per request still dilutes attention, and joining the parts with no integration pass leaves no accurate account of how modules interact.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.6-004",
+    "domain": 1,
+    "task": "1.6",
+    "scenario": 3,
+    "stem": "Your research system produces a weekly competitor briefing on the same five companies, always with the same sections covering product launches, pricing changes, hiring signals, partnerships and press coverage. The coordinator plans the work from scratch each week, and the briefings vary in structure and occasionally omit a section.\n\nWhich decomposition strategy fits this workload best?",
+    "options": [
+      "Keep the coordinator's open-ended planning, but ask it to plan more thoroughly and to list the sections it means to cover.",
+      "Use a fixed pipeline with one focused step for each section, followed by a final step that assembles the weekly briefing.",
+      "Give one subagent the entire briefing, so that a single context keeps the structure consistent from one week to the next.",
+      "Let each subagent choose which sections to research, based on what it finds most newsworthy about its company that week."
+    ],
+    "answer": 1,
+    "explanation": "When the structure is known and repeats, prompt chaining gives consistent coverage at lower cost than replanning. A fixed set of section-specific steps guarantees that every section is researched each week, while dynamic planning adds variation that this workload does not need.",
+    "rationale": [
+      "More thorough planning still rebuilds a known structure every week, so variation and the occasional missing section can persist.",
+      "",
+      "One subagent covering five companies and five sections dilutes attention, which makes omissions more likely rather than less.",
+      "Letting subagents pick sections guarantees that coverage varies from week to week, which is the problem to be solved."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.6-005",
+    "domain": 1,
+    "task": "1.6",
+    "scenario": 3,
+    "stem": "A client asks your research system why insurance claims for water damage rose sharply in one region over the past three years. Nobody knows in advance whether the explanation lies in weather data, building codes, insurer policy changes or fraud. The current system runs a fixed four-step pipeline designed for product comparisons.\n\nWhich approach should the coordinator use?",
+    "options": [
+      "Keep the fixed pipeline and add a fifth step for causal analysis that runs after the existing comparison steps have finished.",
+      "Launch subagents for every conceivable cause at once and include all of their findings in the report without filtering.",
+      "Ask a single subagent to answer the question in one pass, using whatever searches it judges most relevant along the way.",
+      "Start with a broad scan to form hypotheses, then create follow-up subtasks from what each round of findings reveals."
+    ],
+    "answer": 3,
+    "explanation": "An open-ended causal question has a scope that only becomes clear as evidence arrives, which calls for dynamic adaptive decomposition. The coordinator forms hypotheses from an initial scan, then creates and prioritises follow-up subtasks based on what each round finds, rather than forcing the question through a pipeline built for a different task.",
+    "rationale": [
+      "A pipeline built for product comparisons gathers the wrong evidence, and a causal step bolted onto the end cannot make up for that.",
+      "Investigating every possible cause at full depth wastes effort on dead ends, and an unfiltered report buries the actual explanation.",
+      "A single pass gives up the focused, parallel investigation of promising leads that decomposition provides for a question this broad.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.6-006",
+    "domain": 1,
+    "task": "1.6",
+    "scenario": 3,
+    "stem": "For a report on the economics of offshore wind, the coordinator assigns three search subagents the topics \"economic impact\", \"market trends\" and \"industry growth\". Their results share about 60% of the same sources, the synthesis step spends much of its effort de-duplicating, and no subagent covered supply-chain costs.\n\nWhat is the best change to the decomposition?",
+    "options": [
+      "Split the topic into non-overlapping dimensions, such as costs, policy and demand, with each boundary stated in the brief.",
+      "Keep the three topics and add a de-duplication subagent that removes repeated sources before the synthesis step begins.",
+      "Give all three subagents the same full topic, so that their overlapping results serve as independent confirmation.",
+      "Increase the number of search subagents to six, so that the extra coverage is more likely to reach supply-chain costs."
+    ],
+    "answer": 0,
+    "explanation": "Overlapping subtasks waste effort and still leave gaps, because no subagent owns the uncovered areas. Decomposing along mutually exclusive dimensions, with each boundary stated in the subagent's brief and the set checked against the brief for completeness, gives every part of the topic exactly one owner.",
+    "rationale": [
+      "",
+      "De-duplication treats the symptom after the effort has been spent, and it does nothing to fill the supply-chain gap.",
+      "Identical briefs maximise overlap and repeat the same searches, so they neither save effort nor guarantee missing areas are covered.",
+      "More subagents with loosely defined topics increase overlap and leave coverage of supply-chain costs to chance."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.6-007",
+    "domain": 1,
+    "task": "1.6",
+    "scenario": 3,
+    "stem": "A brief asks your system to identify which countries have enacted AI-specific liability laws and then compare how those laws assign responsibility. The coordinator launched both subtasks in parallel to save time. The comparison subagent guessed at the list of countries, compared several that have no such law and missed two that do.\n\nHow should the coordinator decompose this work?",
+    "options": [
+      "Keep both subtasks parallel, but tell the comparison subagent to double-check that each country it compares has such a law.",
+      "Run the comparison first, so that its findings can tell the identification subagent which countries are worth checking.",
+      "Run identification first and pass its list to the comparison, parallelising only across countries within the comparison.",
+      "Run both subtasks in parallel twice and keep the comparison from whichever run's country list best matches identification."
+    ],
+    "answer": 2,
+    "explanation": "Parallelism suits independent subtasks, but here the comparison depends on the identification's output. Sequencing the dependent step after the one it needs, then fanning out across the identified countries, keeps the speed benefit where it is safe and removes the guessing.",
+    "rationale": [
+      "Double-checking inside the comparison duplicates the identification work and still leaves the comparison choosing countries on its own.",
+      "Reversing the order makes the dependency worse, because the comparison would still have no reliable list of countries to work from.",
+      "",
+      "Repeating the parallel run doubles the cost and still relies on a guessed list happening to match, instead of removing the dependency."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.6-008",
+    "domain": 1,
+    "task": "1.6",
+    "scenario": 3,
+    "stem": "Your document-analysis subagent receives 200 regulatory filings in a single request and is asked to extract every reported safety incident. Spot checks show near-complete extraction from the first 40 filings, patchy results from the middle and almost nothing from the last 60, although the later filings contain just as many incidents.\n\nWhat decomposition most directly fixes this?",
+    "options": [
+      "Reorder the filings so that those most likely to contain incidents come first, where the subagent's attention is strongest.",
+      "Analyse the filings in small batches with focused passes, then run a cross-document pass over the combined findings.",
+      "Ask the subagent to work more carefully through the later filings and to give every filing equal attention in its analysis.",
+      "Send all 200 filings to three subagents at once and keep only the incidents that at least two of the three subagents report."
+    ],
+    "answer": 1,
+    "explanation": "Quality falling away across a long input is attention dilution, and asking for more care does not change it. Breaking the work into small focused batches gives each filing proper attention, and a separate cross-document pass can then de-duplicate and connect incidents that span several filings.",
+    "rationale": [
+      "Reordering accepts that later filings will be neglected and assumes you can predict which filings matter, which the spot checks contradict.",
+      "",
+      "An instruction to be careful does not remove the dilution caused by placing 200 filings in one request.",
+      "Each of the three subagents suffers the same dilution, and majority voting drops real incidents that only one of them happened to catch."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.6-009",
+    "domain": 1,
+    "task": "1.6",
+    "scenario": 3,
+    "stem": "Your coordinator plans every subtask at the start of a run and then executes the list without revisiting it. In one run, the document-analysis subagent reported in round two that the industry dataset behind the brief's premise had been retracted for errors, yet the remaining six subtasks still built their analysis on that dataset.\n\nWhat change to the coordinator's decomposition strategy best addresses this?",
+    "options": [
+      "Plan an even more detailed task list at the start of each run, so that more possible problems are anticipated in advance.",
+      "Add a final fact-checking pass that rejects the report if any of its conclusions rest on a source that has been retracted.",
+      "Have each subagent check for retractions on its own before using any dataset, without reporting back to the coordinator.",
+      "Have the coordinator review findings after each round and revise the remaining subtasks when they undermine the plan."
+    ],
+    "answer": 3,
+    "explanation": "Dynamic decomposition means the plan responds to what the work uncovers. Reviewing results after each round lets the coordinator drop, change or add subtasks when a finding invalidates an assumption, instead of spending the rest of the run on analysis built on a retracted dataset.",
+    "rationale": [
+      "A more detailed upfront plan is still static, so it cannot react to a finding nobody could have anticipated.",
+      "A final check may stop the flawed report, but only after the whole run's effort has been spent on the retracted dataset.",
+      "Isolated checks can stop a subagent using the dataset but leave the plan unchanged, so the overall analysis still has no valid premise.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.6-010",
+    "domain": 1,
+    "task": "1.6",
+    "scenario": 4,
+    "stem": "Your developer-productivity agent is asked to scaffold 12 new microservices from the company template. Every service needs the same steps in the same order, namely generating the skeleton, filling in configuration, writing the API stubs, adding the standard tests and running the linter. The services do not depend on one another.\n\nWhich decomposition is most appropriate?",
+    "options": [
+      "Run the same fixed sequence of steps for each service, and process the independent services in parallel with one another.",
+      "Have the agent explore the template afresh for each service and plan a new set of steps based on what it finds each time.",
+      "Handle all 12 services in one long request, so that the agent can keep naming and structure consistent across every one.",
+      "Run each step for all 12 services together in one request, and move to the next step only when every service has finished."
+    ],
+    "answer": 0,
+    "explanation": "The steps are known and identical, so a fixed pipeline is the right shape within each service, and because the services are independent they can run in parallel. Dynamic planning would add cost and variation to work whose structure never changes.",
+    "rationale": [
+      "",
+      "Replanning for every service adds cost and lets the services drift apart, when the steps are already known and identical.",
+      "One request for all 12 services dilutes attention, so the later services are likely to come out less complete than the first.",
+      "Batching each step across 12 services in one request reintroduces dilution, and a problem in one service holds up all the others."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.6-011",
+    "domain": 1,
+    "task": "1.6",
+    "scenario": 4,
+    "stem": "An engineer asks your agent to update the licence header in 3,000 source files to a new standard wording. About 2,900 files have the old header in its exact standard form, while roughly 100 have modified headers, extra notices or headers merged with other comments. The first attempt had Claude read and edit every file one by one, which took hours and cost far more than expected.\n\nHow should this task be decomposed?",
+    "options": [
+      "Split the 3,000 files across 20 parallel subagents, so that each one reads and edits 150 of the files much more quickly.",
+      "Ask Claude to write one regular expression and apply it to all 3,000 files, including those with modified headers.",
+      "Replace the standard headers with a script, then route only the files that the script could not match to Claude.",
+      "Process the files in alphabetical batches of 100, reviewing each batch with Claude before moving on to the next."
+    ],
+    "answer": 2,
+    "explanation": "Good decomposition separates mechanical work from work that needs judgement. A script handles the 2,900 exact matches deterministically and cheaply, leaving Claude to deal with the roughly 100 irregular headers where understanding the surrounding comments actually matters.",
+    "rationale": [
+      "Parallel subagents cut the wall-clock time but still spend a model call on every file, so the cost problem remains.",
+      "A single pattern applied everywhere will mangle the irregular headers, which are exactly the files that need judgement.",
+      "",
+      "Batching changes the order of work but still has Claude handle all 3,000 files, including the 2,900 that a script could do."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.6-012",
+    "domain": 1,
+    "task": "1.6",
+    "scenario": 4,
+    "stem": "Your agent is asked to upgrade a monorepo from one major version of its ORM to the next. The changelog is long, and nobody knows which of the 40 packages use the affected APIs or how failures will cascade between them. A teammate proposes writing a fixed 15-step plan from the changelog up front and having the agent execute it unchanged.\n\nWhat is the better approach?",
+    "options": [
+      "Follow the teammate's fixed plan, adding a final step that fixes whatever test failures remain after the other 14 steps.",
+      "Bump the version, run the build and tests, plan subtasks from the failures, and re-plan as each fix reveals new ones.",
+      "Have the agent upgrade all 40 packages in a single pass, then hand the full list of failures to a human for triage.",
+      "Upgrade the packages one at a time in alphabetical order, running the full test suite after each package is updated."
+    ],
+    "answer": 1,
+    "explanation": "The scope of an upgrade like this is discovered rather than known, so the decomposition should come from evidence. Letting build and test failures define the subtasks, and re-planning as each fix uncovers the next layer, follows the actual dependency chain rather than a guess made from the changelog.",
+    "rationale": [
+      "A plan written before anyone knows where the breakages are will miss many of them, leaving a catch-all final step to absorb most of the work.",
+      "",
+      "A single pass with no decomposition produces a tangle of cascading failures, and handing triage to a human abandons the task.",
+      "Alphabetical order ignores how packages depend on one another, so failures surface in an order that hides their real causes."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.6-013",
+    "domain": 1,
+    "task": "1.6",
+    "scenario": 5,
+    "stem": "Your CI review job always runs a per-file pass for every changed file, followed by a cross-file integration pass. For the many pull requests that change one or two small files, this takes two or three model calls where one would do, and the integration pass usually reports nothing. Large pull requests clearly benefit from the split.\n\nWhat is the most sensible design?",
+    "options": [
+      "Drop the per-file passes for every pull request and review each diff in one pass, since most pull requests are small.",
+      "Keep the full split for every pull request, because skipping it on small changes could miss issues that span files.",
+      "Run the integration pass first, and run per-file passes only when the integration pass reports at least one finding.",
+      "Choose the decomposition from the size of the change, using one pass for small diffs and the full split for large ones."
+    ],
+    "answer": 3,
+    "explanation": "Decomposition is a remedy for attention dilution, so its cost should be paid where dilution occurs. Routing small diffs to a single pass and large ones to per-file and integration passes keeps quality on big changes without multiplying the cost of trivial ones.",
+    "rationale": [
+      "Reviewing every diff in one pass brings back attention dilution on the large pull requests that the split was designed to help.",
+      "A single pass over one or two small files already sees every cross-file relationship, so the extra calls add cost without catching more.",
+      "An integration pass run first has no per-file findings to build on, and gating the local review on it would skip issues confined to one file.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.6-014",
+    "domain": 1,
+    "task": "1.6",
+    "scenario": 5,
+    "stem": "Your CI job asks Claude in one prompt to read a pull request's diff and generate unit tests for it. The tests often cover unchanged helper functions, miss the edge cases that the change introduces and sometimes fail to compile. You want a decomposition that targets the actual change and catches broken tests before they are posted.\n\nWhich design is most appropriate?",
+    "options": [
+      "Chain three steps that list the changed behaviours, write tests for each, then run them and feed failures back for repair.",
+      "Generate tests for every function in each touched file, so that the changed behaviour is certain to be covered somewhere.",
+      "Ask the single prompt to think step by step and to focus on edge cases, keeping the one-call design for the sake of speed.",
+      "Run three independent generation calls on the same diff and post whichever set of tests turns out to be the longest one."
+    ],
+    "answer": 0,
+    "explanation": "Prompt chaining breaks the job into steps whose outputs feed the next. A structured list of changed behaviours gives the generation step a precise target, and running the tests before posting turns compile errors and failures into feedback that a repair step can act on.",
+    "rationale": [
+      "",
+      "Testing every function in touched files spreads effort over unchanged code, which is the current failure, and does nothing about broken tests.",
+      "A better instruction in one call still mixes analysis, generation and checking, and nothing runs the tests before they are posted.",
+      "The longest set of tests is not the best one, and none of the three calls checks that its tests compile or target the change."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.6-015",
+    "domain": 1,
+    "task": "1.6",
+    "scenario": 5,
+    "stem": "Your CI review splits a 25-file pull request into per-file passes followed by a cross-file integration pass. The integration pass currently receives the entire raw diff again, and it misses mismatches that the per-file passes noted in passing, such as a function whose signature changed in one file while its callers in other files were left untouched.\n\nWhat should the integration pass receive?",
+    "options": [
+      "Nothing from the earlier passes, so that it forms its own judgement by reading each of the changed files afresh.",
+      "Only the issues found by the per-file passes, so that it can confirm or reject each finding without other context.",
+      "A structured summary from each per-file pass of changed interfaces and dependencies, with the findings attached.",
+      "The entire raw diff together with the full text of every changed file, so that no detail of the change is missed."
+    ],
+    "answer": 2,
+    "explanation": "The integration pass exists to reason about relationships between files, so it needs a compact record of what each file changed at its boundaries. Structured summaries of interfaces and dependencies keep it focused on cross-file questions, while resending the whole diff brings back the attention dilution that the split was meant to remove.",
+    "rationale": [
+      "Starting from scratch throws away what the per-file passes learned and gives the integration pass the full diluted input again.",
+      "Issue lists alone omit the interface changes that cross-file problems are found from, such as a signature change nobody flagged as an issue.",
+      "",
+      "Adding full file text to the raw diff makes the dilution worse, which is why the integration pass is already missing mismatches."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.6-016",
+    "domain": 1,
+    "task": "1.6",
+    "scenario": 5,
+    "stem": "Your platform team runs several Claude Code jobs in CI and wants each one to use the decomposition pattern that suits it. The jobs range from routine checks against fixed criteria to investigations whose scope nobody can predict in advance.\n\nWhich two pairings of job and decomposition pattern are appropriate?",
+    "options": [
+      "For the weekly changelog built from merged pull request titles, dynamic decomposition with a fresh plan each run.",
+      "For checking every pull request against the security, style and performance checklist, one chained pass per aspect.",
+      "For a 40-file refactoring pull request, a single review pass over the whole diff, so that cross-file context is kept.",
+      "For integration tests that turned flaky last week in unknown services, a plan that adds subtasks as findings emerge.",
+      "For a licence header check on changed files, a coordinator that plans one subagent per file from what each contains."
+    ],
+    "answer": [1, 3],
+    "explanation": "Prompt chaining suits predictable work with known aspects, so a review against a fixed security, style and performance checklist runs well as a chain with one focused pass per aspect. Dynamic decomposition suits open-ended investigation, so a hunt for flaky tests whose cause could lie in any service needs an adaptive plan that generates new subtasks from what each step discovers.",
+    "rationale": [
+      "A changelog built from pull request titles is the same predictable task every week, so re-planning it dynamically adds cost and variability for no benefit.",
+      "",
+      "One pass over 40 files dilutes attention, so large reviews work better as per-file passes followed by a separate cross-file integration pass.",
+      "",
+      "Checking for a fixed header is a deterministic, uniform task, so a coordinator planning a subagent for each file is heavy over-engineering."
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

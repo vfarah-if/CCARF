@@ -1,0 +1,446 @@
+[
+  {
+    "id": "legris-001",
+    "domain": 1,
+    "task": "1.4",
+    "scenario": 1,
+    "stem": "Production data shows that in 12% of cases, your agent skips `get_customer` entirely and calls `lookup_order` using only the customer's stated name, occasionally leading to misidentified accounts and incorrect refunds. What change would most effectively address this reliability issue?",
+    "options": [
+      "Add a programmatic prerequisite that blocks `lookup_order` and `process_refund` until `get_customer` has returned a verified customer ID.",
+      "Enhance the system prompt to state that customer verification via `get_customer` is mandatory before any order operations.",
+      "Add few-shot examples showing the agent always calling `get_customer` first, even when customers volunteer order details.",
+      "Implement a routing classifier that analyses each request and enables only the subset of tools appropriate for that request type."
+    ],
+    "answer": 0,
+    "explanation": "When a specific tool sequence is required for critical business logic, programmatic enforcement gives a deterministic guarantee that prompt-based approaches cannot. Blocking the downstream calls until `get_customer` has returned a verified ID means orders cannot be looked up or refunded for a customer who was never identified.",
+    "rationale": [
+      "",
+      "A system prompt rule makes verification more likely but leaves it to the model's judgement, and the 12% skip rate shows that compliance is already probabilistic.",
+      "Few-shot examples improve the odds of calling `get_customer` first but still cannot guarantee it on every request.",
+      "A routing classifier controls which tools are available, not the order in which they are called, so `lookup_order` could still run before verification."
+    ],
+    "source": "legris",
+    "sourceRef": "Q1",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-021",
+    "domain": 1,
+    "task": "1.4",
+    "scenario": 1,
+    "stem": "Your customer support agent handles account closure requests. The workflow requires: (1) verify customer identity via `get_customer`, (2) check for active subscriptions via `check_subscriptions`, (3) process closure via `close_account`. Production logs show the agent occasionally calls `close_account` before completing the identity verification step, resulting in unauthorised account closures.\n\nA colleague suggests adding a system prompt instruction: \"Always verify identity before closing accounts.\" What is the most effective approach?",
+    "options": [
+      "Rely on the colleague's instruction alone, because it states the required order explicitly enough for the model to follow.",
+      "Add few-shot examples showing the correct three-step sequence alongside the colleague's system prompt instruction.",
+      "Implement a programmatic prerequisite that blocks `close_account` until `get_customer` has returned a verified customer ID.",
+      "Add a routing classifier that analyses the request type and pre-selects the appropriate tools before the agent begins."
+    ],
+    "answer": 2,
+    "explanation": "When a tool ordering requirement has serious consequences, such as unauthorised account closures, programmatic enforcement gives a deterministic guarantee. Prompt instructions have a non-zero failure rate even when they are explicit, whereas a prerequisite gate makes it impossible for `close_account` to run before identity has been verified.",
+    "rationale": [
+      "An instruction relies on probabilistic compliance, and the production logs already show the model sometimes ignoring the required order.",
+      "Few-shot examples improve the odds of following the sequence but still cannot guarantee it on every request.",
+      "",
+      "A routing classifier decides which tools are available, not the order in which they run, so `close_account` could still be called before verification."
+    ],
+    "source": "legris",
+    "sourceRef": "Q21",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-022",
+    "domain": 1,
+    "task": "1.4",
+    "scenario": 1,
+    "stem": "A customer contacts your support agent about three issues in a single message: a billing charge dispute, a missing order, and a request to update their email address. The agent processes these sequentially, taking 3-4 minutes per request. A senior architect suggests you redesign the handling approach.\n\nWhat design change would most improve efficiency while maintaining accuracy?",
+    "options": [
+      "Instruct the agent to address only the highest-priority issue per conversation turn and ask the customer to submit separate tickets for the remaining issues.",
+      "Decompose the three concerns into distinct investigation items and process each in parallel using shared customer context, then compile a unified response.",
+      "Process the three issues sequentially but cache intermediate results so subsequent issues benefit from data already retrieved.",
+      "Delegate all three issues to a single specialised \"multi-issue\" subagent that handles complex requests with multiple concerns."
+    ],
+    "answer": 1,
+    "explanation": "When a customer raises several independent concerns, decomposing them into distinct investigation items and working on them in parallel removes the serial bottleneck. Each item draws on the customer context that has already been retrieved, and compiling one unified response keeps the resolution coherent for the customer.",
+    "rationale": [
+      "Handling one issue per turn and asking for separate tickets creates a poor customer experience and extra work, and it works against first-contact resolution.",
+      "",
+      "Caching lets later issues reuse data already retrieved, but the issues are still handled one after another, so the serial bottleneck remains.",
+      "A generic multi-issue subagent still works through all three concerns by itself, and it does not reflect the pattern of a coordinator delegating to specialised subagents."
+    ],
+    "source": "legris",
+    "sourceRef": "Q22",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.4-001",
+    "domain": 1,
+    "task": "1.4",
+    "scenario": 1,
+    "stem": "Your support agent blocks `process_refund` until `get_customer` has been called in the session. An audit finds a case where the agent verified the caller as customer C-4471, then refunded order 88213, which belongs to customer C-9025, after the caller supplied that order number. The gate allowed the call because `get_customer` had already run.\n\nWhich change to the gate most directly closes this gap?",
+    "options": [
+      "Record the verified customer ID when `get_customer` succeeds, and allow `process_refund` only when the order's owner matches it.",
+      "Require the agent to call `get_customer` again immediately before every `process_refund` call, whatever happened earlier.",
+      "Add a system prompt rule telling the agent to confirm that each order number belongs to the verified customer before any refund.",
+      "Expire the gate after ten minutes, so that a fresh `get_customer` call is needed for any refund later in a long session."
+    ],
+    "answer": 0,
+    "explanation": "The gate checked that a step had happened, not that its result authorised this particular action. Binding the gate to the verified customer ID and comparing it with the order's owner turns the prerequisite into a deterministic check on the data the refund will touch. A prerequisite gate is only as strong as the condition it tests.",
+    "rationale": [
+      "",
+      "Calling `get_customer` again re-verifies the same caller but still never compares that identity with the owner of the order being refunded.",
+      "A prompt rule makes the ownership check likely rather than guaranteed, and the audit already shows that a miss sends money to the wrong account.",
+      "A time limit changes when verification is required but would still have allowed this refund, which happened while verification was fresh."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.4-002",
+    "domain": 1,
+    "task": "1.4",
+    "scenario": 1,
+    "stem": "Your support agent escalates a billing dispute after finding that a customer was charged twice for a renewal and that the duplicate exceeds its $200 refund limit. The human agents who pick up escalations work in a separate ticketing tool and cannot see the conversation transcript. Today `escalate_to_human` receives only the text \"Customer needs help with billing\", and human agents spend several minutes re-asking questions.\n\nWhat should the agent pass when it calls `escalate_to_human`?",
+    "options": [
+      "The complete conversation transcript pasted into the ticket, so the human agent can read every exchange before acting.",
+      "A priority score and a category label, so the routing system can assign the ticket to the right human queue sooner.",
+      "A structured summary with the customer ID, the duplicate charge, the root cause found and the recommended refund.",
+      "A short apology to the customer and a request that the human agent contact them to restart the investigation."
+    ],
+    "answer": 2,
+    "explanation": "Human agents who cannot see the transcript need the conclusions, not the raw history. A structured handoff that names the customer, the evidence, the root cause and the recommended action lets them approve or act without repeating the investigation. This is the handoff pattern the exam guide describes for mid-process escalation.",
+    "rationale": [
+      "A pasted transcript makes the human re-read the whole exchange to find the few facts that matter, which is the delay the handoff should remove.",
+      "Routing metadata helps the ticket reach the right queue but still leaves the human agent with nothing about what was found or what to do.",
+      "",
+      "Asking the human to restart throws away the investigation the agent already completed and repeats questions the customer has answered."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.4-003",
+    "domain": 1,
+    "task": "1.4",
+    "scenario": 1,
+    "stem": "Your team added a programmatic gate that rejects `process_refund` whenever no verified customer ID exists for the session. Logs now show that when the gate fires, the agent receives a generic \"Tool execution failed\" result, apologises to the customer for a system error and ends the conversation, even though calling `get_customer` would have let it continue.\n\nWhat is the most effective improvement?",
+    "options": [
+      "Remove the gate and rely on the system prompt instead, since the gate is now ending conversations that could otherwise have succeeded.",
+      "Have the gate return a clear reason stating that identity verification is required and that `get_customer` must succeed first.",
+      "Retry the blocked `process_refund` call automatically three times before passing any failure back to the agent.",
+      "Escalate every blocked refund to a human agent automatically, so that no customer leaves the chat without a resolution."
+    ],
+    "answer": 1,
+    "explanation": "Enforcement and recovery work together. The gate should still block the call, but its result should tell the agent which prerequisite is missing so it can call `get_customer` and carry on. A generic failure gives the model nothing to act on, so it treats a recoverable policy block as an outage.",
+    "rationale": [
+      "Removing the gate trades a recoverable usability problem for unverified refunds, when the real issue is only the unhelpful message the gate returns.",
+      "",
+      "Retrying the same call cannot succeed while the prerequisite is missing, so it only adds latency before the same dead end.",
+      "Escalating every block sends cases the agent could resolve itself to humans, which works against the first-contact resolution target."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.4-004",
+    "domain": 1,
+    "task": "1.4",
+    "scenario": 3,
+    "stem": "In your research system, the coordinator is instructed to run a citation-verification subagent before handing findings to the report-generation subagent. In about one run in fifteen the coordinator skips verification when it is confident in the findings, and those reports contain citations that point to pages that do not support the claims.\n\nWhat is the most reliable way to guarantee the verification step always runs?",
+    "options": [
+      "Rewrite the coordinator prompt so that verification is described as mandatory, in capitals, at the top of its instructions.",
+      "Merge citation verification into the report-generation subagent's prompt, so that both steps always happen in one call.",
+      "Give the coordinator a confidence threshold below which it must verify and above which it may skip the verification step.",
+      "Make the orchestration code start report generation only after the verification step has returned a passing result."
+    ],
+    "answer": 3,
+    "explanation": "When a step must always happen, put the ordering in code rather than in the model's judgement. A deterministic gate in the orchestration layer refuses to start report generation until verification has passed, so the coordinator's confidence can no longer skip it. Prompt instructions lower the skip rate but cannot drive it to zero.",
+    "rationale": [
+      "Stronger wording may reduce skips, but the step still depends on the coordinator choosing to run it, which is exactly what fails today.",
+      "Folding verification into report generation leaves it as a prompt instruction competing with writing the report, so it can still be skipped or done poorly.",
+      "A confidence threshold formalises the very behaviour that causes the problem, because the skipped runs are the ones where the coordinator felt confident.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.4-005",
+    "domain": 1,
+    "task": "1.4",
+    "scenario": 3,
+    "stem": "Your document-analysis subagent returns findings as JSON objects with `claim`, `source_url`, `excerpt` and `published` fields, and the coordinator passes them straight to the synthesis subagent. About 6% of findings arrive with an empty `source_url` or `excerpt`, and synthesis includes them in the report as uncited statements. The analysis prompt already says every field is required.\n\nWhat is the most effective fix?",
+    "options": [
+      "Have the coordinator validate each finding at the handoff and send incomplete ones back to analysis before synthesis.",
+      "Tell the synthesis subagent to search the web for a suitable source whenever a finding arrives without a URL or an excerpt.",
+      "Add an example to the analysis prompt showing every field filled in, and repeat that all four fields are required.",
+      "Drop the `excerpt` field from the contract, so that analysis has fewer fields to fill and makes fewer omissions."
+    ],
+    "answer": 0,
+    "explanation": "A handoff contract only protects the next stage if something checks it. Validating each finding where it crosses from analysis to synthesis catches the empty fields deterministically and routes them back to the stage that can fill them, so uncited claims never reach the report.",
+    "rationale": [
+      "",
+      "Searching for a source after the fact risks attaching a page that merely looks related, which manufactures provenance rather than preserving it.",
+      "An example improves compliance on average, but the prompt already demands every field and a prompt alone cannot guarantee none is left empty.",
+      "Removing the excerpt weakens provenance for every finding and does nothing about the empty source URLs."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.4-006",
+    "domain": 1,
+    "task": "1.4",
+    "scenario": 3,
+    "stem": "Your research system is producing a market-sizing report. Two credible sources give figures for the same market that differ by a factor of three, and after two rounds of follow-up searches the coordinator still cannot reconcile them. Policy says unresolved material conflicts go to a human research editor, who reviews dozens of items a day and does not see agent transcripts.\n\nWhat should the coordinator send the editor?",
+    "options": [
+      "The full set of search results and fetched documents from every round, so that the editor can repeat the investigation.",
+      "Its best estimate of the right figure with a confidence score, so that the editor can approve or reject it in one step.",
+      "Both figures with their sources and methods, what the follow-up searches found, and a recommended way to resolve them.",
+      "A short note that a conflict exists in the market-sizing section, with a request that the editor look into it."
+    ],
+    "answer": 2,
+    "explanation": "A good escalation hands over the decision, not the investigation. The editor needs each competing claim with its provenance, what has already been tried and the coordinator's recommendation, so they can rule on it quickly without repeating the searches or reading a transcript.",
+    "rationale": [
+      "Handing over every raw result makes the editor redo the investigation the system has already carried out.",
+      "A single estimate hides the conflict and its sources, so the editor cannot judge it and may approve a figure the evidence does not support.",
+      "",
+      "A bare note tells the editor where to look but gives none of the evidence, so they must reconstruct the whole conflict themselves."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.4-007",
+    "domain": 1,
+    "task": "1.4",
+    "scenario": 3,
+    "stem": "A client brief asks your research system three independent questions about electric-vehicle batteries, covering cost trends, supply-chain risks and recycling regulation. The coordinator runs three search subagents in parallel and then synthesises one report. Reviewers find that each section used a different time window and a different definition of \"battery\", so the sections cannot be compared or combined cleanly.\n\nWhat change most directly fixes this while keeping the parallelism?",
+    "options": [
+      "Run the three questions one after another, so that each subagent can first read the sections the earlier subagents wrote.",
+      "Fix the shared scope once, including the time window and definitions, and pass it to every parallel subagent's brief.",
+      "Ask the synthesis subagent to rewrite each section so that the time windows and definitions line up in the report.",
+      "Assign all three questions to a single search subagent, so that one context keeps its own choices consistent."
+    ],
+    "answer": 1,
+    "explanation": "Parallel decomposition works when every item starts from the same shared context. Settling the scope, time window and definitions before fanning out keeps the three investigations independent yet compatible, so synthesis can combine them into one coherent answer.",
+    "rationale": [
+      "Running the questions in sequence gives up the parallelism the question asks to keep, and later subagents may still choose their own scope.",
+      "",
+      "Synthesis can reword sections but cannot invent research for a time window or definition that a subagent never searched.",
+      "One subagent handling all three questions loses both the parallel speed-up and the focus that separate investigations provide."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.4-008",
+    "domain": 1,
+    "task": "1.4",
+    "scenario": 3,
+    "stem": "Your workflow requires that every source cited in a report has been retrieved in full with `fetch_document` and analysed by the document-analysis subagent. Audits show that some citations come straight from search-result snippets that were never fetched, and a few of those snippets misrepresent the full article. The coordinator records every successful `fetch_document` call in a register.\n\nWhat is the most reliable way to enforce the requirement?",
+    "options": [
+      "Add an instruction to the report-generation prompt that only fully fetched and analysed documents may be cited.",
+      "Remove snippets from search results entirely, so that the web search subagent returns only the bare URLs it finds.",
+      "Ask a reviewer subagent to read the finished report and judge whether each citation seems to come from a full document.",
+      "Check each citation in the draft against the fetch register in code, and reject any that cite a document never fetched."
+    ],
+    "answer": 3,
+    "explanation": "The register already holds the ground truth about which documents were fetched, so the check can be deterministic. Comparing every citation with it in code blocks snippet-only citations before the report ships, which an instruction or a model-based reviewer can only make less likely.",
+    "rationale": [
+      "An instruction makes compliance more likely but cannot guarantee it, and the audit shows the current guidance is already being missed.",
+      "Stripping snippets makes search results harder to triage and still lets the report cite a URL that was never fetched.",
+      "A reviewer model is guessing at provenance that the register records exactly, so it adds cost without giving a guarantee.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.4-009",
+    "domain": 1,
+    "task": "1.4",
+    "scenario": 3,
+    "stem": "Before report generation, your orchestration code checks that the findings cover every sub-question listed in the brief. When the check fails, the pipeline discards everything and restarts the full research run, which happens on about a quarter of briefs and doubles their cost. In most failures only one or two sub-questions lack findings.\n\nWhat is the most effective redesign?",
+    "options": [
+      "Have the check return the uncovered sub-questions to the coordinator, which dispatches targeted searches for just those.",
+      "Remove the coverage check and let the report flag any sub-questions it could not answer from the available findings.",
+      "Lower the coverage threshold, so that briefs with one or two uncovered sub-questions still pass the check and proceed.",
+      "Run every research job twice in parallel and keep whichever run's findings cover the larger number of sub-questions."
+    ],
+    "answer": 0,
+    "explanation": "A gate should stay strict but make its failures actionable. Returning the exact gaps lets the coordinator repair them with focused follow-up work while keeping the findings that already passed, so enforcement no longer costs a full rerun.",
+    "rationale": [
+      "",
+      "Dropping the check removes the guarantee of complete coverage and ships reports with known gaps instead of filling them.",
+      "Relaxing the threshold accepts incomplete reports as normal rather than fixing the small gaps that cause most failures.",
+      "Running every job twice doubles the cost of every brief to reduce failures that a targeted follow-up could fix cheaply."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.4-010",
+    "domain": 1,
+    "task": "1.4",
+    "scenario": 6,
+    "stem": "Your extraction agent has two tools, `validate_invoice` and `post_invoice`, and its prompt says to post a record only after validation passes. Logs show two failure patterns. Sometimes the agent posts without validating, and sometimes it validates, edits a field such as the total, and then posts the edited record without validating again.\n\nWhich control addresses both patterns?",
+    "options": [
+      "Add few-shot examples showing the agent re-validating after every edit and before each `post_invoice` call it makes.",
+      "Run `validate_invoice` nightly over everything posted that day and reverse any records that fail validation.",
+      "Block `post_invoice` unless `validate_invoice` passed for a record identical to the one being posted, compared by hash.",
+      "Block `post_invoice` until `validate_invoice` has been called at least once in the agent's session for that invoice."
+    ],
+    "answer": 2,
+    "explanation": "Tying the gate to the exact record that passed validation closes both gaps at once. A post with no validation finds no matching pass, and a post of an edited record no longer matches the validated version, so the agent must validate again. Prompt guidance and after-the-fact checks cannot give that guarantee.",
+    "rationale": [
+      "Examples make re-validation more likely but leave both failure patterns possible, because nothing stops a post that skips the step.",
+      "A nightly check finds bad records only after they have reached the finance system, so finance still has to reverse them.",
+      "",
+      "Checking only that validation ran once stops the first pattern but still lets an edited, unvalidated record through, which is the second pattern."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.4-011",
+    "domain": 1,
+    "task": "1.4",
+    "scenario": 6,
+    "stem": "Your extraction system routes documents that fail validation to a human review queue. Reviewers currently receive only the document ID and the message \"validation failed\", so they open each 40-page contract and re-read it from the start. Median review time is 18 minutes, and the queue is growing.\n\nWhat should the system send with each routed document?",
+    "options": [
+      "The full extraction prompt and the model's complete raw output, so that reviewers can see what the model was asked to do.",
+      "The failing fields, each with its extracted value and broken rule, plus page references and the model's noted doubts.",
+      "A confidence score for the document as a whole, so that reviewers can work through the lowest-scoring ones first.",
+      "A copy of the document with every successfully extracted passage removed, leaving only the remaining text to read."
+    ],
+    "answer": 1,
+    "explanation": "Reviewers should start where the automation stopped. A handoff that lists each failing field with its extracted value, the rule it broke and where to look lets them check a few pages instead of the whole contract, which is what cuts review time.",
+    "rationale": [
+      "The prompt and raw output are long and unfocused, so reviewers still have to work out which fields failed and why.",
+      "",
+      "A document-level score helps order the queue but says nothing about which fields to check, so each review still starts from page one.",
+      "Removing extracted passages strips the context a reviewer needs to judge the failing fields and does not say what failed."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.4-012",
+    "domain": 1,
+    "task": "1.4",
+    "scenario": 6,
+    "stem": "Your pipeline handles invoices, purchase orders and delivery notes, each with its own extraction schema. Claude is given all three extraction tools plus `classify_document`, and the prompt says to classify first and then call the matching extraction tool. In 4% of cases it skips classification and extracts a delivery note with the invoice schema, inventing prices to fill required fields.\n\nWhat is the most reliable design?",
+    "options": [
+      "Mark every price field in the invoice schema as optional, so that delivery notes no longer push Claude to invent values.",
+      "Expand each extraction tool's description to say which document types it suits and to warn against any other use.",
+      "Add a final review pass that compares each extracted record with its source document and flags mismatched types.",
+      "Run classification as a fixed first step in code, then offer Claude only the extraction tool for the type returned."
+    ],
+    "answer": 3,
+    "explanation": "When the order of steps is fixed and known, the pipeline code should own it. Classifying first in code and then exposing only the matching extraction tool makes the wrong schema unavailable, rather than relying on the model to remember the sequence.",
+    "rationale": [
+      "Optional price fields reduce invented values but still let a delivery note be extracted with the invoice schema, so the wrong record type flows downstream.",
+      "Clearer descriptions help tool selection, but the step is still left to the model and the 4% skip rate shows that is not enough here.",
+      "A review pass catches some mistakes after extraction has already been done with the wrong schema, adding cost without preventing them.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.4-013",
+    "domain": 1,
+    "task": "1.4",
+    "scenario": 6,
+    "stem": "Suppliers often send a single PDF that contains an invoice, a credit note and a delivery note for the same purchase order. Your agent extracts the whole PDF in one call into the invoice schema, and credit-note amounts frequently end up as invoice line items. The supplier name and purchase-order number appear only on the cover page.\n\nWhich approach most directly improves accuracy?",
+    "options": [
+      "Split the PDF into its component documents, extract each with its own schema, and give each the cover-page header.",
+      "Add a `document_parts` array to the invoice schema, so that the single extraction call can hold all three documents.",
+      "Extract each page of the PDF separately with the invoice schema, then merge the page results into a single record.",
+      "Ask suppliers to send each document as a separate file and reject combined PDFs at intake with an explanation."
+    ],
+    "answer": 0,
+    "explanation": "A multi-part document is several extraction tasks that share some context. Splitting it into distinct items lets each use the right schema, and passing the cover-page header to each keeps the shared facts available, after which the records can be reconciled against one another.",
+    "rationale": [
+      "",
+      "One call still has to tell three document types apart while filling one schema, so the confusion between credit notes and line items remains.",
+      "Page-by-page extraction loses the cover-page header for later pages and still forces credit notes into the invoice schema.",
+      "Rejecting combined PDFs pushes the problem onto suppliers and delays processing instead of handling a common, predictable input."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.4-014",
+    "domain": 1,
+    "task": "1.4",
+    "scenario": 6,
+    "stem": "When a reviewer corrects a failed extraction in your review tool, the document is sent back to the start of the pipeline so that it reaches the finance system through the normal path. Reviewers complain that their corrections keep disappearing, and logs show the re-run extraction overwriting the fields they fixed.\n\nWhat is the best fix?",
+    "options": [
+      "Add the reviewer's corrections to the extraction prompt as notes, so that the re-run extraction is more likely to repeat them.",
+      "Stop routing corrected documents through the pipeline and have reviewers key them into the finance system by hand.",
+      "Return the corrected record to the validation stage, treating the reviewer's fields as authoritative and skipping extraction.",
+      "Lock corrected documents for 24 hours, so that no automated stage can modify them until the reviewer's change settles."
+    ],
+    "answer": 2,
+    "explanation": "A handoff back from a human must re-enter the workflow at the right stage. Sending the corrected record to validation keeps the deterministic checks before posting, while never re-running the step whose output the reviewer has already replaced.",
+    "rationale": [
+      "Prompt notes make the corrections likely to survive rather than certain, so some human fixes would still be overwritten.",
+      "Manual entry bypasses the validation checks and adds work, when the problem is only where corrected records re-enter the pipeline.",
+      "",
+      "A time lock delays the overwrite rather than preventing it, because the re-run extraction still replaces the fields once the lock expires."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.4-015",
+    "domain": 1,
+    "task": "1.4",
+    "scenario": 1,
+    "stem": "A customer's message raises three issues, namely a promised $35 late-delivery credit that never arrived, a wrong delivery address on an open order, and a $780 charge they say they never authorised. Policy lets the agent resolve the first two itself, but disputed charges above $500 must go to a human agent, who works in a ticketing tool without access to the chat. Today the agent escalates the whole conversation with the note \"Customer has several billing and order issues\", and the human agent starts all three from scratch.\n\nWhich two changes best fit this workflow?",
+    "options": [
+      "Split the message into three issues, work on them in parallel from one verified account, and resolve the two allowed.",
+      "Attach the full chat transcript to the ticket, so that the human agent can read the customer's account of all three.",
+      "Escalate only the disputed charge, with the customer ID, the charge, the findings and a recommended next step.",
+      "Resolve the issue the customer raised first, then ask them to contact support again about each of the other two.",
+      "Let the agent handle the disputed charge when it is confident, and escalate it only when it is unsure of the facts."
+    ],
+    "answer": [0, 2],
+    "explanation": "Decomposing the message into distinct items lets the agent investigate each one in parallel from the same verified account context and resolve the credit and the address change within the first contact. Only the disputed charge then needs a human, and because that person cannot see the chat, the handoff should be a structured summary with the customer ID, the charge, the findings so far and a recommended action.",
+    "rationale": [
+      "",
+      "A full transcript makes the human agent read the whole chat to find the one item they must act on, where a structured summary gives it to them directly.",
+      "",
+      "Handling one issue and sending the customer away for the rest misses first-contact resolution on two issues the agent was allowed to resolve.",
+      "Policy requires a human for disputed charges above $500, so the agent's confidence does not make handling the charge itself acceptable."
+    ],
+    "source": "claude",
+    "reviewed": null
+  },
+  {
+    "id": "claude-1.4-016",
+    "domain": 1,
+    "task": "1.4",
+    "scenario": 6,
+    "stem": "Your system turns supplier emails into accounts-payable actions, and one email often combines a new invoice, a dispute about an earlier invoice and a request to change bank details. Each email is extracted into a single `supplier_request` record, so dispute details end up in invoice fields. Last month a forged email changed a supplier's bank details because the agent skipped its prompt instruction to confirm such changes by calling the supplier's known contact before it calls `update_bank_details`.\n\nWhich two changes address these problems?",
+    "options": [
+      "Add a confidence score to each `supplier_request` record, and send any record below 0.8 to a human reviewer.",
+      "Split each email into its separate requests, extract each with its own schema, and share the supplier details.",
+      "Run a nightly job that compares each supplier's bank details with the previous day's and alerts finance to changes.",
+      "Move the call-back rule to the top of the system prompt and repeat it in the `update_bank_details` description.",
+      "Block `update_bank_details` in code until a completed call-back to the supplier's known contact is recorded."
+    ],
+    "answer": [1, 4],
+    "explanation": "Each email carries several independent requests, so decomposing it into distinct items and extracting each with its own schema stops dispute details being forced into invoice fields, while the shared supplier details keep the items linked. A bank-detail change is a financial operation that needs deterministic compliance, so `update_bank_details` should be blocked programmatically until the call-back has been recorded, rather than relying on a prompt instruction the agent can skip.",
+    "rationale": [
+      "A confident extraction can still merge a dispute into invoice fields, and a confidence score does nothing to stop a forged bank change.",
+      "",
+      "A nightly comparison detects a change only after it has been made, by which time payments may already have gone to the fraudster's account.",
+      "Moving or repeating the instruction is still prompt-based guidance with a non-zero failure rate, which is how the forged change got through.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

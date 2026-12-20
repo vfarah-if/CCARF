@@ -1,0 +1,405 @@
+[
+  {
+    "id": "legris-004",
+    "domain": 3,
+    "task": "3.2",
+    "scenario": 2,
+    "stem": "You want to create a custom `/review` slash command that runs your team's standard code review checklist and should be available to every developer when they clone or pull the repository. Where should you create this command file?",
+    "options": [
+      "In the `.claude/commands/` directory in the project repository",
+      "In `~/.claude/commands/` in each developer's home directory",
+      "In a section of the `CLAUDE.md` file at the project root",
+      "In a `.claude/config.json` file with a `commands` array"
+    ],
+    "answer": 0,
+    "explanation": "Project-scoped custom slash commands live in `.claude/commands/` inside the repository, so they are version-controlled and available to every developer who clones or pulls it. Current Claude Code has merged custom commands into skills; `.claude/commands/` files keep working, and new work is usually written as `.claude/skills/<name>/SKILL.md`, which is shared the same way.",
+    "rationale": [
+      "",
+      "`~/.claude/commands/` holds personal commands that are not shared through version control, so every developer would have to create the file by hand.",
+      "`CLAUDE.md` holds project instructions and context, not command definitions, so it cannot register a `/review` command.",
+      "Claude Code has no `.claude/config.json` file or `commands` array for defining commands."
+    ],
+    "source": "legris",
+    "sourceRef": "Q4",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-043",
+    "domain": 3,
+    "task": "3.2",
+    "scenario": 2,
+    "stem": "A developer wants a `/scaffold` skill that generates boilerplate for a new microservice. The skill runs many exploratory file reads and Bash commands to understand existing patterns before generating output, producing hundreds of lines of intermediate output. Teammates complain this pollutes their main conversation context. Which frontmatter setting resolves this?",
+    "options": [
+      "Set `allowed-tools: []` in the skill's frontmatter, so that no tool calls run and no tool output is produced during execution.",
+      "Set `context: fork` in the skill's frontmatter so it runs in an isolated sub-agent context, separate from the main session.",
+      "Move the skill file from `.claude/skills/` to `.claude/commands/` so it runs as a command rather than a skill.",
+      "Add `argument-hint: \"service-name\"` to the frontmatter so the skill receives a clean input without inheriting session context."
+    ],
+    "answer": 1,
+    "explanation": "`context: fork` runs the skill in an isolated sub-agent context. The exploratory reads, Bash output and intermediate reasoning stay in that sub-agent, and only its final result returns to the main conversation, so the teammates' context stays clean.",
+    "rationale": [
+      "Read as a restriction, as the exam guide describes `allowed-tools`, an empty list would block the reads and commands the skill depends on without isolating anything; in current releases the field only pre-approves the tools it lists, so an empty list changes nothing.",
+      "",
+      "A command file runs inline in the main conversation just as the skill does, so moving it changes nothing about where the output lands.",
+      "`argument-hint` only shows the expected parameters during autocomplete and has no effect on which context the skill runs in or where its output goes."
+    ],
+    "source": "legris",
+    "sourceRef": "Q43",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.2-001",
+    "domain": 3,
+    "task": "3.2",
+    "scenario": 2,
+    "stem": "Your team's project skill `.claude/skills/review/SKILL.md` runs the shared code review checklist, and the platform team updates it every few weeks. One developer wants an extra accessibility pass for their own front-end work, without changing what teammates get and without missing future updates to the team checklist.\n\nWhat should the developer do?",
+    "options": [
+      "Edit `.claude/skills/review/SKILL.md` in their checkout and leave the change uncommitted, so only their own sessions use it.",
+      "Create `~/.claude/skills/review/SKILL.md` with the extra checks, so that their personal copy replaces the team skill for them.",
+      "Create a personal skill under a different name, such as `~/.claude/skills/review-a11y/`, that adds the accessibility checks.",
+      "Add the accessibility checks to the project `CLAUDE.md`, so they apply whenever anyone asks Claude to review some code."
+    ],
+    "answer": 2,
+    "explanation": "A personal skill under `~/.claude/skills/` affects only that developer, and giving it a distinct name leaves the team's `/review` available unchanged, so the developer still benefits when the platform team updates it. They can run `/review-a11y` alongside or after the shared checklist.",
+    "rationale": [
+      "Uncommitted edits to a shared file risk being committed by accident and cause conflicts each time the team updates the skill.",
+      "A personal skill with the same name takes precedence over the project skill, so the developer would silently stop receiving team updates.",
+      "",
+      "The project `CLAUDE.md` is shared and always loaded, so this would impose the extra checks on every teammate and every session."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.2-002",
+    "domain": 3,
+    "task": "3.2",
+    "scenario": 2,
+    "stem": "A project skill invoked as `/fix-issue` expects a GitHub issue number and passes `$ARGUMENTS` to `gh issue view`. New team members often type `/fix-issue` on its own, and Claude then guesses the issue from the branch name, sometimes picking the wrong one. The team wants the command menu to show what the skill expects while developers are typing it.\n\nWhich change addresses this most directly?",
+    "options": [
+      "Add `argument-hint: [issue-number]` to the frontmatter, so autocomplete shows the expected parameter as the command is typed.",
+      "Add `context: fork` to the frontmatter, so the skill runs in a subagent that has no way to read the current branch name.",
+      "Add `disable-model-invocation: true` to the frontmatter, so the skill only runs when a developer types it out explicitly.",
+      "Add a line to the project `CLAUDE.md` telling Claude that every request to fix an issue must include an issue number."
+    ],
+    "answer": 0,
+    "explanation": "`argument-hint` exists to show the parameters a skill expects during autocomplete, prompting developers to supply the issue number as they invoke it. The skill body can also tell Claude to stop and ask when `$ARGUMENTS` is empty rather than guessing from the branch.",
+    "rationale": [
+      "",
+      "Forking isolates the skill's work from the main conversation but does nothing to tell developers which parameter to pass.",
+      "This controls who can invoke the skill, and developers already invoke it explicitly, so the missing argument remains.",
+      "An always-loaded instruction adds context to every session and still gives developers no prompt at the moment they type the command."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.2-003",
+    "domain": 3,
+    "task": "3.2",
+    "scenario": 2,
+    "stem": "Your repository has a project skill named `deploy-staging` that builds the app, pushes an image and restarts the staging environment. Yesterday a developer typed \"looks good, I think this is ready to ship\", and Claude invoked the skill on its own, redeploying staging in the middle of a colleague's test run. The team still wants to run the workflow with `/deploy-staging`.\n\nWhich frontmatter change prevents a repeat?",
+    "options": [
+      "Set `user-invocable: false`, so the skill is removed from the command menu and can no longer be started by accident.",
+      "Set `disable-model-invocation: true`, so Claude cannot invoke the skill itself and it runs only when someone types it.",
+      "Set `context: fork`, so the deployment steps run in a separate subagent that cannot see the developer's message.",
+      "Set `argument-hint: [confirm]`, so the skill requires a confirmation word before Claude is allowed to start it."
+    ],
+    "answer": 1,
+    "explanation": "`disable-model-invocation: true` stops Claude from loading the skill on its own and removes its description from Claude's context, while `/deploy-staging` still works for people. The documentation recommends it for workflows with side effects, such as deployments and commits.",
+    "rationale": [
+      "`user-invocable: false` does the opposite of what is needed, hiding the skill from people while leaving Claude free to invoke it.",
+      "",
+      "A forked skill can still be invoked automatically, so isolation would not stop the unintended deployment.",
+      "`argument-hint` only displays expected parameters during autocomplete and does not gate when Claude may invoke the skill."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.2-004",
+    "domain": 3,
+    "task": "3.2",
+    "scenario": 2,
+    "stem": "Your project `CLAUDE.md` is 340 lines long, and 150 of those lines describe the fortnightly release procedure, covering changelog generation, version bumps, tagging and announcement steps. Developers use that procedure about twice a month, yet it loads into every session, and Claude has started following everyday conventions less consistently.\n\nWhat is the best way to restructure this?",
+    "options": [
+      "Move the procedure into `.claude/rules/release.md` with `paths` set to `CHANGELOG.md`, so it loads only during releases.",
+      "Move the procedure into `~/.claude/CLAUDE.md` for the two release managers, so it stops loading for everyone else.",
+      "Move the procedure into `docs/release.md` and import it from the project `CLAUDE.md`, so the main file stays short.",
+      "Move the procedure into a project skill, `.claude/skills/release/SKILL.md`, which developers invoke with `/release`."
+    ],
+    "answer": 3,
+    "explanation": "`CLAUDE.md` is for facts every session needs, and an occasional multi-step procedure is what skills are for. A skill's body loads only when it is invoked, so the release steps cost almost nothing day to day, and `/release` gives the team one shared entry point.",
+    "rationale": [
+      "A path rule loads whenever a matching file is touched, so any unrelated edit to `CHANGELOG.md` would pull in the whole procedure, and a procedure is not tied to a file path.",
+      "This hides the procedure from other developers and from version control, so anyone covering a release has no access to it.",
+      "Imported files load together with the importing `CLAUDE.md`, so the procedure would still cost context in every session.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.2-005",
+    "domain": 3,
+    "task": "3.2",
+    "scenario": 4,
+    "stem": "Your team packaged its legacy-module conventions as a skill, `/legacy-conventions`, containing only guidance such as \"preserve EBCDIC field widths\" and \"never reorder COBOL copybook fields\". The frontmatter sets `context: fork` because a teammate read that forking keeps context clean. Engineers invoke it before editing, but it returns a brief generic summary, and later edits in the same conversation ignore the conventions.\n\nWhat is the most likely cause?",
+    "options": [
+      "The skill needs an `argument-hint` naming the target module, without which it cannot tell which conventions apply.",
+      "The forked subagent receives the guidance as its task, so the conventions never enter the conversation doing the edits.",
+      "The skill's `description` is too long, so Claude Code truncates the body and loads only the first few conventions.",
+      "The skill must list `Edit` in `allowed-tools`, without which Claude disregards any conventions about editing files."
+    ],
+    "answer": 1,
+    "explanation": "With `context: fork`, the skill runs in a separate subagent that receives the skill content as its prompt and returns only a result, and a fork containing guidelines but no actionable task returns little of value. Reference skills meant to shape later work need to run inline, so removing `context: fork` loads the conventions into the conversation where the edits happen.",
+    "rationale": [
+      "`argument-hint` only shows expected parameters during autocomplete, so it would not change where the guidance is loaded.",
+      "",
+      "Description length affects the skill listing, not how much of the body loads when the skill is invoked.",
+      "`allowed-tools` governs tool access during the skill, which the exam guide describes as a restriction and current releases treat as pre-approval, and in neither reading does it decide whether Claude applies written conventions."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.2-006",
+    "domain": 3,
+    "task": "3.2",
+    "scenario": 4,
+    "stem": "Engineers use a project skill, `/explain-failure`, to diagnose broken builds. Claude starts each run by spending several tool calls fetching the latest CI log with `gh run view --log-failed` and recent history with `git log -5 --stat`, and occasionally it skips one and reasons from stale information. The team wants that data present every time, before Claude begins reasoning.\n\nWhich change achieves this?",
+    "options": [
+      "Embed both commands in `SKILL.md` with dynamic context injection, so their output is substituted before Claude reads the skill.",
+      "List both commands in the project `CLAUDE.md` and tell Claude to run them first whenever someone reports a broken build.",
+      "Add a `SessionStart` hook that prints the failed CI log and the recent commit history at the start of every new session.",
+      "Add `argument-hint: [paste-log-here]` to the frontmatter, so engineers paste the failing log in when they invoke the skill."
+    ],
+    "answer": 0,
+    "explanation": "Dynamic context injection, written in `SKILL.md` as an exclamation mark followed by the command in backticks, runs each command when the skill is invoked and replaces the placeholder with its output. Claude therefore starts with the fresh log and history instead of deciding whether to fetch them, and the commands run only when someone invokes `/explain-failure`.",
+    "rationale": [
+      "",
+      "This leaves fetching to Claude's discretion, which is the inconsistency the team wants to remove, and adds the instruction to every session.",
+      "A session-wide hook adds build logs to every session, including those with no broken build, rather than only when the skill runs.",
+      "Manual pasting is error-prone, and `argument-hint` only displays a hint during autocomplete, so it supplies no data by itself."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.2-007",
+    "domain": 3,
+    "task": "3.2",
+    "scenario": 4,
+    "stem": "Your platform team maintains a `/scaffold-service` skill, with templates and a validation script, that 30 product repositories use to generate new microservices. Each repository holds its own copy under `.claude/skills/`, and the copies have drifted, so some teams still generate services with a deprecated logging library. The platform team wants one versioned source that every repository picks up.\n\nWhat is the most effective approach?",
+    "options": [
+      "Package the skill in a plugin published through an internal marketplace, so every repository enables one versioned source.",
+      "Distribute the skill to each engineer's `~/.claude/skills/` with an onboarding script that copies in the latest version.",
+      "Move the skill's instructions into each repository's `CLAUDE.md`, so the guidance loads automatically in every session.",
+      "Keep the copies in each repository and add a line to each `CLAUDE.md` telling Claude to prefer the newest logging library."
+    ],
+    "answer": 0,
+    "explanation": "Plugins are the documented way to share skills across repositories, bundling the skill with its templates and scripts under one version that the platform team controls. Plugin skills are namespaced, for example `/platform:scaffold-service`, so they never collide with local skills.",
+    "rationale": [
+      "",
+      "Copies on individual machines drift just as repository copies do, and nothing updates them after onboarding.",
+      "This loads a large procedure into every session and still leaves 30 copies to keep in sync.",
+      "A prompt-level hint does not remove the drift and leaves the outdated templates in place."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.2-008",
+    "domain": 3,
+    "task": "3.2",
+    "scenario": 4,
+    "stem": "Your boilerplate skill `/new-component` has grown to a 2,000-line `SKILL.md` containing full templates for 12 component types, from gRPC services to batch jobs. Every invocation loads all 12 templates, runs feel slow and expensive, and Claude occasionally mixes conventions from two templates in one output.\n\nHow should the skill be restructured?",
+    "options": [
+      "Add `context: fork`, so the 2,000-line body loads into a subagent and only the generated files return to the main session.",
+      "Add `argument-hint: [component-type]`, so that Claude Code loads only the template section matching the argument given.",
+      "Keep a short `SKILL.md` that picks the right template, and move each template into its own supporting file in the skill folder.",
+      "Move the 12 templates into the project `CLAUDE.md`, so they are already in context and are not reloaded on each invocation."
+    ],
+    "answer": 2,
+    "explanation": "A skill folder can hold supporting files that `SKILL.md` references, and Claude reads only the ones a task needs, so large reference material stays out of context until it is used. The documentation recommends keeping `SKILL.md` under 500 lines, and loading a single template also removes the chance of blending two of them.",
+    "rationale": [
+      "A fork moves the cost into a subagent but still loads all 12 templates, so the slowness and the mixing remain.",
+      "`argument-hint` only displays expected parameters during autocomplete and does not filter which parts of the skill load.",
+      "",
+      "This puts 2,000 lines into every session, including the many that never generate components, which is worse for cost and adherence."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.2-009",
+    "domain": 3,
+    "task": "3.2",
+    "scenario": 5,
+    "stem": "A developer built a `/gen-contract-tests` skill in `~/.claude/skills/gen-contract-tests/`, and it works well locally. The team adds a CI step that runs `claude -p \"/gen-contract-tests orders-api\"` on each pull request, but the step produces generic tests and the logs show the skill was never found. The runner starts from a clean container with only the repository checked out.\n\nWhat should the team do?",
+    "options": [
+      "Commit the skill to `.claude/skills/gen-contract-tests/` in the repository, so CI and every teammate load the same version.",
+      "Rewrite the step to describe the task in prose, because skills cannot be invoked at all in non-interactive `-p` mode.",
+      "Copy the developer's `~/.claude/skills/` folder into the runner image, so the personal skill exists when the job starts.",
+      "Add `user-invocable: true` to the skill's frontmatter, so it becomes available to automated callers as well as people."
+    ],
+    "answer": 0,
+    "explanation": "A skill under `~/.claude/skills/` is personal and exists only on the developer's machine, so a clean CI container never sees it. Committing it under the project's `.claude/skills/` shares it through version control, and `claude -p` invokes user-invocable skills when the prompt starts with `/skill-name`.",
+    "rationale": [
+      "",
+      "Current Claude Code runs user-invocable skills and custom commands in `-p` mode when the prompt starts with the skill name, so invocation is not the problem.",
+      "Baking one person's folder into the image keeps the skill unversioned and out of review, and teammates still do not have it.",
+      "Skills are user-invocable by default, and the failure is that CI cannot find the file, not that invocation is disabled."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.2-010",
+    "domain": 3,
+    "task": "3.2",
+    "scenario": 5,
+    "stem": "The repository has a `.claude/skills/security-review/` skill with a detailed checklist. The CI job runs `claude -p \"Review this pull request against our security standards\"`, and the logs show Claude loads the skill in roughly 60% of runs. The remaining runs produce generic reviews that miss checklist items such as SSRF checks on outbound HTTP calls. The team wants every CI review to apply the checklist without adding it to developers' everyday sessions.\n\nWhat is the most reliable fix?",
+    "options": [
+      "Expand the skill's `description` with every security keyword reviewers might use, so Claude matches it on more prompts.",
+      "Start the CI prompt with `/security-review`, so the skill is invoked explicitly rather than matched by Claude.",
+      "Set `user-invocable: false`, so Claude treats the skill as background knowledge that it applies to every review it runs.",
+      "Copy the checklist into the project `CLAUDE.md`, so every session already has it whether or not the skill gets chosen."
+    ],
+    "answer": 1,
+    "explanation": "Automatic loading depends on Claude matching the prompt to the skill's description, which is a judgement made afresh on each run. Naming the skill with `/security-review` at the start of the prompt invokes it directly in `claude -p`, so every CI run gets the full checklist.",
+    "rationale": [
+      "A richer description can raise the match rate, but triggering remains a judgement Claude makes on each run, so gaps remain.",
+      "",
+      "`user-invocable: false` only hides the skill from the command menu, and Claude still decides on each run whether it applies.",
+      "This loads a long checklist into every developer session and every CI job, including those that are not security reviews."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.2-011",
+    "domain": 3,
+    "task": "3.2",
+    "scenario": 5,
+    "stem": "CI invokes a project skill as `claude -p \"/review-pr 482 release/2.3\"`, passing a pull request number and its base branch. The skill body currently says \"Review pull request $ARGUMENTS against its base\", and Claude sometimes treats `482 release/2.3` as a single identifier and fails to fetch the diff. The skill needs each value in a different place.\n\nHow should the skill reference the two values?",
+    "options": [
+      "Add `argument-hint: [pr-number] [base-branch]`, which binds each value to the matching name for use in the skill body.",
+      "Export `PR_NUMBER` and `BASE_BRANCH` in the CI job, and note their names in `CLAUDE.md` so that Claude can look them up.",
+      "Create one skill per supported base branch, each with the branch name written into its body, and pass only the number.",
+      "Use `$0` for the pull request number and `$1` for the base branch, so each value is substituted exactly where it is needed."
+    ],
+    "answer": 3,
+    "explanation": "`$ARGUMENTS` expands to the full argument string, while `$0`, `$1` and so on, or the equivalent `$ARGUMENTS[N]` form, select individual arguments by zero-based position. Referencing `$0` and `$1` separately gives the skill a clean pull request number and base branch in the places that need them.",
+    "rationale": [
+      "`argument-hint` only shows expected parameters during autocomplete and does not create variables for the body.",
+      "Environment variables are not in Claude's context, so Claude would have to discover them indirectly, which adds steps and room for error.",
+      "One skill per branch duplicates the instructions, needs a new skill for every release branch, and lets the copies drift.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.2-012",
+    "domain": 3,
+    "task": "3.2",
+    "scenario": 5,
+    "stem": "A CI job runs a project skill, `/autofix`, that fixes lint findings on pull requests. The skill's final step says \"after editing any file, run `npm run lint -- --fix` on it\". Roughly one run in ten pushes a commit that fails the lint stage, because Claude skipped that step after its last edit.\n\nWhat is the most reliable way to guarantee the step runs?",
+    "options": [
+      "Move the step to the top of `SKILL.md` and mark it IMPORTANT, so that Claude gives it more weight on every run.",
+      "Add a `PostToolUse` hook in the project settings that runs the linter on each file that Claude edits or writes.",
+      "Set `context: fork` on the skill, so the linting step runs in a dedicated subagent that is unable to skip it.",
+      "Copy the step into the project `CLAUDE.md` as well, so the same instruction appears in two places on every run."
+    ],
+    "answer": 1,
+    "explanation": "A skill is a set of instructions that Claude interprets, so a step that must happen every time can still be skipped. A `PostToolUse` hook matching `Edit` and `Write` runs after each matching tool call regardless of what Claude decides, which turns the lint step into a guarantee.",
+    "rationale": [
+      "Emphasis may reduce misses but leaves the step to Claude's judgement, so it is still not guaranteed.",
+      "",
+      "A forked subagent follows the same instructions with the same discretion, so it can skip the step too.",
+      "Repeating guidance in more places is still guidance rather than enforcement."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.2-013",
+    "domain": 3,
+    "task": "3.2",
+    "scenario": 5,
+    "stem": "Your CI review runs `claude -p \"/review\"`, backed by `.claude/commands/review.md`. You now want the review to use a 300-line checklist and a `collect-coverage.sh` script, both maintained alongside the review instructions, without loading the checklist into sessions that never run a review.\n\nHow should you structure this?",
+    "options": [
+      "Keep `.claude/commands/review.md` and list `checklist.md` and `collect-coverage.sh` under `allowed-tools` so it can load them.",
+      "Keep `.claude/commands/review.md` and add a `.claude/skills/review/SKILL.md` for the checklist, sharing the same name.",
+      "Convert it to `.claude/skills/review/SKILL.md`, keeping the checklist and script in that folder and referencing them there.",
+      "Keep the command file unchanged, add the checklist to the project `CLAUDE.md`, and store the script under `scripts/`."
+    ],
+    "answer": 2,
+    "explanation": "Commands and skills share one system, and both `.claude/commands/review.md` and `.claude/skills/review/SKILL.md` create `/review`, but only a skill folder can hold supporting files. Converting to a skill keeps the checklist and script versioned with the instructions, and Claude reads the checklist only when the review runs.",
+    "rationale": [
+      "`allowed-tools` names tools such as `Read` or `Bash`, not files, so it cannot attach supporting material to the command.",
+      "When a skill and a command share a name the skill wins, so the command file would be shadowed and maintainers would face two definitions of `/review`.",
+      "",
+      "The project `CLAUDE.md` loads in every session, which is exactly what the team wants to avoid for the checklist."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-3.2-014",
+    "domain": 3,
+    "task": "3.2",
+    "scenario": 2,
+    "stem": "Your team's `/dependency-audit` skill reads every `package.json` and lockfile in a large monorepo and prints several hundred lines of intermediate findings before its summary. Developers complain that this output crowds out their working conversation, and the security lead requires that while the skill runs it can only read and search files, never edit them or run shell commands.\n\nWhich two frontmatter settings address these requirements?",
+    "options": [
+      "`argument-hint: [package-name]`, so the skill asks developers which package to audit",
+      "`disable-model-invocation: true`, so the skill runs only when a developer types its name",
+      "`context: fork`, so the audit runs in an isolated subagent and returns only its summary",
+      "`user-invocable: false`, so the skill is hidden from the menu and only Claude can start it",
+      "`allowed-tools: Read, Grep, Glob`, so the skill is limited to reading and searching files"
+    ],
+    "answer": [
+      2,
+      4
+    ],
+    "explanation": "The two requirements map to two frontmatter fields. `context: fork` runs the skill in an isolated subagent context, so the hundreds of lines of findings stay there and only the summary returns to the main conversation. `allowed-tools` listing only Read, Grep and Glob is the exam guide's mechanism for restricting which tools a skill can use while it runs. In current Claude Code releases `allowed-tools` pre-approves the listed tools rather than blocking others, and the `disallowed-tools` field or permission deny rules provide the hard block.",
+    "rationale": [
+      "An argument hint shows the expected parameter during autocomplete, and it neither isolates the output nor limits which tools the skill can use.",
+      "This controls who can start the skill, not where its output goes or what it can do once it is running.",
+      "",
+      "Hiding the skill from the menu changes who invokes it, while the verbose output and the unrestricted tools remain.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": null
+  },
+  {
+    "id": "claude-3.2-015",
+    "domain": 3,
+    "task": "3.2",
+    "scenario": 5,
+    "stem": "Your team is adding two pieces of guidance for Claude Code, which developers use locally and CI runs with `claude -p`. One is a standard for every change in the repository, stating that services must never log customer email addresses or card numbers. The other is a 14-step migration review workflow, with a checklist and a helper script, that CI runs on pull requests containing migrations and developers run now and then before pushing.\n\nWhich two placements fit best?",
+    "options": [
+      "Put the logging standard in a project skill that developers and CI invoke when they need it.",
+      "Put the logging standard in the project `CLAUDE.md`, so it loads in every session and CI run.",
+      "Put the review workflow in the project `CLAUDE.md`, beside the standards everyone already uses.",
+      "Put the review workflow in a project skill in `.claude/skills/`, with its checklist and script.",
+      "Put the review workflow in each developer's `~/.claude/commands/` and copy it into the CI image."
+    ],
+    "answer": [
+      1,
+      3
+    ],
+    "explanation": "A standard that always applies belongs in the project `CLAUDE.md`, which loads in every local session and every CI run, so the logging rule is present whatever task Claude is doing. An occasional, task-specific workflow belongs in a project skill, which is shared through version control, keeps its checklist and script in its own folder and loads only when invoked, for example with `/migration-review` at the start of the CI prompt.",
+    "rationale": [
+      "A skill loads only when it is invoked or matched, so a rule that must hold for every change would be missing from most sessions.",
+      "",
+      "Loading a 14-step workflow into every session spends context on work most sessions never do and dilutes the standards around it.",
+      "",
+      "Personal command folders are not shared through the repository, so the copies drift between developers and the CI image."
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

@@ -1,0 +1,378 @@
+[
+  {
+    "id": "legris-012",
+    "domain": 4,
+    "task": "4.6",
+    "scenario": 5,
+    "stem": "A pull request modifies 14 files across the stock tracking module. Your single-pass review produces inconsistent results: detailed feedback for some files, superficial comments for others, obvious bugs missed, and contradictory feedback. How should you restructure the review?",
+    "options": [
+      "Split it into focused passes, reviewing each file on its own for local issues, then run a separate pass on cross-file data flow.",
+      "Require developers to split large pull requests into submissions of three or four files before the automated review runs.",
+      "Switch to a higher-tier model with a larger context window so that all 14 files get adequate attention in a single pass.",
+      "Run three independent review passes on the full pull request and flag only the issues that appear in at least two of the three runs."
+    ],
+    "answer": 0,
+    "explanation": "A single pass over 14 files spreads attention thinly, which produces uneven depth, missed bugs and contradictory comments. Per-file passes give every file focused attention for local issues, and a separate integration pass examines how data flows between files, which no single-file pass can see.",
+    "rationale": [
+      "",
+      "Pushing the work onto developers does not improve the review system and does not suit changes that are inherently large.",
+      "A larger context window lets more text fit but does not fix the attention dilution that causes uneven, contradictory feedback.",
+      "Requiring agreement between diluted passes suppresses real bugs that only one run happens to catch and leaves the dilution in place."
+    ],
+    "source": "legris",
+    "sourceRef": "Q12",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-066",
+    "domain": 4,
+    "task": "4.6",
+    "scenario": 2,
+    "stem": "A developer generates a 300-line module using Claude Code in one session, then asks the same session to review the code for bugs. The review returns \"looks good\" with minor style suggestions but misses two logic errors that a colleague catches in manual review. What is the most likely cause, and what architectural change addresses it?",
+    "options": [
+      "The context was too large, so generate the code in smaller chunks so that the later review has less material to process.",
+      "The session retains its generation reasoning and is reluctant to question it, so review in an independent instance without it.",
+      "The review prompt was too vague, so adding explicit review criteria in the same session would catch the missed errors.",
+      "The review lacked deliberate reasoning, so enabling extended thinking with a large budget in the same session would catch the errors."
+    ],
+    "answer": 1,
+    "explanation": "A session reviewing code it generated still holds the reasoning that produced the code, so it is less likely to question those decisions. A second, independent Claude instance given only the code, and not the generation conversation, approaches it without those assumptions and is more likely to catch the logic errors. Independent review instances catch subtle issues that self-review instructions and extended thinking tend to miss.",
+    "rationale": [
+      "The problem is the reasoning the session carries rather than the amount of code, so smaller chunks reviewed in the same session keep the bias.",
+      "",
+      "Explicit criteria help a little, but the review still runs in the context that produced the code and inherits its assumptions.",
+      "More thinking in the same session still reasons from the generator's own context, so it rarely overturns its earlier decisions."
+    ],
+    "source": "legris",
+    "sourceRef": "Q66",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-068",
+    "domain": 4,
+    "task": "4.6",
+    "scenario": 5,
+    "stem": "A developer builds a code generation pipeline where Claude generates a 200-line module, and then the same session reviews the generated code for correctness. The review returns only minor style suggestions and misses a logic error in the error handling path. A second developer reviewing the code manually finds the bug immediately. What architectural change would make the review phase more effective?",
+    "options": [
+      "Add more explicit review criteria to the generation session's system prompt so that it is better at catching logic errors.",
+      "Review the module in a second, independent Claude instance that has none of the generation session's reasoning context.",
+      "Run the review immediately after generation, before other tool calls accumulate and crowd the session's context window.",
+      "Switch the review step to a larger model tier in the same session so that it reasons more deeply about the error paths."
+    ],
+    "answer": 1,
+    "explanation": "A session reviewing code it has just generated retains the reasoning behind that code and is less likely to question its own decisions, which is why it returned only style comments. An independent instance without the generation context evaluates the module on its merits, as the second developer did, and is far more likely to spot the logic error.",
+    "rationale": [
+      "Better criteria improve the prompt but leave the review in the context that produced the code, so the self-review bias remains.",
+      "",
+      "Reviewing sooner keeps the context shorter but does not remove the generator's reasoning, which is what blinds the review.",
+      "A stronger model in the same session still reviews from the generator's reasoning and remains inclined to accept it."
+    ],
+    "source": "legris",
+    "sourceRef": "Q68",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.6-001",
+    "domain": 4,
+    "task": "4.6",
+    "scenario": 2,
+    "stem": "After a long Claude Code session generating a payment retry module, a developer wants a review that will not clutter the original session, so they run `claude --continue --fork-session` and ask the new session to review the module. The review praises the design, cites trade-offs discussed during generation, and misses a race condition that a colleague later finds.\n\nWhat change would most likely produce a more effective review?",
+    "options": [
+      "Keep the forked session but instruct it to set aside the earlier discussion and review the module as if seeing it for the first time.",
+      "Run the review in the original session instead, since the fork may have lost some details of the design decisions made there.",
+      "Start a fresh session or a reviewer subagent, given only the diff and the requirements and none of the generation conversation.",
+      "Keep the forked session but switch it to a more capable model so that it reasons more deeply about concurrency in the module."
+    ],
+    "answer": 2,
+    "explanation": "Forking a session starts a new branch from a copy of the existing conversation, so the reviewer carries the same reasoning and design justifications that produced the code and is primed to accept them. A fresh session or subagent sees only what it is given, so a reviewer handed just the diff and the requirements approaches the code without those assumptions. Independence from the generator's reasoning, not instructions or a stronger model, is what lets a review catch what generation missed. In current Claude Code, Claude may also start a forked subagent, which inherits the whole conversation as `--fork-session` does, so the reviewer should be a fresh session or a custom subagent that starts with a clean context.",
+    "rationale": [
+      "Instructions cannot remove context the fork has already inherited, so the reviewer still reasons from the original justifications.",
+      "The original session holds all of the generation reasoning, so reviewing there is the self-review problem in its purest form.",
+      "",
+      "A stronger model reviewing with the same inherited reasoning is still primed to accept the decisions it is meant to question."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.6-002",
+    "domain": 4,
+    "task": "4.6",
+    "scenario": 2,
+    "stem": "Your team uses a single Claude Code review prompt containing checklists for security, concurrency and public API compatibility, plus general code quality. On large changes the output is dominated by naming and style comments, while the security and concurrency issues the team cares most about get a sentence or two or are missed entirely.\n\nWhich restructuring best addresses this?",
+    "options": [
+      "Move the security and concurrency checklists to the top of the prompt and mark them as the highest priority for the reviewer.",
+      "Run the same combined review prompt three times on each change and merge every finding that appears in any of the runs.",
+      "Ask developers to label each change with the one concern it affects so that the review prompt only includes that checklist.",
+      "Run separate subagents in parallel, each with a focused prompt for one concern, and merge their findings into one report."
+    ],
+    "answer": 3,
+    "explanation": "A single prompt asking for every kind of review spreads attention across all of them, and the easy, plentiful findings crowd out the harder ones. Separate review instances, each with a narrow brief such as security alone, give every concern a full pass of focused attention, and their findings can be merged and deduplicated afterwards. Custom Claude Code subagents suit this because each runs in its own context with its own system prompt and tools.",
+    "rationale": [
+      "Reordering the same overloaded prompt still asks one pass to cover every concern, so attention remains divided.",
+      "Repeating the diluted prompt reproduces the same imbalance three times and mostly adds more style comments.",
+      "Changes often touch several concerns, and relying on developer labels would skip checks exactly where issues are unexpected.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.6-003",
+    "domain": 4,
+    "task": "4.6",
+    "scenario": 2,
+    "stem": "Your Claude Code `code-reviewer` subagent reports about 25 findings per large change, and developers say roughly half are wrong, for example flagging a null dereference that a guard clause three lines earlier already prevents. The team wants to keep the reviewer's thoroughness while cutting the false positives.\n\nWhat is the most effective addition?",
+    "options": [
+      "Pass each finding to a separate verifier subagent that checks it against the surrounding code and drops any it cannot confirm.",
+      "Tell the reviewer to report only findings it is certain about, so that uncertain issues are no longer surfaced at all.",
+      "Cap the reviewer at its ten most severe findings per change so developers have fewer incorrect comments to dismiss.",
+      "Ask the same reviewer to re-read its full list of findings at the end and delete any that it now believes are wrong."
+    ],
+    "answer": 0,
+    "explanation": "A verification pass treats each finding as a claim to test, and a separate instance focused on a single finding can read the surrounding code, such as the earlier guard clause, and confirm or reject it with evidence. This filters false positives while leaving the reviewer free to cast a wide net, so precision improves without sacrificing recall. Keeping the verifier separate also stops the reviewer from simply defending its own earlier reasoning.",
+    "rationale": [
+      "",
+      "Asking for certainty suppresses real but subtle issues along with false ones, trading recall for precision blindly.",
+      "A cap removes findings by rank rather than by correctness, so it discards true issues and keeps confident false ones.",
+      "Re-reading its own list in the same context, the reviewer tends to stand by its earlier reasoning rather than re-test it."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.6-004",
+    "domain": 4,
+    "task": "4.6",
+    "scenario": 3,
+    "stem": "In your research system, the synthesis subagent drafts each report with citations and the coordinator publishes it. Audits show that about 8% of claims are not supported by the sources they cite, and enabling extended thinking with a large budget on the synthesis subagent, so that it reflects on its claims, barely changed that rate.\n\nWhich change is most likely to reduce unsupported claims?",
+    "options": [
+      "Raise the synthesis subagent's thinking budget further and instruct it to re-check every citation before it returns the draft.",
+      "Add a verification subagent that receives the draft and the cited sources, with no synthesis context, and checks each claim.",
+      "Ask the coordinator to read each draft and approve it, since it has the full task context and every subagent's results.",
+      "Require the synthesis subagent to attach a confidence score to each claim and remove any claim scored below seventy percent."
+    ],
+    "answer": 1,
+    "explanation": "Extended thinking gives the same instance more room to reason, but it reasons from the same context and assumptions that produced the unsupported claims, so it rarely questions them. An independent verifier that sees only the draft and the cited sources has no stake in the synthesis reasoning and can test each claim against the text it cites. Independent review instances catch subtle issues that self-review instructions and extended thinking in the generating context tend to miss. Current models think adaptively, steered by the `effort` parameter rather than a fixed thinking budget, but extra reasoning within the generating context leaves the same limitation in place.",
+    "rationale": [
+      "More thinking in the same context has already shown almost no effect, and a re-check instruction is still self-review.",
+      "",
+      "The coordinator's broad orchestration context gives it no focused pass over each claim against the source text.",
+      "Claude is often confident about unsupported claims, so self-scored confidence filters poorly without an independent check."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.6-005",
+    "domain": 4,
+    "task": "4.6",
+    "scenario": 3,
+    "stem": "Your research pipeline uses a verification subagent to check each report before publication. To help it, the coordinator passes the draft, the cited source excerpts and the synthesis subagent's notes explaining why each source supports its claim. The verifier approves almost every report, including claims that a later human audit finds the excerpts do not support.\n\nWhat is the most likely cause, and what is the fix?",
+    "options": [
+      "The verifier lacks enough context, so pass it the full source documents and every search result as well as the notes.",
+      "The verifier uses the same model as the synthesis agent, so switch it to a different Claude model to get an independent view.",
+      "The notes anchor the verifier to the synthesis reasoning, so pass only the draft and excerpts and have it judge each claim.",
+      "The verifier checks whole reports at once, so have it verify one section at a time while keeping the notes for each section."
+    ],
+    "answer": 2,
+    "explanation": "Handing the verifier the generator's justifications recreates the self-review problem in a separate instance, because it reads the argument for each claim before the evidence and tends to accept it. Independence depends on what the reviewer is given, not only on running a separate instance, so the verifier should receive the claims and the cited excerpts and decide for itself whether each excerpt supports its claim. The synthesis notes can still be logged for debugging, just not shown to the verifier.",
+    "rationale": [
+      "More material dilutes the verifier's attention and leaves the anchoring notes in place.",
+      "Switching models does not remove the persuasive rationale in its input, which is what drives the rubber-stamping.",
+      "",
+      "Smaller units may help attention, but keeping the notes preserves the anchoring that caused the approvals."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.6-006",
+    "domain": 4,
+    "task": "4.6",
+    "scenario": 3,
+    "stem": "Your verification subagent checks 40-page research reports in a single pass. It reliably catches bad citations in the first few sections but skims later ones, and it never notices contradictions between sections, such as a market size of £2.1bn in section 2 and £3.4bn in section 6 for the same year.\n\nHow should you restructure verification?",
+    "options": [
+      "Verify each section in its own pass against its sources, and treat the combined section results as the check for contradictions.",
+      "Move the verifier to a model with a larger context window so that the whole report and all sources fit comfortably in one pass.",
+      "Run the single-pass verification twice with the sections in reverse order so that the later sections receive full attention.",
+      "Verify each section in its own pass against its sources, then run a separate pass that compares key figures and claims across sections."
+    ],
+    "answer": 3,
+    "explanation": "Focused per-section passes fix the attention dilution that lets later citations slip through, but a pass that sees one section cannot notice that another section states a different figure. A separate integration pass, given the key claims and figures from every section, is what catches cross-section contradictions. Local and global checks find different kinds of error, so a robust review needs both.",
+    "rationale": [
+      "Each section pass sees only its own section, so no pass is positioned to notice that two sections disagree.",
+      "The problem is attention spread across 40 pages rather than capacity, so a bigger window leaves the overloaded single pass in place.",
+      "Reversing the order moves the neglected region rather than removing it and still makes no deliberate cross-section comparison.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.6-007",
+    "domain": 4,
+    "task": "4.6",
+    "scenario": 3,
+    "stem": "Your verification subagent returns a verdict and a self-reported confidence for each claim in a draft report. The coordinator currently sends any report with a rejected claim back to the search subagent for a full redo, which triples cost, while claims rated supported at low confidence pass straight through and account for most of the errors found in audits.\n\nWhich routing design is most effective?",
+    "options": [
+      "Route only rejected and low-confidence claims back for targeted evidence searches, with thresholds tuned on audited samples.",
+      "Ignore the confidence values and keep redoing the whole report whenever the verifier rejects even a single claim in the draft.",
+      "Publish claims rated supported at any confidence, and remove rejected claims from the report without any further searching.",
+      "Send every claim in every report to a human reviewer, using the verifier's confidence only to sort the reviewer's queue."
+    ],
+    "answer": 0,
+    "explanation": "Per-claim confidence lets the pipeline spend extra effort where errors concentrate, so rejected claims and weakly supported ones go back for targeted evidence gathering while confident, supported claims proceed. Because self-reported confidence is not automatically calibrated, the thresholds should be set and periodically checked against claims whose correctness has been audited. This removes the cost of full redos and closes the gap that lets low-confidence claims through.",
+    "rationale": [
+      "",
+      "Full redos waste effort on claims that were already supported and still let low-confidence claims pass.",
+      "Low-confidence supported claims are where most audited errors lie, so publishing them unchanged keeps the main failure mode.",
+      "Reviewing every claim by hand is the most expensive option and gives up the verifier's ability to clear confident, supported claims."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.6-008",
+    "domain": 4,
+    "task": "4.6",
+    "scenario": 5,
+    "stem": "To reduce noise, your CI pipeline runs three independent Claude review instances on each pull request and posts only findings reported by at least two of them. A post-release analysis shows that about 60% of the bugs that escaped to production had been reported by exactly one of the three instances.\n\nWhich change best improves bug detection without flooding developers with false positives?",
+    "options": [
+      "Increase to five review instances and post only findings reported by at least three, so the agreement threshold is stronger.",
+      "Take the union of all three instances' findings and pass each candidate to a verification step before anything is posted.",
+      "Post every finding from all three instances directly to the pull request and let developers dismiss the ones that are wrong.",
+      "Replace the three instances with one whose prompt asks it to report every issue that any reviewer might plausibly raise."
+    ],
+    "answer": 1,
+    "explanation": "Independent instances catch different issues, and a real bug spotted by only one of them is exactly what a majority vote throws away. Taking the union preserves that recall, and a verification step that checks each candidate against the code removes false positives on evidence rather than on popularity. Agreement between runs measures consistency, not correctness.",
+    "rationale": [
+      "A stricter majority discards even more of the single-instance findings that the analysis shows are real bugs.",
+      "",
+      "Posting the raw union restores recall but floods developers with unverified noise, which the team set out to avoid.",
+      "One instance loses the diversity that let separate runs catch different issues, and a broad brief invites more false positives."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.6-009",
+    "domain": 4,
+    "task": "4.6",
+    "scenario": 5,
+    "stem": "Your CI job reviews each pull request, then the same Claude session writes fix commits for its own findings and reports whether each finding is resolved. It marked all seven findings on a recent pull request as resolved, but two of the patches only moved the faulty logic into a helper function, and both bugs reached production.\n\nWhat change would most improve the reliability of the fix step?",
+    "options": [
+      "Add an instruction to the session's prompt asking it to be especially sceptical when it checks whether its own fixes worked.",
+      "Stop generating fix commits and only post findings, since automated fixes can never be trusted to resolve real defects.",
+      "Have an independent instance, given the findings, the patch diff and test results but not the session's reasoning, confirm each fix.",
+      "Re-run the original review prompt in the same session after the fixes are committed to see whether any findings remain."
+    ],
+    "answer": 2,
+    "explanation": "The session that wrote the patches also judged them, so it checked its own work while holding the reasoning that produced it, which is the self-review limitation in another place. An independent instance that sees the original findings and the resulting diff, ideally alongside test results, evaluates whether each defect is actually gone rather than whether the intended edit was made. Every generation step, fixes included, benefits from review by an instance without the generator's context.",
+    "rationale": [
+      "Telling the same session to be sceptical does not remove the context that leads it to accept its own fixes.",
+      "Abandoning fixes discards useful automation when the actual gap is the lack of independent verification.",
+      "",
+      "Re-reviewing in the same session repeats self-review, and the session is primed to see its own patches as correct."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.6-010",
+    "domain": 4,
+    "task": "4.6",
+    "scenario": 6,
+    "stem": "Your pipeline extracts 30 fields from mortgage applications, and errors in a few high-impact fields, such as loan amount and borrower income, are costly downstream. Spot checks show these errors are scattered rather than systematic, and the business will accept roughly double the extraction cost for those fields if most documents can then bypass human review.\n\nWhich architecture best fits these requirements?",
+    "options": [
+      "Ask the extraction instance to repeat the high-impact fields a second time in the same response and compare the two values.",
+      "Send every application to human review for the high-impact fields, since a downstream error costs more than the review.",
+      "Switch the high-impact fields to the largest available model so that its extractions of those values can be trusted without review.",
+      "Extract the high-impact fields in two independent instances, accept fields where they agree, and send disagreements to review."
+    ],
+    "answer": 3,
+    "explanation": "When errors are scattered, two instances working without sight of each other's output rarely make the same mistake, so agreement is strong evidence of correctness and disagreement pinpoints the fields worth a human look. Applying the double pass only to the high-impact fields keeps the extra cost within what the business accepted, while most documents bypass review. The independence of the two extractions is what makes their agreement meaningful.",
+    "rationale": [
+      "A second value in the same response is produced with the first in view, so it tends to copy rather than independently check it.",
+      "Reviewing every application ignores the stated goal of letting most documents bypass human review.",
+      "A stronger model still makes occasional errors, and without a second opinion nothing detects which extractions are wrong.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.6-011",
+    "domain": 4,
+    "task": "4.6",
+    "scenario": 6,
+    "stem": "Your extractor processes 120-page master service agreements in a single call. Clause-level fields are accurate for early sections but degrade towards the end, and the output misses that a later amendment schedule overrides the payment terms and liability cap stated in the body.\n\nWhich design best addresses both problems?",
+    "options": [
+      "Extract each section in its own pass, then run a reconciliation pass that applies amendments and definitions across those results.",
+      "Extract each section in its own pass and concatenate the results, keeping whichever value appears first for any field that repeats.",
+      "Move the amendment schedule to the start of the document before the single extraction call so that Claude reads it first.",
+      "Run the single extraction call twice and keep fields that agree, sending the remaining fields to a human reviewer to resolve."
+    ],
+    "answer": 0,
+    "explanation": "Per-section passes give every part of the agreement focused attention, which fixes the degradation towards the end, but no single section pass can know that a schedule elsewhere overrides the body. A reconciliation pass over the section results, aware of definitions and amendment precedence, resolves those cross-document relationships. Local extraction and global reconciliation address different failure modes, so the design needs both.",
+    "rationale": [
+      "",
+      "Keeping the first value guarantees the original body terms win, which is exactly backwards when a later amendment overrides them.",
+      "Reordering may help with amendments but leaves the single long pass whose attention thins over 120 pages.",
+      "Two diluted passes tend to repeat the same omissions, so their agreement would confirm the outdated body terms."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.6-012",
+    "domain": 4,
+    "task": "4.6",
+    "scenario": 6,
+    "stem": "After extracting fields from each insurance claim, your pipeline sends a follow-up message in the same conversation asking Claude to double-check its extraction against the document and correct any mistakes. Audits show the follow-up changes fewer than 1% of records and rarely catches the misattributed amounts that reviewers later find.\n\nWhat change would make this verification step more effective?",
+    "options": [
+      "Strengthen the follow-up message by listing the field types that are most often misattributed and asking Claude to check those first.",
+      "Run verification in a separate instance that receives only the document and the extracted JSON, without the extraction conversation.",
+      "Repeat the double-check follow-up message three times in the same conversation so that Claude has more chances to notice errors.",
+      "Ask Claude to explain its reasoning for each field in the follow-up so that mistakes become visible while it justifies its choices."
+    ],
+    "answer": 1,
+    "explanation": "A follow-up in the same conversation asks Claude to review output while it still holds the reasoning that produced it, so it tends to confirm rather than question its earlier choices. A separate instance that receives only the source document and the extracted values checks each field against the evidence with no stake in the original reading. Independent verification instances are more effective than self-review instructions at catching subtle errors such as misattributed amounts.",
+    "rationale": [
+      "Better guidance helps a little, but the check still runs in the context that made the errors and inherits its assumptions.",
+      "",
+      "Repeated self-review in the same context mostly reaffirms the original extraction instead of re-testing it.",
+      "Justifying each field in the same context tends to rationalise the original choices rather than expose them."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-4.6-013",
+    "domain": 4,
+    "task": "4.6",
+    "scenario": 5,
+    "stem": "A CI job uses one `claude -p` session to implement a dependency upgrade across 22 files and then, in the same session, review the full diff before opening the pull request. The review is thorough for the first few files and superficial for the rest, flags a pattern in one file that it approves in another, and approved a call to a deprecated API that the session itself had introduced.\n\nWhich two changes will most improve the review?",
+    "options": [
+      "Enable extended thinking with a large budget for the review step, so that the session reasons more deeply about each change.",
+      "Instruct the session to review the diff as a sceptical senior engineer who has never seen the change or its reasoning.",
+      "Run the review on a model with a larger context window, so that all 22 files fit comfortably into a single review pass.",
+      "Run the review in a separate instance given only the diff and the upgrade notes, without the implementing session's history.",
+      "Review each file in its own pass for local issues, then run a separate integration pass for data flow across the files."
+    ],
+    "answer": [
+      3,
+      4
+    ],
+    "explanation": "A separate review instance that sees only the diff and the upgrade notes does not carry the generator's reasoning, so it is far more likely than the implementing session to question choices such as the deprecated call. Splitting the review into per-file passes plus an integration pass gives each file full attention and checks cross-file data flow once, which removes both the uneven depth and the contradictory findings. The two changes address different failures, and each improves the review on its own.",
+    "rationale": [
+      "Extended thinking in the same session still reasons from the generator's context, and an independent reviewer catches subtle issues more reliably.",
+      "An instruction to act as an outsider does not remove the reasoning the session already holds, so it still tends to confirm its own choices.",
+      "A larger window lets all the files fit but does not stop attention spreading thinly across them or make the findings consistent.",
+      "",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

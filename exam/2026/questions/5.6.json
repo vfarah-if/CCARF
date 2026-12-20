@@ -1,0 +1,261 @@
+[
+  {
+    "id": "legris-077",
+    "domain": 5,
+    "task": "5.6",
+    "scenario": 3,
+    "stem": "A research synthesis agent is combining findings from five subagents that searched different sources. The final report states that \"AI adoption in healthcare reached 45% in 2024\" but does not cite which source this came from. A reviewer cannot verify the claim because the subagents' individual outputs were not preserved.\n\nWhat structural change to the pipeline would prevent this provenance loss?",
+    "options": [
+      "Require the synthesis agent to add a generic \"Sources consulted\" section at the end of the report listing every source accessed.",
+      "Require subagents to return claim-source mappings with URL, document and excerpt, and have synthesis preserve and merge them.",
+      "Store all raw subagent outputs in a separate log file, so that they can be consulted later if a claim ever needs verification.",
+      "Add a post-synthesis review step in which a separate agent checks each claim in the report against the raw subagent outputs."
+    ],
+    "answer": 1,
+    "explanation": "Provenance is lost when summarisation compresses findings without preserving the mapping between each claim and its source. Requiring subagents to output structured claim-source mappings, with the claim, source URL, document name and a relevant excerpt, and instructing the synthesis agent to preserve and merge them, means each claim in the final report carries its attribution through the pipeline.",
+    "rationale": [
+      "A list of sources consulted does not say which source supports which claim, so the 45% figure would remain unverifiable.",
+      "",
+      "A separate log keeps the evidence but does not link each claim in the report to its source, so tracing a claim still means searching.",
+      "A checking step catches unsupported claims after synthesis but does not carry attribution into the report, and it relies on raw outputs the pipeline currently discards."
+    ],
+    "source": "legris",
+    "sourceRef": "Q77",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.6-001",
+    "domain": 5,
+    "task": "5.6",
+    "scenario": 3,
+    "stem": "In a multi-agent research system, the web search subagent returns two credible figures for electric vehicles' share of new-car sales in 2025, 22% from an international energy agency report and 18% from a manufacturers' association survey. The agency counts plug-in hybrids while the association counts only battery-electric cars, and the synthesis subagent currently reports 22% and drops the other figure.\n\nHow should the synthesis subagent handle conflicts like this?",
+    "options": [
+      "Report the average of the two figures, 20%, and cite both sources so that readers can see where the number came from.",
+      "Report both figures with their sources and explain the difference in definition, instead of selecting one of them.",
+      "Report only the figure from the more authoritative source, and cite that source so that the claim can still be verified.",
+      "Have the search subagent find a third source, and report whichever figure the majority of the three sources supports."
+    ],
+    "answer": 1,
+    "explanation": "When credible sources disagree, the report should annotate the conflict with attribution rather than silently choose a value. Here the figures measure different things, so keeping both with their definitions gives readers accurate information and lets them judge which measure suits their purpose.",
+    "rationale": [
+      "An average of two figures with different definitions describes neither measure, and the citations make the invented number look sourced.",
+      "",
+      "Choosing one source hides a legitimate, explainable difference that readers need in order to interpret the figure correctly.",
+      "A majority vote misrepresents figures that differ because of definition, and the third source may use yet another definition."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.6-002",
+    "domain": 5,
+    "task": "5.6",
+    "scenario": 3,
+    "stem": "A coordinator's final report on remote working states that sources \"disagree sharply\" on the share of employees working remotely, citing 58% and 31%. A reviewer finds that the 58% figure came from a survey conducted in 2021 and the 31% figure from one conducted in 2025, but the subagents' structured outputs contained no dates, so the synthesis subagent treated the figures as contradictory.\n\nWhat change to the pipeline most directly prevents this?",
+    "options": [
+      "Instruct the synthesis subagent to prefer the most recent source whenever two of the figures conflict with each other.",
+      "Add a disclaimer to every report noting that statistics can vary between sources depending on how they were gathered.",
+      "Restrict the web search subagent to sources published in the last 12 months, so that every figure it returns is current.",
+      "Require subagents to include each source's publication date and data collection period in their structured output."
+    ],
+    "answer": 3,
+    "explanation": "Without dates, a change over time looks exactly like a contradiction, which is what happened here. Requiring publication and collection dates in each subagent's structured output lets the synthesis subagent recognise the two figures as points on a trend and report them as such.",
+    "rationale": [
+      "Without dates in the outputs the synthesis subagent cannot tell which source is more recent, and preferring one would discard the trend.",
+      "A generic disclaimer leaves the false contradiction in place and gives readers no way to interpret the figures.",
+      "Excluding older sources throws away historical data that may be essential to the question, and it does not add the missing dates.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.6-003",
+    "domain": 5,
+    "task": "5.6",
+    "scenario": 3,
+    "stem": "A document analysis subagent extracts figures from 12 company filings for a research report. Its prompt tells it to stop and return an error if two documents disagree, and on the latest run it halted after finding that the 2024 annual report and a later restated filing give different headcounts, leaving the other ten filings unanalysed.\n\nHow should the subagent's instructions change?",
+    "options": [
+      "Finish the analysis, include both headcounts with their sources and stated reasons, and let the coordinator reconcile them.",
+      "Use the headcount from the most recently published filing, and record the discarded value in a log file for later reference.",
+      "Keep halting on conflicts, but return a clearer error message so the coordinator can re-run the job with better instructions.",
+      "Pass both conflicting filings straight to the synthesis subagent, so that it can read them and choose the figure to report."
+    ],
+    "answer": 0,
+    "explanation": "A conflict between credible documents is itself a finding rather than a failure, so the subagent should complete its work with the conflicting values included and annotated with source, page and any stated reason such as a restatement. The coordinator can then decide how to reconcile them before anything reaches synthesis.",
+    "rationale": [
+      "",
+      "Silently preferring the later filing makes a reconciliation decision at the wrong level, and a log file keeps the conflict out of the report.",
+      "Halting discards the analysis of ten unaffected filings and still leaves the conflict unresolved.",
+      "Sending raw filings to synthesis bypasses the coordinator's reconciliation step and floods the synthesis subagent's context."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.6-004",
+    "domain": 5,
+    "task": "5.6",
+    "scenario": 3,
+    "stem": "A research system's report on intermittent fasting draws on two large meta-analyses that agree on modest weight loss, and on one pilot study of 40 participants, described by its authors as preliminary, that suggests improved heart health. The final report presents both findings in the same confident style, stating that \"research shows\" each of them.\n\nWhich change to the synthesis step best addresses this?",
+    "options": [
+      "Drop the pilot study from the report, since a single small study is too weak to be presented alongside meta-analyses.",
+      "Have the synthesis subagent attach its own confidence score from 1 to 10 to every sentence in the finished report.",
+      "Separate well-established findings from contested ones, keeping each source's own description, sample size and design.",
+      "Instruct the synthesis subagent to write the whole report in a more cautious tone, hedging every finding it presents."
+    ],
+    "answer": 2,
+    "explanation": "Reports should distinguish well-established findings from contested or emerging ones and preserve how each source characterised its own evidence. Keeping the pilot study's size and \"preliminary\" label, in a section apart from the meta-analysis findings, lets readers weigh each claim correctly without losing either.",
+    "rationale": [
+      "Omitting the study loses a relevant emerging finding, when the problem is how it was presented rather than that it was included.",
+      "Scores invented by the synthesis subagent are uncalibrated and replace the source's own methodological context with an opaque number.",
+      "",
+      "Uniform hedging blurs the difference between strong and weak evidence in the same way that uniform confidence did."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.6-005",
+    "domain": 5,
+    "task": "5.6",
+    "scenario": 3,
+    "stem": "A research system produces a market report containing quarterly revenue for six chipmakers over eight quarters, a run of recent news developments, and technical findings about competing chip architectures. The report generation subagent renders every section as bullet lists, so readers cannot compare revenue across companies and the news loses its sequence of cause and effect.\n\nWhat change best improves the report?",
+    "options": [
+      "Rewrite every section as flowing prose, so that the whole report reads consistently from its beginning to its end.",
+      "Keep bullet lists in every section, but group each list by source so readers can see where each point came from.",
+      "Render financial data as tables, news as prose and technical findings as structured lists, keeping every citation.",
+      "Pass each subagent's output through without reformatting and join them, so that nothing is lost in conversion."
+    ],
+    "answer": 2,
+    "explanation": "Different kinds of content communicate best in different forms, so tables let readers compare revenue across companies and quarters, prose carries the narrative of news developments, and structured lists suit discrete technical findings. Source citations should be preserved in each form.",
+    "rationale": [
+      "Prose makes 48 revenue figures hard to compare, so switching to a different uniform format simply moves the problem.",
+      "Regrouping the bullets improves attribution but still leaves revenue hard to compare and the news without its narrative.",
+      "",
+      "Unformatted subagent output is inconsistent and unsynthesised, which leaves readers to do the integration themselves."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.6-006",
+    "domain": 5,
+    "task": "5.6",
+    "scenario": 6,
+    "stem": "An accounts-payable extraction system builds a supplier record from the supplier's onboarding form, a signed contract and its most recent invoice. For one supplier, the bank account number on the latest invoice differs from the one on the onboarding form, and the schema's single `bank_account` field currently receives the invoice's value without comment.\n\nHow should the system handle values like this?",
+    "options": [
+      "Keep the value from the most recent document, since a newer invoice is likely to reflect the supplier's current details.",
+      "Keep the onboarding form's value, since the onboarding form is the supplier's official master record for payments.",
+      "Keep whichever value appears in more of the supplier's documents, and discard the other value as a probable error.",
+      "Record both values with their source documents and dates, flag the conflict and route the record to a human reviewer."
+    ],
+    "answer": 3,
+    "explanation": "When sources disagree on a value, the extraction should preserve each value with its provenance and flag the conflict rather than silently choose one. For a payment detail the stakes are high, since a changed account on an invoice may be legitimate or may be fraud, so a person needs to see both values and where each came from.",
+    "rationale": [
+      "Silently adopting the invoice's account is how invoice-redirection fraud succeeds, and it hides the conflict from reviewers.",
+      "Ignoring the newer value hides what may be a legitimate change, and the conflict never reaches anyone who could confirm it.",
+      "A majority count is not evidence of correctness, and discarding the minority value destroys the provenance a reviewer needs.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.6-007",
+    "domain": 5,
+    "task": "5.6",
+    "scenario": 6,
+    "stem": "A system extracts 25 clauses from each 200-page regulatory filing, and compliance officers must verify every extracted value before sign-off. The output currently contains only the values, so officers spend about 40 minutes per filing searching the PDF to find where each one came from.\n\nWhich change to the output schema most reduces verification time?",
+    "options": [
+      "Add an overall confidence score for each filing, so that officers know which filings deserve the closest attention.",
+      "Add each value's source page and a verbatim supporting excerpt to the schema, alongside the extracted value itself.",
+      "Add a free-text `notes` field in which the model explains in its own words how it arrived at each extracted value.",
+      "Store the full text of each filing alongside its extracted record, so officers can search it without opening the PDF."
+    ],
+    "answer": 1,
+    "explanation": "A structured claim-source mapping for each field, giving the page and the exact supporting text, lets an officer confirm a value at a glance instead of searching for it. It also makes provenance machine-checkable, since a downstream step can verify that each excerpt actually appears on the cited page.",
+    "rationale": [
+      "A filing-level score says nothing about where any individual value came from, so the searching remains.",
+      "",
+      "A free-text explanation is neither a citation nor reliably verifiable, so officers would still need to find the source.",
+      "Searchable text is faster than a PDF, but officers still have to hunt for each value rather than being pointed to it."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.6-008",
+    "domain": 5,
+    "task": "5.6",
+    "scenario": 6,
+    "stem": "A system extracts a company's revenue from its annual report for the financial year ending March 2025, an investor presentation covering calendar year 2024, and a press release giving trailing twelve-month revenue to September 2025. The three figures differ, so the system flags them as contradictions and sends every such company to manual review, overwhelming the review team.\n\nWhat change most directly addresses this?",
+    "options": [
+      "Keep only the figure from the annual report, since it is audited and therefore the most reliable of the three sources.",
+      "Treat figures within 10% of each other as consistent, so that small differences between documents are not flagged.",
+      "Require each extracted figure to carry its reporting period, so figures for different periods are not treated as conflicts.",
+      "Instruct the model to convert every figure to a calendar-year equivalent before comparing them with one another."
+    ],
+    "answer": 2,
+    "explanation": "Figures for different periods are separate data points rather than contradictions, so the reporting period needs to be a required part of each extracted value. The system can then compare only like with like, so genuine conflicts still reach reviewers while period differences do not.",
+    "rationale": [
+      "Discarding the other figures throws away valid data for other periods that downstream users may need.",
+      "A tolerance band hides genuine conflicts that happen to be small and still flags period differences that exceed 10%.",
+      "",
+      "Converting periods requires estimating revenue that no source states, introducing derived figures without provenance."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.6-009",
+    "domain": 5,
+    "task": "5.6",
+    "scenario": 6,
+    "stem": "A two-stage pipeline extracts customer details from contracts, emails and scanned forms. Stage one outputs JSON for each document with a source reference on every field, and stage two merges these into one customer profile but keeps only the final values, so when a customer disputes their recorded billing address nobody can tell which document it came from.\n\nWhat change best preserves provenance?",
+    "options": [
+      "Make the merge stage carry each value's source references into the profile, listing every source where values agree.",
+      "Archive the stage-one outputs in storage, so that anyone investigating a dispute can search through them when needed.",
+      "Add a profile-level list of every document that was consulted, placed at the end of each merged customer profile.",
+      "Re-run the extraction on all of the customer's documents whenever a dispute arises, and compare the results by hand."
+    ],
+    "answer": 0,
+    "explanation": "Provenance is lost whenever a merging or summarising step keeps values but drops their claim-source mappings. Carrying each field's source references through the merge, and recording all agreeing sources, means every value in the profile can be traced back to its document without any extra investigation.",
+    "rationale": [
+      "",
+      "An archive keeps the evidence but not the link from each merged value to its source, so tracing still means searching.",
+      "A list of documents consulted does not say which document supplied which value.",
+      "Re-extraction is slow and may not reproduce the original values, so it reconstructs provenance after the fact instead of preserving it."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-5.6-010",
+    "domain": 5,
+    "task": "5.6",
+    "scenario": 3,
+    "stem": "The research system's search and analysis subagents return their findings as prose paragraphs, which the synthesis subagent condenses into the report. Reviewers find that many claims in the report can no longer be traced to any source, and that a 2019 survey and a 2024 survey of the same population are presented as contradicting each other.\n\nWhich two changes best address these problems?",
+    "options": [
+      "Have subagents return each claim with its source URL, document name and excerpt, and have synthesis keep these mappings.",
+      "Require subagents to include each source's publication date and data collection period alongside every finding.",
+      "Add a \"Sources consulted\" list at the end of each report, naming every source any subagent accessed during research.",
+      "Instruct the synthesis subagent to keep only the most recent figure when two sources report different values for one measure.",
+      "Store every subagent's raw output in a log, so that a reviewer can search it whenever a claim in the report needs checking."
+    ],
+    "answer": [
+      0,
+      1
+    ],
+    "explanation": "Structured claim-source mappings with URLs, document names and excerpts, which the synthesis subagent must carry through and merge, stop attribution being lost when findings are condensed. Publication dates and data collection periods let the synthesis subagent see that the 2019 and 2024 surveys describe different times rather than disagree. Each change fixes one of the two problems on its own.",
+    "rationale": [
+      "",
+      "",
+      "A general list of sources does not say which source supports which claim, so individual claims still cannot be traced.",
+      "Discarding the older figure loses a valid data point and hides the change over time instead of explaining it.",
+      "A log moves the tracing work onto reviewers and leaves the report itself without per-claim attribution."
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]

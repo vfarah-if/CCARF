@@ -1,0 +1,469 @@
+[
+  {
+    "id": "legris-007",
+    "domain": 1,
+    "task": "1.2",
+    "scenario": 3,
+    "stem": "After running on \"impact of AI on creative industries,\" each subagent completes successfully but the final reports cover only visual arts, missing music, writing, and film production. The coordinator decomposed the topic into: \"AI in digital art creation,\" \"AI in graphic design,\" and \"AI in photography.\" What is the most likely root cause?",
+    "options": [
+      "The synthesis agent lacks instructions for identifying coverage gaps in the findings it receives from other agents.",
+      "The coordinator agent's task decomposition is too narrow, resulting in subagent assignments that don't cover all relevant domains.",
+      "The web search agent's queries are not comprehensive enough and need to be expanded to cover more creative industry sectors.",
+      "The document analysis agent is filtering out sources related to non-visual creative industries due to overly restrictive relevance criteria."
+    ],
+    "answer": 1,
+    "explanation": "The coordinator's logs reveal the root cause directly: it decomposed \"creative industries\" into only visual arts subtasks. The subagents executed their assigned tasks correctly. The problem is what they were assigned.",
+    "rationale": [
+      "Synthesis can only combine what was researched, and no subagent was assigned music, writing or film, so gap detection at that stage cannot supply the missing coverage.",
+      "",
+      "The search agent covered the subtopics it was given, so its queries reflect the narrow assignments rather than causing them.",
+      "Nothing points to filtering by the document analysis agent, which never received non-visual sources because no subtopic called for them."
+    ],
+    "source": "legris",
+    "sourceRef": "Q7",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-016",
+    "domain": 1,
+    "task": "1.2",
+    "scenario": 3,
+    "stem": "Your multi-agent research system uses a coordinator that always routes every query through all four subagents (web search, document analysis, synthesis, and report generation) regardless of query complexity. For a simple factual question like \"What year was the Anthropic API released?\", the system takes 45 seconds and incurs unnecessary cost.\n\nWhat design change most directly addresses this?",
+    "options": [
+      "Replace the coordinator with a static routing table that maps query keywords to specific subagent pipelines.",
+      "Have each subagent evaluate its own relevance to the current query and self-select into or out of the pipeline.",
+      "Have the coordinator dynamically select which subagents to invoke from each query's complexity and type.",
+      "Reduce the number of subagents from four to two by merging web search and document analysis into a single \"retrieval\" agent."
+    ],
+    "answer": 2,
+    "explanation": "A coordinator that routes every query through the full pipeline wastes resources and adds latency on simple requests. The coordinator should analyse each query and invoke only the subagents that this particular task needs, which keeps adaptive judgement in one observable place.",
+    "rationale": [
+      "A static keyword table replaces the coordinator's judgement with brittle rules that misroute queries whose wording does not match.",
+      "Letting subagents select themselves spreads coordination logic across the spokes, breaking the hub-and-spoke pattern and reducing observability.",
+      "",
+      "Merging subagents removes capability without fixing the routing logic, so simple questions still pass through every remaining stage."
+    ],
+    "source": "legris",
+    "sourceRef": "Q16",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "legris-017",
+    "domain": 1,
+    "task": "1.2",
+    "scenario": 3,
+    "stem": "A coordinator agent in your research system has delegated document analysis to a subagent. After the subagent finishes, the coordinator notices the findings are incomplete: the subagent covered only three of the five specified sources. The coordinator needs to get the remaining two sources analysed.\n\nWhat is the correct approach for re-delegating this work?",
+    "options": [
+      "Invoke the synthesis agent with the partial findings and instruct it to infer what the missing sources likely contain based on patterns from the three completed analyses.",
+      "Re-invoke the document analysis subagent with a prompt naming only the two missing sources, plus the completed findings as context.",
+      "Send all five sources again to a new document analysis subagent instance, which will re-analyse the three already-completed sources along with the two missing ones.",
+      "Let the coordinator generate its own analysis of the remaining two sources directly, rather than spawning another subagent delegation."
+    ],
+    "answer": 1,
+    "explanation": "Part of the coordinator's role is evaluating subagent output for gaps and re-delegating targeted work to close them. A new invocation that names only the unfinished sources, with the completed findings passed as context, closes the gap efficiently, because each invocation starts with only the prompt it is given.",
+    "rationale": [
+      "Asking synthesis to infer what unread sources contain fabricates content and undermines the accuracy of the report.",
+      "",
+      "Re-analysing the three completed sources wastes time and cost when only two sources remain outstanding.",
+      "Doing the analysis in the coordinator bypasses the specialist subagent and fills the coordinator's context with source material."
+    ],
+    "source": "legris",
+    "sourceRef": "Q17",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.2-001",
+    "domain": 1,
+    "task": "1.2",
+    "scenario": 1,
+    "stem": "Your support system's coordinator delegates to `returns`, `billing` and `account` subagents with prompts such as \"Handle this customer's issue\" followed by the customer's message. In one transcript the `returns` subagent, asked about a damaged kettle, also reversed a disputed subscription charge it noticed on the account, and the coordinator learned of this only from the subagent's prose summary.\n\nWhat change to the delegation most directly prevents this?",
+    "options": [
+      "Merge the three subagents into one so that no subagent can act on an issue the coordinator did not assign to it.",
+      "Ask each subagent to write a longer, more detailed prose summary so the coordinator can spot unexpected actions.",
+      "Let the subagents share one conversation thread so that each can see what the others are working on in real time.",
+      "State a bounded objective, what is out of scope and the structured result the subagent must return to the coordinator."
+    ],
+    "answer": 3,
+    "explanation": "In a coordinator-subagent design the coordinator owns decomposition and decisions, so each delegation should say exactly what the subagent is to do, what it must leave alone and what it should return. A structured result, listing actions taken and issues noticed but not handled, lets the coordinator route the subscription charge to `billing` deliberately. Restricting each subagent's tools to its remit reinforces the boundary deterministically.",
+    "rationale": [
+      "Collapsing the specialists gives up their focused instructions and tool scoping without fixing the vague delegation that caused the overreach.",
+      "More prose makes unexpected actions easier to miss, and the summary arrives only after the action has already happened.",
+      "A shared thread blurs responsibility and bypasses the coordinator, which is the opposite of controlled hub-and-spoke flow.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.2-002",
+    "domain": 1,
+    "task": "1.2",
+    "scenario": 1,
+    "stem": "To reduce latency, a developer lets the `billing` subagent call the `returns` subagent directly whenever a dispute involves a returned item. Since the change, two customers have received duplicate refunds, and the coordinator's logs show no record of the second refund being requested.\n\nWhich design change best addresses this?",
+    "options": [
+      "Route all requests between subagents through the coordinator so that it sees, sequences and records every action.",
+      "Give the `returns` subagent a rule that rejects refund requests arriving from `billing` within an hour of each other.",
+      "Add a line to both subagents' prompts asking them to confirm with each other before either calls `process_refund`.",
+      "Log each subagent's tool calls to its own file so that the support team can reconstruct incidents after the fact."
+    ],
+    "answer": 0,
+    "explanation": "Hub-and-spoke orchestration has the coordinator manage all communication between subagents, giving one place to sequence work, apply consistent error handling and observe what happened. Direct subagent-to-subagent calls create flows the coordinator cannot see, so it cannot prevent the same refund being requested twice. Making `process_refund` idempotent is a sensible extra safeguard, but the architectural fix is restoring the coordinator's control of information flow.",
+    "rationale": [
+      "",
+      "A time-window rule is an arbitrary patch that blocks legitimate requests and leaves the coordinator blind to the direct calls.",
+      "Peer confirmation in prompts is probabilistic and multiplies the hidden channels instead of removing them.",
+      "Better logs help diagnose duplicates once customers are affected but do nothing to stop them happening."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.2-003",
+    "domain": 1,
+    "task": "1.2",
+    "scenario": 1,
+    "stem": "The coordinator sends every incoming message, including simple questions such as \"What is your returns window?\", through the `account`, `billing` and `returns` subagents before replying. Median response time is 38 seconds, and the policy questions that make up 40% of volume gain nothing from the extra calls.\n\nWhat is the most effective change?",
+    "options": [
+      "Run all three subagents in parallel for every message so that the full pipeline finishes in less wall-clock time.",
+      "Route messages with a keyword list, sending anything that mentions \"refund\" to `billing` and the rest to `returns`.",
+      "Have the coordinator assess each request and invoke only the subagents it needs, answering policy questions itself.",
+      "Cache each subagent's latest output per customer so that repeat contacts can skip the pipeline on later messages."
+    ],
+    "answer": 2,
+    "explanation": "Part of the coordinator's role is deciding which subagents a request actually needs. A policy question needs none, while a billing dispute may need two, so selecting dynamically by request type and complexity removes wasted calls without losing capability. Routing every request through the full pipeline is a recognised anti-pattern.",
+    "rationale": [
+      "Parallelism shortens the wait but still spends three subagent calls on questions that need none of them.",
+      "A keyword list is brittle and misroutes requests whose wording does not match, such as an account lockout that mentions a refund.",
+      "",
+      "Cached outputs go stale as accounts change and do nothing for first-time questions."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.2-004",
+    "domain": 1,
+    "task": "1.2",
+    "scenario": 1,
+    "stem": "For a customer chasing a refund, the `billing` subagent reports \"Refund of £120 issued on 3 March, reference RF-2210\", while the `returns` subagent reports \"Order 7781 return received, refund pending\". The coordinator's prompt says to combine subagent findings into one reply, so the customer is given both statements in the same message.\n\nHow should the coordinator handle findings like these?",
+    "options": [
+      "Prefer whichever subagent responded most recently, since its data is likely to reflect the latest account state.",
+      "Treat the conflict as a gap, delegate a targeted check of RF-2210, and escalate if the records still disagree.",
+      "Present both findings and ask the customer which one matches their bank statement before taking any action.",
+      "Ask the `billing` subagent to revise its finding so that it is consistent with the `returns` view of the order."
+    ],
+    "answer": 1,
+    "explanation": "Aggregating results is a coordinator responsibility, and aggregation includes checking that findings agree before acting on them. When two sources conflict, the coordinator should resolve the discrepancy with a targeted follow-up against the authoritative record, escalating if it cannot, rather than passing contradictions to the customer. This keeps the reply accurate and the decision traceable.",
+    "rationale": [
+      "The order in which subagents reply says nothing about which underlying record is correct.",
+      "",
+      "Passing the contradiction to the customer undermines confidence and abdicates a check the system can perform itself.",
+      "Asking one subagent to conform to the other manufactures agreement instead of establishing the facts."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.2-005",
+    "domain": 1,
+    "task": "1.2",
+    "scenario": 1,
+    "stem": "Each specialist subagent has its own `escalate_to_human` tool. When `process_refund` times out, the `returns` subagent escalates on its own initiative, and the coordinator, seeing only a failure message, retries the subagent, which escalates a second time. Human agents now receive duplicate tickets for about 6% of refund cases.\n\nWhat is the best fix?",
+    "options": [
+      "Have subagents return a structured failure to the coordinator, which alone decides whether to retry or escalate.",
+      "Remove `escalate_to_human` from the coordinator and leave escalation to whichever subagent encounters a problem.",
+      "Deduplicate tickets in the help desk by merging any two escalations for the same customer within ten minutes.",
+      "Stop the coordinator from retrying failed subagents so that each failure produces exactly one escalation."
+    ],
+    "answer": 0,
+    "explanation": "In a hub-and-spoke design the coordinator owns error handling, so failures should flow back to it with enough structure to decide the next step, such as the error type, whether the refund was applied and whether a retry is safe. Centralising the retry-or-escalate decision removes the duplicate paths and makes behaviour consistent across subagents. The escalation tool then lives with the coordinator rather than with every specialist.",
+    "rationale": [
+      "",
+      "Spreading escalation across subagents is what created the inconsistency, and it leaves the coordinator unable to coordinate recovery.",
+      "Merging tickets downstream masks the duplication without fixing the competing decision paths that produce it.",
+      "Removing retries throws away recovery from transient timeouts and hurts first-contact resolution."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.2-006",
+    "domain": 1,
+    "task": "1.2",
+    "scenario": 1,
+    "stem": "A customer's message says they were charged twice for their March invoice, that the blender they returned two weeks ago still shows no refund, and that they want their delivery address updated. The coordinator delegates the double charge to `billing`, replies with the outcome and closes the conversation. The customer then contacts support again about the other two issues.\n\nWhat should the coordinator have done?",
+    "options": [
+      "Ask the customer to raise each issue in a separate conversation so that each request can be routed to one subagent.",
+      "Send the whole message to all three subagents and forward whichever reply arrives first back to the customer.",
+      "Handle the first issue mentioned, then ask the customer whether there is anything else before closing the case.",
+      "Split the message into its three issues, delegate each to the right subagent and reply once on every outcome."
+    ],
+    "answer": 3,
+    "explanation": "Decomposing a request into its distinct parts, delegating each to the appropriate specialist and aggregating the results into one response is the core of the coordinator's role. The address change and the missing refund are independent of the billing dispute, so they can be worked in parallel and reported together. Handling only the first issue forfeits first-contact resolution on the other two.",
+    "rationale": [
+      "Pushing decomposition onto the customer adds friction and repeat contacts, which is exactly what the resolution target penalises.",
+      "Broadcasting the whole message duplicates work, and a race to reply answers only whichever issue that subagent chose.",
+      "The customer has already listed the other issues, so asking again delays work the coordinator could start at once.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.2-007",
+    "domain": 1,
+    "task": "1.2",
+    "scenario": 3,
+    "stem": "For a report on electric-vehicle battery supply chains, the coordinator spawns two web search subagents with the same instruction, \"Research EV battery supply chains\". Their findings overlap by about 70%, the same five articles dominate both, and topics such as recycling and refining capacity are barely covered.\n\nWhat change to the coordinator's delegation best fixes this?",
+    "options": [
+      "Ask the synthesis subagent to discard duplicate findings before writing so that the overlap never reaches the report.",
+      "Partition the scope so each subagent gets distinct subtopics or source types, such as mining, refining and recycling.",
+      "Add a third web search subagent with the same instruction to raise the chance of finding the missing topics.",
+      "Tell both subagents to avoid the five most-cited articles so that they are forced to find less obvious sources."
+    ],
+    "answer": 1,
+    "explanation": "When subagents receive overlapping assignments they duplicate work and leave gaps. The coordinator should partition the research scope, by subtopic, region or source type, so that each subagent covers distinct ground and together they span the topic. Deduplicating afterwards removes the symptom but cannot recover coverage that was never assigned.",
+    "rationale": [
+      "Removing duplicates downstream hides the wasted effort and does nothing about recycling and refining being missed.",
+      "",
+      "Another subagent with the same brief will mostly rediscover the same popular sources.",
+      "Banning specific articles is an arbitrary filter that may exclude the best sources while leaving assignments overlapping."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.2-008",
+    "domain": 1,
+    "task": "1.2",
+    "scenario": 3,
+    "stem": "The research coordinator passes the synthesis subagent's output straight to the report generation subagent. Reviewers find that reports on \"remote work and productivity\" regularly omit the effect on junior staff, even though the original question asked for it explicitly, and no subagent was ever sent to research that angle.\n\nWhich change to the orchestration is most effective?",
+    "options": [
+      "Instruct the report generation subagent to add a section for any part of the question the synthesis left out.",
+      "Give the synthesis subagent a longer system prompt asking it to ensure that every aspect of the topic is covered.",
+      "Have the coordinator check synthesis against the question, re-delegate searches for any gaps and re-run synthesis.",
+      "Have human reviewers add missing sections to each report before release, using the question as a checklist."
+    ],
+    "answer": 2,
+    "explanation": "An iterative refinement loop puts the coordinator in charge of quality. It compares the synthesis with the research question, identifies gaps, sends the search and analysis subagents targeted follow-up work and re-invokes synthesis until coverage is sufficient. Downstream agents can work only with what was researched, so asking them to fill gaps invites unsupported content, and a limit on refinement rounds keeps the loop bounded.",
+    "rationale": [
+      "The report generator has no research on the missing angle, so a new section would be unsupported or invented.",
+      "Synthesis can only combine the findings it receives, and no findings on junior staff exist.",
+      "",
+      "Manual patching treats the symptom report by report and leaves the system producing incomplete work."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.2-009",
+    "domain": 1,
+    "task": "1.2",
+    "scenario": 3,
+    "stem": "The coordinator runs four web search subagents in parallel for a market report. The one covering the Asia-Pacific region times out after repeated rate-limit errors from the search API. The coordinator currently aborts the whole run and returns an error to the user, discarding the three completed sets of findings.\n\nHow should the coordinator handle this?",
+    "options": [
+      "Keep the completed findings, retry or narrow the failed subtask, and flag any remaining gap in the report.",
+      "Continue with the three completed findings and omit Asia-Pacific without comment, since the rest is complete.",
+      "Restart all four subagents from the beginning so that every region's findings come from one consistent run.",
+      "Ask the synthesis subagent to estimate the Asia-Pacific findings from the trends in the other three regions."
+    ],
+    "answer": 0,
+    "explanation": "Centralised error handling is one of the coordinator's responsibilities. A failed subtask should prompt a deliberate recovery decision, such as retrying after a back-off or re-delegating a narrower query, while completed work is preserved. If a gap remains, the report should say so, so that readers do not mistake a partial report for a complete one.",
+    "rationale": [
+      "",
+      "Silently dropping a region presents an incomplete report as complete, which misleads its readers.",
+      "Rerunning successful subagents wastes their completed work and is likely to hit the same rate limit again.",
+      "Inferring one region's findings from the others fabricates content that has no source behind it."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.2-010",
+    "domain": 1,
+    "task": "1.2",
+    "scenario": 3,
+    "stem": "To minimise latency, the coordinator's prompt tells it to launch the web search, document analysis and synthesis subagents in the same response. Synthesis often finishes first, producing a fluent report that cites no sources or cites papers the search subagent never found.\n\nWhat is the best correction?",
+    "options": [
+      "Instruct the synthesis subagent to wait until the other subagents have finished before it starts on the report.",
+      "Give synthesis its own web search tool so that it can gather sources while the other subagents are still running.",
+      "Move the synthesis subagent to a more capable model so that it relies less on retrieved sources and more on recall.",
+      "Run the independent search and analysis work in parallel, then invoke synthesis with their findings in its prompt."
+    ],
+    "answer": 3,
+    "explanation": "Parallel spawning suits subtasks that do not depend on each other. Synthesis depends on the outputs of search and analysis, so the coordinator should collect those first and pass the complete findings to synthesis in its prompt. Launched at the same time, synthesis has nothing to work from, which is why it produces uncited or invented references.",
+    "rationale": [
+      "Subagents run in isolated contexts and cannot observe one another's progress, so an instruction to wait has nothing to wait on.",
+      "Duplicating retrieval inside synthesis blurs the specialisation and still ignores the findings the other subagents produce.",
+      "A cited research report needs evidence rather than model recall, so a stronger model does not supply the missing inputs.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.2-011",
+    "domain": 1,
+    "task": "1.2",
+    "scenario": 3,
+    "stem": "At the start of a session the user tells the coordinator to use only peer-reviewed studies published after 2022. The coordinator acknowledges this and later delegates with prompts such as \"Find evidence on microplastics in drinking water\". The search subagents return a mix of blog posts and studies from 2015 to 2019.\n\nWhat is the most likely cause?",
+    "options": [
+      "The search subagent's tool is configured to favour popular sources, so it ranks blog posts above academic journals.",
+      "The subagents run in isolated contexts and never saw the constraint, because the delegation prompts left it out.",
+      "The constraint was lost when the coordinator's context was compacted, so it should be restated every few turns.",
+      "The subagents saw the constraint but ignored it, because subagents give lower priority to instructions from users."
+    ],
+    "answer": 1,
+    "explanation": "Subagents do not inherit the coordinator's conversation history. They see their own system prompt and the prompt they are given, so a constraint stated to the coordinator reaches them only if the coordinator writes it into each delegation. Including the source-quality and date criteria explicitly, or in the search subagent's definition if they always apply, fixes the problem. Current releases add one exception, a fork, which copies the parent conversation instead of starting fresh.",
+    "rationale": [
+      "Ranking bias might explain the blog posts but not the old studies, and the delegation prompts show the constraint never left the coordinator.",
+      "",
+      "The coordinator still holds the constraint, so its own context is not the problem when the subagents never received it.",
+      "No such priority rule exists, and the subagents could not ignore a constraint they were never given."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.2-012",
+    "domain": 1,
+    "task": "1.2",
+    "scenario": 4,
+    "stem": "An engineer asks the productivity agent to rename `fetchUserProfile` to `loadUserProfile` across three files that import one another. The coordinator spawns one subagent per file. Two subagents rename the function, the third updates only the call sites it can see and leaves a re-export untouched, and the build breaks.\n\nWhat would have been the better orchestration choice?",
+    "options": [
+      "Spawn a fourth subagent to review the three subagents' edits afterwards and fix any inconsistencies that it finds.",
+      "Run the three subagents one after another so that each can see the edits the previous subagent has made.",
+      "Handle the tightly coupled rename in a single agent context and keep subagents for independent, separable work.",
+      "Give each subagent a longer prompt listing every identifier that might need renaming in the other two files."
+    ],
+    "answer": 2,
+    "explanation": "Multi-agent decomposition pays off when subtasks are independent and context-heavy. A cross-file rename is tightly coupled, because every edit depends on the others, so splitting it across isolated contexts invites exactly this inconsistency while adding overhead. A single agent that can see all three files, or the coordinator itself, is the simpler and more reliable choice.",
+    "rationale": [
+      "A reviewer adds a fourth context and more cost to repair a problem that the decomposition created.",
+      "Sequencing helps a little, but each subagent still reasons about one file in isolation and the overhead buys nothing over a single agent.",
+      "",
+      "Pre-listing identifiers makes the coordinator do the analysis in advance and still leaves each subagent blind to the other files."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.2-013",
+    "domain": 1,
+    "task": "1.2",
+    "scenario": 4,
+    "stem": "Engineers ask the productivity agent questions such as \"How does billing reconciliation work in this monolith?\". The single agent answers by running `Grep` and `Read` across hundreds of files, and after two or three questions its context is full of file contents, its answers degrade and compaction drops useful details.\n\nWhich design change best addresses this?",
+    "options": [
+      "Delegate each investigation to an exploration subagent that returns a concise summary with file paths.",
+      "Move to a model with a larger context window and keep the single-agent design, so more files fit before compaction.",
+      "Preload the agent's system prompt with summaries of every module so that it rarely needs to read any files at all.",
+      "Restart the agent with an empty context after every question so that each investigation begins from a clean slate."
+    ],
+    "answer": 0,
+    "explanation": "Subagents run in their own context, and only their final message returns to the parent. Delegating file-heavy investigation to them keeps the coordinator's context to concise findings, with paths for follow-up, so it can handle many questions without filling up. This context isolation is one of the main reasons to introduce subagents at all.",
+    "rationale": [
+      "",
+      "A larger window delays the problem, but every investigation still floods the same context with raw file contents.",
+      "Static summaries go stale and cannot answer detailed questions, while bloating every request with text most questions never need.",
+      "Restarting throws away the useful conclusions from earlier questions along with the noise."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.2-014",
+    "domain": 1,
+    "task": "1.2",
+    "scenario": 4,
+    "stem": "To scaffold a new REST endpoint, the coordinator spawns three subagents in parallel to write the controller, the service layer and the tests. Each produces clean code, but the controller calls `createInvoice(dto)`, the service exposes `create_invoice(payload, user)` and the tests mock a third signature.\n\nWhat is the most effective change to the orchestration?",
+    "options": [
+      "Let the three subagents message each other directly while they work so that they can agree an interface between them.",
+      "Add a final subagent that rewrites whichever components disagree so that they match the most common signature.",
+      "Tell each subagent to follow the project's naming conventions so that their signatures converge without help.",
+      "Have the coordinator settle the shared interface signatures first and include that contract in every delegation."
+    ],
+    "answer": 3,
+    "explanation": "Parallel subagents work in isolation, so any interface they share must be fixed before they start. The coordinator should decide the contract, such as method names, parameters and return types, and include it in every delegation, which lets the subagents work in parallel while producing parts that fit together. Coordination belongs with the coordinator rather than in peer-to-peer negotiation or after-the-fact repair.",
+    "rationale": [
+      "Peer-to-peer negotiation bypasses the coordinator and adds hidden channels, the opposite of hub-and-spoke control.",
+      "Rewriting to a majority signature is after-the-fact repair that may pick the wrong design and wastes the first pass.",
+      "Naming conventions might align casing but cannot settle parameters such as whether `user` is passed in.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.2-015",
+    "domain": 1,
+    "task": "1.2",
+    "scenario": 4,
+    "stem": "The coordinator delegates a dependency upgrade to a `code-writer` subagent, which returns \"Upgrade complete, all tests pass.\" The coordinator relays this to the engineer, who then finds three failing integration tests the subagent never ran. A `test-runner` subagent with `Bash` access already exists.\n\nWhat orchestration change best prevents this?",
+    "options": [
+      "Strengthen the `code-writer` prompt so that it always runs the full test suite before reporting that it has finished.",
+      "Have the coordinator verify through `test-runner` and re-delegate fixes with the failures until the suite passes.",
+      "Let `code-writer` invoke the `test-runner` subagent directly whenever it believes its changes are complete.",
+      "Ask the engineer to run the tests by hand after each upgrade and report any failures back to the agent to fix."
+    ],
+    "answer": 1,
+    "explanation": "The coordinator should evaluate subagent output rather than relay self-reported success. Verifying with an independent `test-runner` and feeding concrete failures back to `code-writer` forms an iterative refinement loop that ends when the evidence shows the work is done, with a limit on rounds as a backstop. Routing the check through the coordinator also keeps it observable.",
+    "rationale": [
+      "A prompt instruction is probabilistic, and the coordinator would still be trusting an unverified self-report.",
+      "",
+      "A direct call between subagents hides the verification from the coordinator, which still relies on a summary it cannot check.",
+      "Pushing verification onto the engineer defeats the purpose of automating the upgrade."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.2-016",
+    "domain": 1,
+    "task": "1.2",
+    "scenario": 3,
+    "stem": "Asked to research \"the impact of remote work on city centres\", the coordinator delegates \"office vacancy rates in New York\", \"office vacancy rates in London\" and \"commercial property values\" to three web search subagents. Each subagent does thorough work, and the synthesis output goes straight to the report subagent. Reviewers note that the report says nothing about public transport, housing demand, high-street retail or local tax revenue.\n\nWhich two changes to the coordinator would most improve coverage?",
+    "options": [
+      "Have each subagent run more searches on its assigned subtopic, so that the property findings are deeper and fuller.",
+      "Tell the report subagent to add sections on any themes it judges to be missing, drawing on its own knowledge.",
+      "Map the topic's main dimensions, such as property, transport, housing, retail and tax, before assigning subtopics.",
+      "Spawn two more subagents on the same three subtopics, so that they can cross-check each other's property findings.",
+      "Check the synthesis against the question before reporting, and send targeted searches for any gaps that it finds."
+    ],
+    "answer": [2, 4],
+    "explanation": "The gaps trace back to an overly narrow decomposition, because all three subtopics sit inside commercial property and no subagent was ever asked about transport, housing, retail or tax. Mapping the topic's main dimensions before delegating prevents this. An iterative refinement loop catches what still slips through, with the coordinator comparing the synthesis against the question, re-delegating targeted searches for the gaps and re-running synthesis before the report is written.",
+    "rationale": [
+      "Deeper research within the same three property subtopics adds detail where coverage is already good and leaves the missing dimensions untouched.",
+      "Sections written from general knowledge would carry no sources, which defeats the system's purpose of producing cited reports.",
+      "",
+      "Duplicating the same narrow subtopics adds cost and overlap while still leaving transport, housing, retail and tax unresearched.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": null
+  },
+  {
+    "id": "claude-1.2-017",
+    "domain": 1,
+    "task": "1.2",
+    "scenario": 4,
+    "stem": "Your productivity agent is being split into a coordinator and three subagents, `explorer`, `test-runner` and `doc-writer`, because a single context fills up on large monorepos. Engineers' requests range from quick questions about one function to multi-step jobs that need all three subagents.\n\nWhich two design choices fit the coordinator-subagent pattern?",
+    "options": [
+      "The coordinator decides from each request which subagents it needs, so a quick question skips `test-runner`.",
+      "The coordinator re-reads every file that `explorer` cites, so that it can confirm each finding for itself first.",
+      "The coordinator sends every request through `explorer`, `test-runner` and `doc-writer` in turn, as one process.",
+      "The coordinator receives every subagent's result and decides what to do on a failure, such as re-delegating.",
+      "`test-runner` passes its results straight to `doc-writer`, so that the coordinator does not become a bottleneck."
+    ],
+    "answer": [0, 3],
+    "explanation": "In a hub-and-spoke design the coordinator analyses each request and invokes only the subagents it needs, rather than routing everything through the full pipeline. It also receives every subagent's result, which gives one place for observability and for consistent error handling, such as re-delegating a failed task or reporting the gap to the engineer.",
+    "rationale": [
+      "",
+      "Re-reading every cited file pulls the subagent's work back into the coordinator's context, recreating the overflow the split was meant to prevent.",
+      "Running all three subagents on every request adds latency and cost to quick questions that need only one of them, or none.",
+      "",
+      "A direct hand-off between subagents bypasses the coordinator, losing visibility of what was passed and a single place to handle failures."
+    ],
+    "source": "claude",
+    "reviewed": null
+  }
+]
