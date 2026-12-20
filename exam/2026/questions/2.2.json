@@ -399,7 +399,7 @@
     "domain": 2,
     "task": "2.2",
     "scenario": 1,
-    "stem": "You are redesigning the error responses of the `process_refund` MCP tool so that every failure carries an `isRetryable` flag. The agent will retry automatically only when the flag is true. The business wants no customer refunded twice, and no refund abandoned that a simple retry could have completed.\n\nWhich two failures should `process_refund` report with `isRetryable: true`?",
+    "stem": "You are redesigning the error responses of the `process_refund` MCP tool so that every failure carries an `isRetryable` flag. The agent will retry automatically only when the flag is true, and the payment gateway's refund call is not idempotent. The business wants no customer refunded twice, and no refund abandoned that a simple retry could have completed.\n\nWhich two failures should `process_refund` report with `isRetryable: true`?",
     "options": [
       "The refund exceeds the $500 limit for automated refunds and needs a team lead's approval first.",
       "The gateway timed out after receiving the refund request, so whether it was applied is unknown.",
@@ -414,13 +414,13 @@
     "explanation": "Both correct failures are transient and happened before any money moved, so repeating the call is safe and may well succeed. A 503 returned before the gateway accepted the request means nothing was processed, and a lock timeout while reading the order means the tool never reached the write. Marking these as retryable lets the agent recover by itself instead of telling the customer that the refund failed.",
     "rationale": [
       "Retrying cannot lift a policy limit, so this permission error should be non-retryable and point the agent towards escalation for approval.",
-      "The refund may already have gone through, so an automatic retry risks refunding the customer twice, and the agent should check the order's status instead.",
+      "The refund may already have gone through and the call is not idempotent, so an automatic retry risks refunding the customer twice, and the agent should check the order's status instead.",
       "",
       "The returns policy will not change on a second attempt, so this business rule violation needs a non-retryable flag and a clear explanation for the customer.",
       ""
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   },
   {
     "id": "claude-2.2-015",
@@ -448,6 +448,6 @@
       "Licence blocks fail the same way every time, so retrying them wastes calls and delays the report with no chance of success."
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   }
 ]

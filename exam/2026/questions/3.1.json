@@ -352,7 +352,7 @@
     "domain": 3,
     "task": "3.1",
     "scenario": 4,
-    "stem": "Your developer productivity team maintains a 700-line root `CLAUDE.md` that both engineers' Claude Code sessions and your boilerplate agent load. Its security, testing and API sections have different owners, and edits to the single file cause merge conflicts most weeks. Every section applies to every task, so the team wants all of it still loaded in each session while splitting it into files that each owner maintains.\n\nWhich two restructurings meet these goals?",
+    "stem": "Your developer productivity team maintains a 700-line root `CLAUDE.md` that engineers' Claude Code sessions and your boilerplate agent both load. Its security, testing and API sections have different owners, and edits to the single file cause merge conflicts most weeks. Every section applies to every task, so the team wants all of it still loaded in each session while splitting it into files that each owner maintains.\n\nWhich two restructurings meet these goals?",
     "options": [
       "Move each section into a skill, such as `.claude/skills/security/`, that Claude loads when it is relevant.",
       "Move each section into a subdirectory `CLAUDE.md`, such as `security/CLAUDE.md`, beside related code.",
@@ -373,7 +373,7 @@
       ""
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   },
   {
     "id": "claude-3.1-014",
@@ -401,6 +401,6 @@
       "The docs directory is not on the path from the working directory up to the root, so its file is not loaded when the session starts."
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   }
 ]

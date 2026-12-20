@@ -375,6 +375,6 @@
       "Fresh sessions throw away what Claude has learnt about the function, and fixing forms in isolation makes it easier to break one while fixing another."
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   }
 ]

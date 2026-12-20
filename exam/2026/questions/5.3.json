@@ -279,6 +279,6 @@
       "Structured error context of this kind is what lets the coordinator choose a sensible recovery."
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   }
 ]

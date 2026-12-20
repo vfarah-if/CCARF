@@ -35,4 +35,4 @@ Run `make` to list every target. Node 22 or later is the only requirement and th
 
 ## Publishing
 
-`make check`, then publish every file in `dist/` with the claude-artifacts `publish_files` tool to the existing artifact (republish with its slug and current version; capabilities `db`, `user`, `desktop` and `ui` are already declared). Artifact slug: not yet published.
+`make check`, then publish every file in `dist/` with the claude-artifacts `publish_files` tool to the existing artifact (republish with its slug and current version; capabilities `db`, `user`, `desktop` and `ui` are already declared). Artifact slug: `cb561c6e-cef1-4550-aad1-fb87b97f5525` (https://claude.ai/artifact/S7K9P6tXFjic4TmjcpsGgL). Get the live version with `get_artifact` before republishing; the database uses default rules, so attempts under `data/users/<id>/` stay private to each viewer.

@@ -79,11 +79,11 @@
     "options": [
       "Submit all 9,000 modules with the new prompt, then use each `custom_id` to resubmit the failures once the results have arrived.",
       "Submit the modules as 90 batches of 100 over the weekend, correcting the prompt between batches as their results come back.",
-      "Try the new prompt on about 100 varied modules, fix any recurring mistakes, and batch all 9,000 once the sample compiles cleanly.",
+      "Try the new prompt on about 100 varied modules, fix recurring mistakes, and batch all 9,000 once the sample compiles cleanly.",
       "Add a checklist of the mocking library's rules to the new prompt and ask Claude to check every test against it before answering."
     ],
     "answer": 2,
-    "explanation": "A prompt flaw in a large batch multiplies into thousands of failures, and each round of fixes costs another resubmission and another processing cycle of up to 24 hours. Trying the prompt first on a small sample that spans the kinds of module in the monorepo exposes recurring mistakes quickly and cheaply, so the full run achieves a high first-pass success rate and only genuine edge cases need resubmitting.",
+    "explanation": "A prompt flaw in a large batch multiplies into thousands of failures, and each round of fixes costs another resubmission and another processing cycle of up to 24 hours. Trying the prompt first on a small sample that spans the kinds of module in the codebase exposes recurring mistakes quickly and cheaply, so the full run achieves a high first-pass success rate and only genuine edge cases need resubmitting.",
     "rationale": [
       "Resubmitting by `custom_id` is the right way to handle the failures that remain, but relying on it here repeats the costly rounds the team has already been through.",
       "Each batch can take up to 24 hours, so waiting for one batch's results before fixing the prompt for the next cannot get through 90 batches in a weekend.",
@@ -103,7 +103,7 @@
       "Adopt it, since submitting every hour means each pull request waits at most an hour, which is well within the 18-hour deadline.",
       "Adopt it but submit every six hours to cut overhead, since six hours of waiting plus typical processing fits within 18 hours.",
       "Adopt it if each `custom_id` includes the merge time, so that the batch processes the oldest pull requests before the others.",
-      "Keep synchronous calls for this step, since a batch can take up to 24 hours, so no submission interval can guarantee 18 hours."
+      "Keep synchronous calls for this step, as a batch can take up to 24 hours and no submission interval can guarantee 18 hours."
     ],
     "answer": 3,
     "explanation": "Submission frequency controls only how long a request waits before processing starts. It cannot shorten processing itself, which can take up to 24 hours with no latency SLA, so the worst case for any batch exceeds the 18-hour deadline whatever the interval. This step needs the synchronous API, unless the deadline can be relaxed to at least 24 hours plus the submission interval and any post-processing.",
@@ -363,7 +363,7 @@
       0,
       4
     ],
-    "explanation": "Overnight test generation for review the next morning and a weekly audit compiled for a Friday meeting both tolerate a wait of up to 24 hours, so they gain the 50% saving at no cost to anyone. The other workloads either block a developer, need a response within minutes, or need Claude to call a client-side tool and continue within one request, which a batch request cannot do. Current docs do allow tool definitions in batch requests, but each round trip to your own tool still needs a new request.",
+    "explanation": "Overnight test generation for review the next morning and a weekly audit compiled for a Friday meeting both tolerate a wait of up to 24 hours, so they gain the 50% saving at no cost to anyone. The other workloads either block a developer, need a response within minutes, or need Claude to call a client-side tool and continue within one request, which a batch request cannot do. Current docs list tool use and multi-turn conversations as batchable, but a batch request still cannot pause for your own tool to run, so each round trip needs a new request.",
     "rationale": [
       "",
       "The merge stays blocked until the review returns, and a batch may take up to 24 hours, so blocking pre-merge checks belong on the synchronous API.",
@@ -372,7 +372,7 @@
       ""
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   },
   {
     "id": "claude-4.5-015",
@@ -391,7 +391,7 @@
       1,
       2
     ],
-    "explanation": "Batch results can come back in any order, so a `custom_id` that identifies each contract is what lets the pipeline join results to documents and resubmit only the requests that failed. Refining the prompt on a representative sample before submitting the full corpus raises the first-pass success rate and avoids paying for, and waiting on, large resubmissions. Both decisions hold on their own and fit comfortably within a one-week deadline.",
+    "explanation": "Batch results can come back in any order, so a `custom_id` that identifies each contract is what lets the pipeline join results to documents and resubmit only the requests that failed. Refining the prompt on a representative sample before submitting the full corpus raises the first-pass success rate and avoids paying for, and waiting on, large resubmissions. Both decisions hold on their own and fit comfortably within a one-week deadline. The client-side `lookup_party` tool does not fit, because a batch request cannot run your tool mid-request and continue. Current docs list tool use as batchable, but each call to your own tool still ends the request, so resolving IDs that way would need a new request per call.",
     "rationale": [
       "A batch request cannot pause for your code to run a client tool and continue, so counterparty IDs should be resolved in code after extraction.",
       "",
@@ -400,6 +400,6 @@
       "Resubmitting everything pays again for the requests that succeeded, when only the failed ones, identified by `custom_id`, need resubmitting."
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   }
 ]

@@ -430,16 +430,16 @@
       "The same `subagent_type` and description as before, so that the subagent recalls the findings of its last run."
     ],
     "answer": [1, 2],
-    "explanation": "Subagents do not inherit the coordinator's context or keep memory between invocations, so the follow-up prompt must carry the specific findings it builds on, including each figure's source and date. It should also state the research goal and the quality criteria for a good answer, such as primary sources that explain each methodology, which lets the subagent choose its own queries and adapt to what it finds.",
+    "explanation": "An ordinary subagent starts with a fresh context, without the coordinator's conversation or any memory of its earlier runs, so the follow-up prompt must carry the specific findings it builds on, including each figure's source and date. It should also state the research goal and the quality criteria for a good answer, such as primary sources that explain each methodology, which lets the subagent choose its own queries and adapt to what it finds. Current releases also offer fork subagents, which copy the conversation, and a way to resume a finished subagent by its agent ID, but a fresh invocation like this one sees only its prompt.",
     "rationale": [
       "Step-by-step queries replace the subagent's judgement with a fixed procedure, so it cannot adapt when a query returns little of use.",
       "",
       "",
       "Passing the whole conversation adds cost and noise and invites the subagent to chase side topics instead of the specific conflict.",
-      "Reusing the subagent type does not restore memory, because each invocation starts fresh with only the prompt it is given."
+      "Reusing the subagent type does not restore memory, because each new invocation starts fresh with only the prompt it is given."
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   },
   {
     "id": "claude-1.3-017",
@@ -464,6 +464,6 @@
       ""
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   }
 ]

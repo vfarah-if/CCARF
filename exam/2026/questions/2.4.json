@@ -374,27 +374,27 @@
     "domain": 2,
     "task": "2.4",
     "scenario": 2,
-    "stem": "Each engineer on your team adds the shared `flags` MCP server, which wraps your feature-flag service and needs a personal API token, to Claude Code by hand with `claude mcp add`. Setup notes have drifted, new starters lose hours to it, and last month a token leaked when someone pasted their `~/.claude.json` into a chat thread. The team wants every clone of the repository to come with the server configured, each engineer to keep their own token and no token to reach version control.\n\nWhich two steps should the team take?",
+    "stem": "Your team is tidying up how Claude Code connects to MCP servers. Every engineer needs the shared `flags` server, which wraps the feature-flag service and authenticates with each engineer's personal token, but hand-written setup notes have drifted and no token may reach version control. Separately, one engineer is trialling an experimental `notes` server that nobody else uses and wants it available in all of their own projects.\n\nWhich two configurations fit these needs?",
     "options": [
-      "Define the `flags` server in a `.mcp.json` file at the repository root and commit it with the code.",
-      "Put each engineer's token in the project `CLAUDE.md`, so that Claude can supply it when connecting.",
-      "Commit one shared team token in `.mcp.json`, since only company staff can access the repository.",
-      "Write the token as `${FLAGS_API_TOKEN}` in the server's `env` block and have each engineer set it.",
-      "Keep the server in user scope and add the exact `claude mcp add` command to the onboarding README."
+      "Define `flags` in a committed `.mcp.json`, with the token written as `${FLAGS_API_TOKEN}` for each engineer to set.",
+      "Define `notes` in the committed `.mcp.json` as well, so that it is ready for the rest of the team if the trial goes well.",
+      "Add `notes` with `claude mcp add --scope user`, which stores it in that engineer's `~/.claude.json` for all projects.",
+      "Keep `flags` in each engineer's own configuration, and put the exact `claude mcp add` command in the onboarding README.",
+      "Define `flags` in a committed `.mcp.json`, with one shared team token in its `env` block so that nobody needs to set one."
     ],
     "answer": [
       0,
-      3
+      2
     ],
-    "explanation": "Two parts make this work. A committed `.mcp.json` at the repository root is the project scope for MCP servers, so every clone gets the same server definition, which each engineer approves on first use instead of configuring it by hand. Writing the token as `${FLAGS_API_TOKEN}` uses environment variable expansion, so the file holds only a placeholder and each engineer's own token is read from their environment when the server starts.",
+    "explanation": "Project scope suits shared team tooling, so a committed `.mcp.json` gives every clone the same `flags` definition, which each engineer approves on first use, and writing the token as `${FLAGS_API_TOKEN}` uses environment variable expansion so each engineer's own token is read from their environment and never committed. Personal and experimental servers belong in user scope, which `claude mcp add --scope user` writes to that engineer's `~/.claude.json`, so the `notes` server loads in all of their projects without affecting anyone else.",
     "rationale": [
       "",
-      "`CLAUDE.md` is committed and loaded into the model's context, so tokens there would leak through the repository and would still not configure the server.",
-      "A shared token in the file lands in the repository history for anyone with access and loses per-engineer accountability, which is the kind of leak the team wants to stop.",
+      "Project scope is for shared team tooling, so committing an experimental server pushes an approval prompt and an unused server onto every engineer.",
       "",
-      "User scope keeps the definition in each engineer's `~/.claude.json`, so every clone still needs manual setup and the configurations keep drifting."
+      "Per-engineer configuration means every clone still needs manual setup from notes that drift, which is the problem the team wants to remove.",
+      "A token committed in `.mcp.json` lands in the repository history for anyone with access, which breaks the rule that no token reaches version control."
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   }
 ]

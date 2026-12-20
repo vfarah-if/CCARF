@@ -364,7 +364,7 @@
       2,
       3
     ],
-    "explanation": "Each symptom has its own fix. Without `-p` (or `--print`), Claude Code starts an interactive session and waits for input that never comes, so adding it makes the step run once, print the result and exit. `--output-format json` with `--json-schema` makes Claude return findings that validate against the schema, giving the posting script fields it can rely on instead of prose it has to parse.",
+    "explanation": "Each symptom has its own fix. Without `-p` (or `--print`), Claude Code starts an interactive session and waits for input that never comes, so adding it makes the step run once, print the result and exit. `--output-format json` with `--json-schema` returns findings that validate against the schema in the response's `structured_output` field, giving the posting script fields it can rely on instead of prose it has to parse. `--json-schema` works only in print mode, which is one more reason the final command needs `-p`.",
     "rationale": [
       "Verbose output adds detail to the log but leaves the session interactive and the findings unstructured.",
       "Resuming the last session neither stops the interactive wait nor structures the output, and it mixes in context from unrelated reviews.",
@@ -373,7 +373,7 @@
       "Skipping permission prompts does not make the session non-interactive, so it would still wait for input, and it removes a safeguard the job needs."
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   },
   {
     "id": "claude-3.6-014",
@@ -401,6 +401,6 @@
       ""
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   }
 ]

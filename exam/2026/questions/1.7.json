@@ -396,25 +396,25 @@
     "id": "claude-1.7-016",
     "domain": 1,
     "task": "1.7",
-    "scenario": 2,
-    "stem": "On Monday morning a developer goes through five named Claude Code sessions from last week and decides, for each one, whether to resume it, fork it or replace it with a new session.\n\nWhich two sessions should be replaced with a new session seeded with a structured summary, rather than resumed?",
+    "scenario": 4,
+    "stem": "Your developer productivity service saves the `session_id` of every Agent SDK analysis job so that engineers can return to the work later. On Monday an engineer goes through five sessions from last week and decides, for each one, whether to resume it, fork it or start a new session seeded with a structured summary of its conclusions.\n\nWhich two sessions should be replaced with a new session seeded with a summary, rather than resumed?",
     "options": [
-      "`auth-refactor`, paused on Friday, where only `token.ts` has changed since, in a way the developer can describe exactly.",
-      "`api-docs`, paused on Friday afternoon, where nothing in the repository has changed since the session last ran.",
-      "`billing-map`, whose file reads predate a rebase that renamed the module's core classes and moved 40 of the files.",
-      "`cache-design`, whose analysis is still current and from which the developer now wants to try two competing designs.",
-      "`perf-trace`, whose findings rest on profiler output from a build configuration and cache that have since been replaced."
+      "The test-suite analysis, made before the team moved from Jest to Vitest and rewrote most of the 900 test files it read.",
+      "The `ledger` service analysis, where no commit at all has touched the repository since the job last ran on Friday afternoon.",
+      "The logging review, where only `logger.ts` has changed since then, in a way the engineer can describe in a single sentence.",
+      "The dependency audit, based on a lockfile that has since been regenerated, moving most packages to a new major version.",
+      "The `orders` module analysis, still current, from which the engineer now wants to try two competing ways to split it up."
     ],
-    "answer": [2, 4],
-    "explanation": "Resuming is right when the prior context is mostly valid, but when most of a session's tool results are stale, a new session seeded with a structured summary of the conclusions is more reliable than one that keeps reasoning from outdated reads. That applies to the session whose files the rebase renamed and moved, and to the one whose profiling describes a build configuration and cache that no longer exist.",
+    "answer": [0, 3],
+    "explanation": "Resuming suits a session whose context is mostly valid, but when most of its tool results are stale, a new session seeded with a structured summary of the conclusions is more reliable than one that keeps reasoning from outdated reads. That applies to the test-suite analysis, whose file reads describe tests since rewritten for a different framework, and to the dependency audit, whose version findings describe a lockfile that has since been regenerated.",
     "rationale": [
-      "One known change is best handled by resuming and telling Claude about `token.ts`, so that it re-reads that file rather than re-exploring everything.",
-      "Nothing has changed, so the session's context is fully valid and resuming it with `claude --resume api-docs` is the efficient choice.",
       "",
-      "Exploring two alternatives from a valid baseline is what forking is for, such as `claude --resume cache-design --fork-session` once per design.",
-      ""
+      "Nothing has changed, so the session's context is fully valid and resuming it by passing its `session_id` to `resume` is the efficient choice.",
+      "One known change is best handled by resuming and telling the agent about `logger.ts`, so that it re-reads that file rather than re-exploring everything.",
+      "",
+      "Exploring two alternatives from a valid baseline is what forking is for, resuming the session with `fork_session` enabled once per approach."
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   }
 ]

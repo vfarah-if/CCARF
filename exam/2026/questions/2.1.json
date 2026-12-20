@@ -419,7 +419,7 @@
       "A general reminder to be careful gives the model no new information to tell the tools apart, and the keyword rule still points outage questions at tickets."
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   },
   {
     "id": "claude-2.1-016",
@@ -447,6 +447,6 @@
       ""
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   }
 ]

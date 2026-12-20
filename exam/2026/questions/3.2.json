@@ -372,7 +372,7 @@
       ""
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   },
   {
     "id": "claude-3.2-015",
@@ -400,6 +400,6 @@
       "Personal command folders are not shared through the repository, so the copies drift between developers and the CI image."
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   }
 ]

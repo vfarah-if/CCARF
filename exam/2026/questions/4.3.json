@@ -372,14 +372,14 @@
       ""
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   },
   {
     "id": "claude-4.3-015",
     "domain": 4,
     "task": "4.3",
     "scenario": 5,
-    "stem": "A CI step calls the Messages API on Claude Haiku 4.5 to triage each failing test, offering two tools, `report_flaky_test` and `report_regression`, with `tool_choice` set to `auto`. In about 7% of calls Claude replies in prose without calling either tool, and the `cause` field, a free string in both tools, returns values such as \"timeout\", \"Timed out\" and \"network slowness\" that the dashboard cannot group.\n\nWhich two changes fix these problems?",
+    "stem": "A CI step calls the Messages API on Claude Haiku 4.5, with extended thinking off, to triage each failing test. It offers two tools, `report_flaky_test` and `report_regression`, with `tool_choice` set to `auto`. In about 7% of calls Claude replies in prose without calling either tool, and the `cause` field, a free string in both tools, returns values such as \"timeout\", \"Timed out\" and \"network slowness\" that the dashboard cannot group.\n\nWhich two changes fix these problems?",
     "options": [
       "Set `tool_choice` to `any`, so that Claude must call one of the two tools while still choosing the one that fits.",
       "Force `report_regression` with a `tool_choice` of type `tool`, so that every failing test produces a structured report.",
@@ -391,7 +391,7 @@
       0,
       2
     ],
-    "explanation": "With `tool_choice` set to `any`, Claude must call a tool but still picks between `report_flaky_test` and `report_regression`, so the prose replies stop without forcing a classification. Declaring `cause` as an enum, with `other` plus a detail string for causes nobody anticipated, makes the values consistent enough for the dashboard to group. The pipeline names Haiku 4.5 because current docs say forced tool use, `any` included, returns a 400 error on the newest models such as Claude Opus 5.5 and Sonnet 5.5, where `auto` with strict tool use is the recommended alternative.",
+    "explanation": "With `tool_choice` set to `any`, Claude must call a tool but still picks between `report_flaky_test` and `report_regression`, so the prose replies stop without forcing a classification. Declaring `cause` as an enum, with `other` plus a detail string for causes nobody anticipated, makes the values consistent enough for the dashboard to group. The stem names Haiku 4.5 without extended thinking because current docs say forced tool use, `any` included, returns a 400 error on Claude Fable 5.1 and 5.2, Mythos 5.1 and 5.2, Opus 5.5 and Sonnet 5.5, and on other models when manual extended thinking is on. In those cases the docs recommend leaving `tool_choice` at `auto` and checking each response for a `tool_use` block.",
     "rationale": [
       "",
       "Forcing `report_regression` makes every flaky test look like a regression, so it guarantees structure at the cost of a wrong classification.",
@@ -400,6 +400,6 @@
       "Mapping synonyms in the dashboard chases each new wording after it appears instead of constraining the values at the source."
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   }
 ]

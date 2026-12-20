@@ -416,7 +416,7 @@
       "Policy requires a human for disputed charges above $500, so the agent's confidence does not make handling the charge itself acceptable."
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   },
   {
     "id": "claude-1.4-016",
@@ -441,6 +441,6 @@
       ""
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   }
 ]

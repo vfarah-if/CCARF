@@ -303,7 +303,7 @@
       "The earlier turns survive only as a summary, so re-reading it cannot recover the exact amount or deadline."
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   },
   {
     "id": "claude-5.1-012",
@@ -331,6 +331,6 @@
       "An instruction to read carefully does not overcome position effects in a long input, and it cannot add locations the analyses never gave."
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   }
 ]

@@ -368,11 +368,11 @@
     "rationale": [
       "A longer prompt does not explore the code, so Claude would still start editing before it discovers the differing wrappers.",
       "",
-      "Plan mode is for investigation and design and does not edit source files, so the migration would never be carried out from it.",
+      "Plan mode is meant for investigation and design and blocks Claude's file edits until each is approved, so staying in it stalls the migration instead of executing an agreed plan.",
       "Reading all 70 files into the main conversation repeats the context exhaustion that derailed the first attempt.",
       ""
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   }
 ]

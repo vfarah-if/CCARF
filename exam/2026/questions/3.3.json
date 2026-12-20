@@ -349,17 +349,17 @@
       "Commit message conventions are not tied to the files Claude works on, so a path-scoped rule might not be loaded when Claude writes a commit."
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   },
   {
     "id": "claude-3.3-015",
     "domain": 3,
     "task": "3.3",
     "scenario": 2,
-    "stem": "Your team added `.claude/rules/sql.md` so that its SQL conventions load only when Claude works on SQL files. The frontmatter has a `paths` list with one entry, written unquoted as `- **/*.sql`. Engineers now see the SQL conventions applied in sessions that never touch a SQL file, and `/context` shows the rule loaded from the start of each session.\n\nWhat is the most likely cause?",
+    "stem": "Your team added `.claude/rules/sql.md` so that its SQL conventions load only when Claude works on SQL files. The frontmatter has a `paths` list with one entry, written unquoted as `- **/*.sql`. Engineers now see the SQL conventions applied from the start of sessions that never touch a SQL file, including sessions spent only on Python.\n\nWhat is the most likely cause?",
     "options": [
       "The `**` prefix matches every path in the repository, so any file Claude opens in a session counts as a match for this rule.",
-      "The unquoted entry starts with `*`, which YAML reads as an alias, so the frontmatter fails to parse and the rule loads with no scope.",
+      "The unquoted entry starts with `*`, which YAML reads as an alias, so the frontmatter fails to parse and the rule has no scope.",
       "Every file in `.claude/rules/` loads at launch, and the `paths` field only tells Claude which of the loaded rules to apply first.",
       "A pattern in `paths` needs a directory prefix such as `db/`, because one that begins with a wildcard is treated as global."
     ],
@@ -372,6 +372,6 @@
       "The documentation itself uses patterns such as `**/*.ts`, and a leading wildcard simply matches at any depth under the project."
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   }
 ]

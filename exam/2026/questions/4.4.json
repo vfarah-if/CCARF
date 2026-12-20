@@ -364,7 +364,7 @@
       1,
       4
     ],
-    "explanation": "Strict tool use guarantees that the tool input matches the schema, so JSON syntax, required fields and field types no longer need checking. It does not guarantee that the values are semantically correct, so the arithmetic check that quantity times unit price equals each line amount is still needed. The check that the delivery date does not precede the order date is likewise a business rule across fields that the schema cannot express, so it must stay as well.",
+    "explanation": "Once responses that did not stop for `tool_use` are rejected, strict tool use guarantees that the input parses and carries every required field with its declared type, so those three checks add nothing. It does not guarantee that the values are semantically correct, so the arithmetic check that quantity times unit price equals each line amount is still needed. The check that the delivery date does not precede the order date is likewise a business rule across fields that the schema cannot express, so it must stay as well. If the schema later gains string `enum` fields, compare their values case-insensitively, because current docs say strict mode does not guarantee their capitalisation.",
     "rationale": [
       "Strict tool use returns the input already parsed and matching the schema, so JSON syntax errors cannot reach this check.",
       "",
@@ -373,7 +373,7 @@
       ""
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   },
   {
     "id": "claude-4.4-014",
@@ -401,6 +401,6 @@
       "The messages live in a repository Claude never sees, so retrying cannot supply them, and the job must provide the file."
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   }
 ]

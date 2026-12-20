@@ -372,6 +372,6 @@
       "Printing every Terraform file into the conversation floods the context, which is exactly the cost a targeted Grep avoids."
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   }
 ]

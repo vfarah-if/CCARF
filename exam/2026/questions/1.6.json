@@ -396,25 +396,25 @@
     "id": "claude-1.6-016",
     "domain": 1,
     "task": "1.6",
-    "scenario": 5,
-    "stem": "Your platform team runs several Claude Code jobs in CI and wants each one to use the decomposition pattern that suits it. The jobs range from routine checks against fixed criteria to investigations whose scope nobody can predict in advance.\n\nWhich two pairings of job and decomposition pattern are appropriate?",
+    "scenario": 2,
+    "stem": "Your team uses Claude Code for a mix of work and is agreeing a decomposition pattern for each kind of job. Some jobs follow steps that are known before any code is read, while others start from a question whose scope only becomes clear as the code is explored.\n\nWhich two pairings of job and decomposition pattern are appropriate?",
     "options": [
-      "For the weekly changelog built from merged pull request titles, dynamic decomposition with a fresh plan each run.",
-      "For checking every pull request against the security, style and performance checklist, one chained pass per aspect.",
-      "For a 40-file refactoring pull request, a single review pass over the whole diff, so that cross-file context is kept.",
-      "For integration tests that turned flaky last week in unknown services, a plan that adds subtasks as findings emerge.",
-      "For a licence header check on changed files, a coordinator that plans one subagent per file from what each contains."
+      "For adding a new locale to the app, a fixed chain that extracts the strings, translates them, then checks each placeholder.",
+      "For mapping how an order moves through an undocumented legacy monolith, a plan that adds subtasks as each hand-off is traced.",
+      "For applying a documented rename of 14 configuration keys, a plan that is re-drafted after every file from what that file holds.",
+      "For finding why the app's start-up time has doubled since March, a fixed checklist of six steps written before any profiling.",
+      "For reviewing a 50-file pull request for consistency, one pass over the whole diff, so that every file is weighed together."
     ],
-    "answer": [1, 3],
-    "explanation": "Prompt chaining suits predictable work with known aspects, so a review against a fixed security, style and performance checklist runs well as a chain with one focused pass per aspect. Dynamic decomposition suits open-ended investigation, so a hunt for flaky tests whose cause could lie in any service needs an adaptive plan that generates new subtasks from what each step discovers.",
+    "answer": [0, 1],
+    "explanation": "Prompt chaining suits work whose steps are known in advance, so adding a locale runs well as a fixed chain of extraction, translation and placeholder checks, with each step focused on one job. Dynamic decomposition suits open-ended exploration, so tracing an order through an undocumented monolith needs a plan that generates new subtasks as each hand-off reveals the next component.",
     "rationale": [
-      "A changelog built from pull request titles is the same predictable task every week, so re-planning it dynamically adds cost and variability for no benefit.",
       "",
-      "One pass over 40 files dilutes attention, so large reviews work better as per-file passes followed by a separate cross-file integration pass.",
       "",
-      "Checking for a fixed header is a deterministic, uniform task, so a coordinator planning a subagent for each file is heavy over-engineering."
+      "The key mapping is documented and the same for every file, so re-planning after each one adds cost and variability to a job that a fixed sequence handles.",
+      "Nobody knows where the start-up time went, so a checklist fixed before any profiling cannot follow the evidence, which is the case for an adaptive plan.",
+      "One pass over 50 files dilutes attention, so large reviews work better as per-file passes followed by a separate cross-file integration pass."
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   }
 ]

@@ -421,25 +421,25 @@
     "domain": 1,
     "task": "1.2",
     "scenario": 3,
-    "stem": "Asked to research \"the impact of remote work on city centres\", the coordinator delegates \"office vacancy rates in New York\", \"office vacancy rates in London\" and \"commercial property values\" to three web search subagents. Each subagent does thorough work, and the synthesis output goes straight to the report subagent. Reviewers note that the report says nothing about public transport, housing demand, high-street retail or local tax revenue.\n\nWhich two changes to the coordinator would most improve coverage?",
+    "stem": "Asked to research \"the economic impact of hosting the Olympic Games\", the coordinator delegates \"venue construction costs for London 2012\", \"venue construction costs for Paris 2024\" and \"venue use after the Games\" to three web search subagents. Each subagent does thorough work, and the report subagent writes up the synthesis as soon as it arrives. Reviewers note that the report says nothing about tourism, employment, housing or public debt.\n\nWhich two changes to the coordinator would most improve coverage?",
     "options": [
-      "Have each subagent run more searches on its assigned subtopic, so that the property findings are deeper and fuller.",
+      "Have each subagent run more searches on its assigned subtopic, so that the venue findings are deeper and fuller.",
       "Tell the report subagent to add sections on any themes it judges to be missing, drawing on its own knowledge.",
-      "Map the topic's main dimensions, such as property, transport, housing, retail and tax, before assigning subtopics.",
-      "Spawn two more subagents on the same three subtopics, so that they can cross-check each other's property findings.",
+      "Map the topic's main dimensions, such as venues, tourism, jobs, housing and debt, before assigning subtopics.",
+      "Spawn two more subagents on the same three subtopics, so that they can cross-check each other's venue findings.",
       "Check the synthesis against the question before reporting, and send targeted searches for any gaps that it finds."
     ],
     "answer": [2, 4],
-    "explanation": "The gaps trace back to an overly narrow decomposition, because all three subtopics sit inside commercial property and no subagent was ever asked about transport, housing, retail or tax. Mapping the topic's main dimensions before delegating prevents this. An iterative refinement loop catches what still slips through, with the coordinator comparing the synthesis against the question, re-delegating targeted searches for the gaps and re-running synthesis before the report is written.",
+    "explanation": "The gaps trace back to an overly narrow decomposition, because all three subtopics sit inside venue costs and use, and no subagent was ever asked about tourism, employment, housing or debt. Mapping the topic's main dimensions before delegating prevents this. An iterative refinement loop catches what still slips through, with the coordinator comparing the synthesis against the question, re-delegating targeted searches for the gaps and re-running synthesis before the report is written.",
     "rationale": [
-      "Deeper research within the same three property subtopics adds detail where coverage is already good and leaves the missing dimensions untouched.",
+      "Deeper research within the same three venue subtopics adds detail where coverage is already good and leaves the missing dimensions untouched.",
       "Sections written from general knowledge would carry no sources, which defeats the system's purpose of producing cited reports.",
       "",
-      "Duplicating the same narrow subtopics adds cost and overlap while still leaving transport, housing, retail and tax unresearched.",
+      "Duplicating the same narrow subtopics adds cost and overlap while still leaving tourism, employment, housing and debt unresearched.",
       ""
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   },
   {
     "id": "claude-1.2-017",
@@ -464,6 +464,6 @@
       "A direct hand-off between subagents bypasses the coordinator, losing visibility of what was passed and a single place to handle failures."
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   }
 ]

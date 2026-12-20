@@ -375,7 +375,7 @@
     "domain": 2,
     "task": "2.3",
     "scenario": 3,
-    "stem": "Before delegating, your coordinator makes one Messages API call on Claude Haiku 4.5 that offers a single tool, `plan_subqueries`, whose input schema holds the list of sub-questions to research. With `tool_choice` left at its default, about 5% of responses contain only prose such as \"Here is how I would break this down\", and the orchestration code, which expects a `tool_use` block, fails.\n\nWhich two `tool_choice` settings would guarantee a `tool_use` block in every response to this call?",
+    "stem": "Before delegating, your coordinator makes one Messages API call on Claude Haiku 4.5, without extended thinking, that offers a single tool, `plan_subqueries`, whose input schema holds the list of sub-questions to research. With `tool_choice` left at its default, about 5% of responses contain only prose such as \"Here is how I would break this down\", and the orchestration code, which expects a `tool_use` block, fails.\n\nWhich two `tool_choice` settings would guarantee a `tool_use` block in every response to this call?",
     "options": [
       "`{\"type\": \"auto\"}`, together with a system prompt line saying that the tool must always be called",
       "`{\"type\": \"any\"}`, which requires a call to one of the offered tools, here only `plan_subqueries`",
@@ -387,7 +387,7 @@
       1,
       4
     ],
-    "explanation": "With only one tool offered, both settings that force tool use meet the requirement. `any` obliges the model to call one of the available tools, and because `plan_subqueries` is the only one, every response contains that call. Forcing `{\"type\": \"tool\", \"name\": \"plan_subqueries\"}` names the tool outright and gives the same guarantee, and it keeps doing so even if other tools are later added to the call.",
+    "explanation": "With only one tool offered, both settings that force tool use meet the requirement. `any` obliges the model to call one of the available tools, and because `plan_subqueries` is the only one, every response contains that call. Forcing `{\"type\": \"tool\", \"name\": \"plan_subqueries\"}` names the tool outright and gives the same guarantee, and it keeps doing so even if other tools are later added to the call. Haiku 4.5 accepts both forced settings, whereas Claude Opus 5.5, Sonnet 5.5 and the newest Fable and Mythos models reject them with a 400 error, as does manual extended thinking on any model.",
     "rationale": [
       "`auto` still lets the model decide whether to call a tool, and a prompt instruction lowers the rate of prose replies without guaranteeing a call.",
       "",
@@ -396,7 +396,7 @@
       ""
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   },
   {
     "id": "claude-2.3-015",
@@ -424,6 +424,6 @@
       "Combining both roles gives one agent even more tools to choose between, which makes selection less reliable and invites the same misuse."
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   }
 ]

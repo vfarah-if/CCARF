@@ -416,7 +416,7 @@
       "Disallowing the tool removes every transition, including the moves to `In Progress` and `In Review` that the agent still needs to make."
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   },
   {
     "id": "claude-1.5-016",
@@ -441,6 +441,6 @@
       "Inconsistent style is a judgement problem that few-shot examples of the expected `notes` format address, not a rule a hook can apply."
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   }
 ]

@@ -259,7 +259,7 @@
     "domain": 5,
     "task": "5.5",
     "scenario": 6,
-    "stem": "An insurer plans to let its extraction system post medical invoices straight to the claims platform when every field is confident, and to send the rest to a team of six reviewers. The model already outputs a confidence score for each field, and the design team is deciding what the review workflow must include.\n\nWhich two practices should the design include?",
+    "stem": "An insurer plans to let its extraction system post medical invoices straight to the claims platform when the model is confident about every field, and to send the rest to a team of six reviewers. The model already outputs a confidence score for each field, and the design team is deciding what the review workflow must include.\n\nWhich two practices should the design include?",
     "options": [
       "Use 0.9 as the threshold for every field, since the model's raw confidence already reflects how likely a value is right.",
       "Audit only the automatically posted invoices whose confidence sat just above the threshold, since errors cluster there.",
@@ -280,6 +280,6 @@
       "An aggregate figure can hide poor accuracy on particular invoice types or fields, and with no ongoing measurement new errors would go unnoticed."
     ],
     "source": "claude",
-    "reviewed": null
+    "reviewed": "2026-12-20"
   }
 ]
