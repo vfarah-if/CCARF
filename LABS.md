@@ -108,3 +108,51 @@ The lab's own [EXERCISES.md](labs/claude-architect-labs/refund-desk/EXERCISES.md
 | 3. Make the `get_customer` description vague | Tool descriptions steer which tool the bot chooses (Domain 2). |
 | 4. Turn a business error into a generic one | Error categories decide whether the bot retries a call or explains the outcome (Domain 2). |
 | 5. Remove the case facts step | Amounts and dates drift over a long conversation without a case facts block (Domain 5). |
+
+### research-crew
+
+This lab builds the Multi-Agent Research System scenario entirely from Claude Code configuration, with no API key needed. A coordinator plans the work and hands it to four subagents, each of which is defined in its own file inside the lab's `.claude` folder.
+
+| File | Role |
+|---|---|
+| `.claude/commands/research.md` | The coordinator, which plans, delegates and checks the work but never searches or reads sources itself |
+| `.claude/agents/searcher.md` | Looks things up on the web, with one searcher for each subtopic |
+| `.claude/agents/analyst.md` | Reads our own documents in `docs/` and searches a local news archive |
+| `.claude/agents/synthesizer.md` | Combines every agent's findings into one sourced synthesis |
+| `.claude/agents/reporter.md` | Writes the final cited report into `reports/` |
+
+Move from the refund-desk folder into its neighbour and start Claude Code, trusting the folder when asked for the same reasons as before.
+
+```console
+$ cd ../research-crew
+$ claude
+```
+
+The coordinator is a custom slash command, so you start a research job by typing `/research` followed by a topic at the Claude Code prompt.
+
+```text
+> /research how companies use AI coding assistants in 2026
+```
+
+The coordinator first lists the facets of the topic and then chooses between three and five subtopics that cover it without overlapping. In the course's run of this command it chose the five subtopics below, although yours may differ, and it started one searcher for each of them and one analyst for our own documents, all in parallel.
+
+| # | Subtopic | Agent |
+|---|---|---|
+| 1 | Adoption | searcher |
+| 2 | Agentic workflows | searcher |
+| 3 | Productivity and cost | searcher |
+| 4 | Security and governance | searcher |
+| 5 | Workforce | searcher |
+| + | Our own documents | analyst |
+
+When every agent has reported back, the coordinator passes all of their findings to the synthesizer, sends one more targeted searcher if a subtopic comes back missing or thin, and then has the reporter write the cited report to `reports/`. A full run uses about 15 minutes of your subscription's usage, so it is worth planning one run per sitting.
+
+#### More exercises
+
+The lab's own [EXERCISES.md](labs/claude-architect-labs/research-crew/EXERCISES.md) has three exercises, each of which uses the same `/research` command as above. As with refund-desk, the link only works once you have cloned the lab.
+
+| Exercise | What it shows |
+|---|---|
+| 1. Delete the coordinator's planning step | Without listing the facets first, the report covers less of the topic and its coverage section does not mention what is missing (Domain 1). |
+| 2. Run with the archive switched off by starting Claude Code with `ARCHIVE_DOWN=1 claude` | The analyst returns an error object listing the queries it tried, and the report says which part is missing instead of treating the archive as empty (Domain 5). |
+| 3. Find the conflict between the two documents in `docs/` | One source gives 62% for 2025 and the other 81% for 2026, and the report should keep both figures with their dates and sources rather than choosing one (Domain 5). |
