@@ -448,5 +448,28 @@
     ],
     "source": "claude",
     "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-2.1-017",
+    "domain": 2,
+    "task": "2.1",
+    "scenario": 1,
+    "stem": "Your support agent chooses among `get_customer`, `lookup_order`, `process_refund` and `escalate_to_human` from their descriptions. After a few misrouted refunds, the support lead proposes a keyword router in application code that sends any message containing \"refund\" straight to `process_refund`, arguing that deterministic routing guarantees consistent refund handling. Recent messages include \"How long do refunds usually take?\" and \"I don't want a refund, just a replacement.\"\n\nHow should you evaluate the proposal?",
+    "options": [
+      "Approve it, because routing every refund message in code removes model variability from the agent's most costly tool.",
+      "Approve it only for messages that contain the exact phrase \"refund my order\", and keep model-driven selection for the rest.",
+      "Reject it as the selection mechanism, keep model-driven selection with clear descriptions, and enforce refund rules in hooks.",
+      "Reject it, because the Claude API cannot run routing logic in application code outside the model's own tool selection."
+    ],
+    "answer": 2,
+    "explanation": "Keyword matching on free text cannot tell a refund request from a question about refunds or a refusal of one, and both messages in the stem would be sent to `process_refund`. Choosing the right tool for an ambiguous or multi-intent message is what model-driven selection with clear, well-bounded descriptions does well, so the misrouted refunds call for a review of the tool descriptions and of any keyword rules in the system prompt, not for taking the choice away from the model. Rules that must hold every time, such as identity verification or refund limits, belong in deterministic checks such as a `PreToolUse` hook on `process_refund`, not in the routing step.",
+    "rationale": [
+      "Routing in code makes the choice repeatable but not right, and the stem's own messages show a keyword match sending a question and a refusal to a refund call every time.",
+      "Narrowing the router to one exact phrase shrinks its reach without fixing the approach, since a message such as \"please don't refund my order yet\" still matches it.",
+      "",
+      "Application code can branch on anything between model calls, which is how hooks and gates work, so the reason given is false even though rejecting the proposal is right."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-21"
   }
 ]

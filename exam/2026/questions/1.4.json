@@ -442,5 +442,51 @@
     ],
     "source": "claude",
     "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.4-017",
+    "domain": 1,
+    "task": "1.4",
+    "scenario": 1,
+    "stem": "Your support agent ends each case by calling a `close_case` tool that sends the final message to the customer and records the actions taken, including a refund ID for every refund the message confirms. A review finds that in about 2% of closed cases the message told the customer a refund was on its way and listed a refund ID that no `process_refund` call in the session had returned. Finance requires that no case ever closes on a refund that was not issued.\n\nWhich change meets the requirement most reliably?",
+    "options": [
+      "Add a system prompt rule that the agent must receive a refund ID from `process_refund` before it mentions any refund.",
+      "Run a nightly job that compares closed cases with the payment system and reopens any case whose refund ID is unknown.",
+      "Force `process_refund` with `tool_choice` on the turn before `close_case` in every conversation that mentions a refund.",
+      "Add a `PreToolUse` hook on `close_case` that denies it unless every listed refund ID was returned by `process_refund`."
+    ],
+    "answer": 3,
+    "explanation": "The requirement allows no exceptions, so the check belongs in code at the point where the case closes. A `PreToolUse` hook on `close_case` can compare the listed refund IDs with those that successful `process_refund` results returned in the session, for example as recorded by a `PostToolUse` hook on `process_refund`. Both are custom MCP tools, so each hook's matcher uses the full tool name, such as `mcp__support__close_case`. When an ID is missing the hook denies the call with a reason naming the unconfirmed refund, so the agent issues the refund if it is owed or corrects the message before anything reaches the customer.",
+    "rationale": [
+      "A prompt rule lowers the rate but cannot guarantee it, and finance allows no exceptions.",
+      "A nightly comparison finds the problem only after the customer has been told the money is coming, so it repairs the damage instead of preventing it.",
+      "Forcing a refund whenever one is mentioned would issue refunds that are not owed, such as to a customer asking how refunds work, and it still does not tie the listed IDs to real results.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-21"
+  },
+  {
+    "id": "claude-1.4-018",
+    "domain": 1,
+    "task": "1.4",
+    "scenario": 1,
+    "stem": "Your support agent records the issues it finds in each message with a `record_issues` tool, works on them in parallel and sends one final reply through a `send_final_reply` tool. In 6% of cases with several issues, the final reply gives an outcome for only some of the recorded issues, and those customers contact support again about the rest. The system prompt already tells the agent to answer every issue the customer raises.\n\nWhich change most reliably stops replies that leave a recorded issue without an outcome?",
+    "options": [
+      "Add a second system prompt instruction that tells the agent to check every issue has been addressed before replying.",
+      "Require a status for each issue in `send_final_reply`, and deny the call in a hook while any recorded issue lacks one.",
+      "Handle each recorded issue in its own agent session, so that every issue gets a separate conversation and its own reply.",
+      "Ask customers to raise one issue per message, so that the agent never has more than one issue to resolve in each reply."
+    ],
+    "answer": 1,
+    "explanation": "Decomposition is already in place, so the gap is that nothing checks coverage before the reply goes out. Putting a status for every issue, such as resolved, pending or escalated, into the final tool call and having a `PreToolUse` hook compare it with the issues recorded at the start turns the instruction to answer everything into a gate the agent cannot skip. The hook's reason names the issue that still needs an outcome, so the agent can finish it before the customer sees anything.",
+    "rationale": [
+      "The prompt already says to answer every issue, so a further instruction improves the odds without guaranteeing coverage.",
+      "",
+      "Separate sessions cannot see one another's findings, so related issues lose their shared context and the customer receives several disjointed replies.",
+      "Pushing the split onto customers makes them do the system's work and does nothing for those who still write about several issues at once."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-21"
   }
 ]

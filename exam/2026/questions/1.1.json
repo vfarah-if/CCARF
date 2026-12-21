@@ -465,5 +465,28 @@
     ],
     "source": "claude",
     "reviewed": "2026-12-20"
+  },
+  {
+    "id": "claude-1.1-018",
+    "domain": 1,
+    "task": "1.1",
+    "scenario": 1,
+    "stem": "Your support agent's loop runs tools while `stop_reason` is `\"tool_use\"` and, once it is `\"end_turn\"`, sends Claude's final text to the customer and marks the case resolved. An audit of 900 resolved cases finds 61 whose final reply confirms a refund, such as \"I've issued your refund of £64.00\", yet Claude never requested `process_refund` in those sessions. Every one of those final responses is complete and ended with `\"end_turn\"`. A teammate concludes that the loop's termination logic is at fault and proposes changing it.\n\nHow should you evaluate the proposal?",
+    "options": [
+      "Reject it, keep ending on `\"end_turn\"`, and check claimed actions against tool results before sending or closing.",
+      "Accept it, and keep the loop running until a `process_refund` call appears, so that refund cases cannot end on text alone.",
+      "Accept it, and end the loop only once the reply contains a confirmation phrase such as \"refund issued\" or \"case resolved\".",
+      "Reject it, because the cause is truncation, and raise `max_tokens` so that the `process_refund` call is no longer cut off."
+    ],
+    "answer": 0,
+    "explanation": "Ending on `\"end_turn\"` is the documented control flow and these responses were complete, so the loop did what it should, and changing termination would not stop Claude confirming an action it never took. `\"end_turn\"` means Claude has finished its turn, not that every action it describes has happened. The defect is that the reply is sent and the case closed on the strength of its text, so before either step the application should check each claimed action against the session's tool results and return the case to the agent when a confirmed refund has no successful `process_refund` result behind it.",
+    "rationale": [
+      "",
+      "Not every case, or even every refund request, should end in a refund, since some are status questions, ineligible or escalated, so waiting for a `process_refund` call would trap those cases or push Claude into refunds that are not owed.",
+      "Ending on phrases in the reply is natural-language termination, a known anti-pattern, and these replies already contain such phrases although no refund was made.",
+      "The responses ended with `\"end_turn\"`, not `\"max_tokens\"`, and the replies are complete, so nothing was cut off."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-21"
   }
 ]
