@@ -16,6 +16,29 @@ Then open http://localhost:8080. If that port is busy, run `make serve PORT=8091
 
 Run `make` on its own to see every command.
 
+### On Windows
+
+Windows does not normally include `make`, so the repository also provides `make.ps1`, a PowerShell script with exactly the same commands. It runs in Windows PowerShell 5.1, which comes with Windows, and in PowerShell 7. Open PowerShell in the repository folder and start the app with the following command.
+
+```powershell
+.\make.ps1 serve
+```
+
+Then open http://localhost:8080 as above. Run `.\make.ps1` on its own to list every command, and press Tab after `.\make.ps1 ` to cycle through them. Wherever this README says `make <command>`, use `.\make.ps1 <command>` instead, and pass the variables as parameters.
+
+| macOS and Linux | Windows (PowerShell) |
+|---|---|
+| `make` | `.\make.ps1` |
+| `make serve PORT=8091` | `.\make.ps1 serve -Port 8091` |
+| `make check` | `.\make.ps1 check` |
+| `make gaps` | `.\make.ps1 gaps` |
+| `make build EDITION=2026` | `.\make.ps1 build -Edition 2026` |
+| `make new-edition YEAR=2027` | `.\make.ps1 new-edition -Year 2027` |
+
+If PowerShell reports that running scripts is disabled on this system, you can allow scripts for your own account once with `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, or run a single command without changing any settings with `powershell -ExecutionPolicy Bypass -File .\make.ps1 serve`. If you downloaded the repository as a ZIP file rather than cloning it, Windows marks the script as coming from the internet, so run `Unblock-File .\make.ps1` once before using it.
+
+If you work in WSL, the Makefile runs there exactly as it does on Linux.
+
 ## What the app does
 
 - **Mock exam.** 60 questions in 120 minutes, drawn from 4 of the 6 scenarios with 15 questions each and balanced to the domain weights. You can flag questions, jump between them and review before submitting, and it submits itself when time runs out. Nothing is marked until the end, as in the real exam.
@@ -71,6 +94,7 @@ To add questions at any time, run `make gaps` to see where the bank is short, th
 |---|---|
 | `exam/<year>/` | Blueprint (`exam.json`), questions per task, sources and change log |
 | `app/` | The web app (plain HTML, CSS and JavaScript, no build tools) |
+| `Makefile`, `make.ps1` | The commands, as a Makefile for macOS and Linux and a PowerShell script for Windows |
 | `scripts/` | Build, validation, statistics, import, picker and new-edition scripts |
 | `tests/` | Unit tests for question selection, scoring and option shuffling |
 | `STUDY-GUIDE.md` | The study guide, also shown in the app |

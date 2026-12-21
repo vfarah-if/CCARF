@@ -1,5 +1,6 @@
 # CCAR-F practice exam. Run `make` to list the commands.
 # Needs Node 22 or later; nothing to install.
+# On Windows, use make.ps1 instead (same commands); keep the two in step.
 
 EDITION ?= $(shell ls -1 exam | sort | tail -1)
 PORT ?= 8080

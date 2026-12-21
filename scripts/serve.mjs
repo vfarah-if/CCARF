@@ -9,6 +9,10 @@ import { ROOT } from './lib/bank.mjs';
 
 const DIST = join(ROOT, 'dist');
 const PORT = Number(process.argv[2] || process.env.PORT || 8080);
+// Windows users run make.ps1, so hints name the command they actually type.
+const WINDOWS = process.platform === 'win32';
+const BUILD_CMD = WINDOWS ? '.\\make.ps1 build' : 'make build';
+const SERVE_CMD = WINDOWS ? '.\\make.ps1 serve -Port 8091' : 'make serve PORT=8091';
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -23,7 +27,7 @@ const TYPES = {
 try {
   await stat(join(DIST, 'index.html'));
 } catch {
-  console.error('dist/index.html not found. Run "make build" first.');
+  console.error(`dist/index.html not found. Run "${BUILD_CMD}" first.`);
   process.exit(1);
 }
 
@@ -48,7 +52,7 @@ const server = createServer(async (req, res) => {
 
 server.on('error', (err) => {
   if (err.code === 'EADDRINUSE') {
-    console.error(`Port ${PORT} is in use. Try "make serve PORT=8091".`);
+    console.error(`Port ${PORT} is in use. Try "${SERVE_CMD}".`);
   } else {
     console.error(err.message);
   }

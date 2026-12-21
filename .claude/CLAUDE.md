@@ -10,6 +10,8 @@ An unofficial practice kit for the Claude Certified Architect (Foundations) exam
 
 Run `make` to list every target. Node 22 or later is the only requirement and there are no packages to install.
 
+On Windows, `.\make.ps1 <target>` runs the same targets, with `-Port`, `-Edition` and `-Year` in place of the make variables (the README's "On Windows" section documents it). When a Makefile target is added or changed, make the same change in `make.ps1`, keeping it ASCII-only so Windows PowerShell 5.1 reads it correctly.
+
 - `make serve` builds and serves `dist/` on port 8080 (`make serve PORT=8091` if that port is taken). Append `?minutes=2` to the URL to test the timer and auto-submit.
 - `make test` runs all unit tests; a single test is `node --test --test-name-pattern "missed deck" tests/logic.test.mjs`.
 - `make validate` checks the bank (errors fail, warnings advise); `make check` runs tests plus strict validation and must pass before publishing.
