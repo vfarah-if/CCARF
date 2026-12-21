@@ -72,11 +72,11 @@ Each of the five exam domains is practised in two of the labs, so if your practi
 
 | Domain | Weight | Labs |
 |---|---|---|
-| 1. Agentic Architecture & Orchestration | **27%** | refund-desk, research-crew |
-| 2. Tool Design & MCP Integration | 18% | refund-desk, team-repo |
-| 3. Claude Code Configuration & Workflows | 20% | team-repo, pr-reviewer |
-| 4. Prompt Engineering & Structured Output | 20% | invoice-extractor, pr-reviewer |
-| 5. Context Management & Reliability | 15% | research-crew, refund-desk |
+| 1. Agentic Architecture & Orchestration | **27%** | *refund-desk, research-crew* |
+| 2. Tool Design & MCP Integration | 18% | *refund-desk, team-repo* |
+| 3. Claude Code Configuration & Workflows | **20%** | *team-repo, pr-reviewer* |
+| 4. Prompt Engineering & Structured Output | **20%** | *invoice-extractor, pr-reviewer* |
+| 5. Context Management & Reliability | 15% | *research-crew, refund-desk* |
 
 ### refund-desk
 
@@ -156,3 +156,47 @@ The lab's own [EXERCISES.md](labs/claude-architect-labs/research-crew/EXERCISES.
 | 1. Delete the coordinator's planning step | Without listing the facets first, the report covers less of the topic and its coverage section does not mention what is missing (Domain 1). |
 | 2. Run with the archive switched off by starting Claude Code with `ARCHIVE_DOWN=1 claude` | The analyst returns an error object listing the queries it tried, and the report says which part is missing instead of treating the archive as empty (Domain 5). |
 | 3. Find the conflict between the two documents in `docs/` | One source gives 62% for 2025 and the other 81% for 2026, and the report should keep both figures with their dates and sources rather than choosing one (Domain 5). |
+
+### team-repo
+
+This lab is a small Python shop backend with the Claude Code configuration that a whole team would share, and it covers the Code Generation with Claude Code and Developer Productivity scenarios. Its ticket tracker is a local MCP server that expects a token in your environment, in the same way that a real Jira or Linear server would, so export the demo token before you start Claude Code and trust the folder when asked for the same reasons as before.
+
+```console
+$ cd ../team-repo
+$ export TICKETS_TOKEN=demo-token
+$ claude
+```
+
+#### Start narrow when exploring code
+
+When Claude Code has to understand code it has not seen before, the exam expects it to build that understanding incrementally, starting with Grep to find the entry point, reading that file and then following its imports, rather than reading every file before it begins (Task 2.5 in Domain 2). Everything Claude reads stays in its context window for the rest of the session, much like papers spread across a desk, so reading every file first fills the desk with material that is mostly irrelevant and leaves less room and attention for the code that matters.
+
+| Approach | What happens |
+|---|---|
+| Start narrow | Grep for the entry point, read it and follow the imports, so the context window holds only the files on the path to the answer. |
+| Read every file first | The context window fills up, and most of what it holds has nothing to do with the task. |
+
+The SHOP-12 ticket is a good one to trace, because it reports that a receipt crashes when an order has no payment date. Type the request below at the Claude Code prompt and watch the tool calls that appear beneath it.
+
+```text
+> Find the cause of SHOP-12 without changing any code.
+```
+
+The table below shows the narrow route through the code, and although your run may order its steps differently, a narrow run reads only the two files on this route.
+
+| Step | Tool | What it finds |
+|---|---|---|
+| 1 | `get_ticket` on the `tickets` MCP server | The ticket names `make_invoice` as the function that fails, with an `AttributeError` raised inside `format_day`. |
+| 2 | Grep for `make_invoice` | The entry point is defined in `shop/billing/invoices.py`, and nothing else in `shop/` calls it. |
+| 3 | Read `shop/billing/invoices.py` | `make_invoice` passes `paid_at`, which defaults to `None`, straight to `format_day`, which it imports from `shop.utils.dates`. |
+| 4 | Read `shop/utils/dates.py`, following that import | `format_day` calls `strftime` on its argument, which raises the `AttributeError` when the argument is `None`. |
+
+That route reads two of the eleven Python files in `shop/`, and files such as `shop/api/orders.py` and `shop/api/users.py` never reach the context window because nothing on the route imports them. To see the other side of the comparison, run `/context` to note how much of the context window the narrow run used, then run `/clear`, ask Claude to read every file in the lab before it looks at SHOP-12, and run `/context` again. The difference is modest in a lab this small, but in a production codebase with thousands of files it can decide whether any room is left for the work itself.
+
+The lab's `codebase-map` skill turns the same habit into something every teammate can run. Its instructions tell Claude to list the folder's files with Glob, to Grep for the public functions and for whatever calls them, and to read only the files needed to follow the main flow. Because the skill runs with `context: fork`, all of that reading happens in a separate context and only a summary of no more than 15 lines comes back to your conversation (Tasks 3.2 and 5.4).
+
+```text
+> /codebase-map shop/billing
+```
+
+In the exam, an option that has Claude read the whole codebase upfront so that it has complete context is the one to rule out, because it spends the context window on irrelevant code without improving the answer.
