@@ -2,7 +2,9 @@
 
 Practice questions test whether you recognise the right design, and the labs test whether you can build it. This page records the labs used alongside the practice exam and how to set each one up.
 
-All lab work happens in the `labs/` folder. That folder is listed in `.gitignore`, so anything cloned or changed inside it stays out of this repository. Each cloned lab keeps its own git history, which means you can commit your progress inside the lab itself, or fork the lab first if you want your work backed up somewhere other than this machine. I practised using https://www.youtube.com/watch?v=Fr9Lxc8cotc so go and like and subscribe to give the author the full recognition for his hard work.
+All lab work happens in the `labs/` folder. That folder is listed in `.gitignore`, so anything cloned or changed inside it stays out of this repository. Each cloned lab keeps its own git history, which means you can commit your progress inside the lab itself, or fork the lab first if you want your work backed up somewhere other than this machine. I practised using https://www.youtube.com/watch?v=Fr9Lxc8cotc, so go and like and subscribe to give the author the full recognition for his hard work. So when you're getting closer to the exam, then just go through the labs 01 just to get a gist of the outline and the PowerPoint content associated to labs 01. To refresh the knowledge in your head. 
+
+It makes sense to practice the labs and go through it, especially if you don't do this on a daily basis. It will give you experience from first principles and make it easier to stay in your head. If you're just doing it to pass the exam then I suggest reading the information and just practicing as many questions as possible.
 
 ## Prerequisites
 
