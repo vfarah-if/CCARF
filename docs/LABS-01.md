@@ -263,3 +263,82 @@ The lab's own [EXERCISES.md](labs/claude-architect-labs/pr-reviewer/EXERCISES.md
 Run the normal review at least once before the first exercise, because `--rerun` reads the earlier findings from `out/findings.json` and behaves like a normal review if that file is missing. There is no `reset.sh` in this lab, so once you have finished the first exercise, run `git checkout -- pr/inventory/orders.py` from the lab folder to put the planted bug back before you try the second.
 
 In the exam, an option that tells the reviewer to be careful, be conservative or report only high-confidence issues is the one to rule out when a review misses bugs or raises false positives, because explicit report and skip criteria, with each severity defined by an example, fix the actual cause (Task 4.1).
+
+### invoice-extractor
+
+This lab covers the Structured Data Extraction scenario, in which Claude turns messy invoices and receipts into records that another program can rely on. The `docs/` folder holds eight short documents, each written to test one part of the design, and `labels.json` holds the correct answer for each of them so that the run can score itself. Like pr-reviewer, the lab runs through `claude -p` from a script rather than an interactive session, so move into its folder and start the extractor with uv.
+
+```console
+$ cd ../invoice-extractor
+$ uv run extract.py
+```
+
+On the first run uv installs Pydantic, which is the script's only dependency, and the extraction then takes about 30 seconds for all eight documents, which are processed four at a time. The script prints a verdict for each document followed by its accuracy scores, and it writes the full results to `out/results.json` and the documents that need a person to `out/review_queue.json`, both of which the lab's own `.gitignore` keeps out of its history. You can pass part of a file name, as in `uv run extract.py inv-04`, to process only the matching documents, although the accuracy scores are printed only on a full run.
+
+#### What the script does
+
+Each document goes through the first four steps below, and the fifth scores the run as a whole. Every step maps onto a task in the exam guide.
+
+| Step | What happens | Exam task |
+|---|---|---|
+| 1. Extract | One `claude -p` call with `--json-schema` and the rules in `prompts/extract.md`, so the output always arrives in the shape that `invoice.schema.json` defines. | 4.2, 4.3 |
+| 2. Validate | Pydantic checks what a schema cannot, namely that the line items add up to `calculated_total`, that a stated total which differs sets `conflict_detected`, that `other` and `unclear` come with a detail, that the due date is not before the issue date, and that a document mentioning a PO yields a `po_number`. | 4.4 |
+| 3. Retry once | A failed extraction is sent back with the document, the failed JSON and the exact errors, and Claude is told to keep a field null when the document does not support a value. | 4.4 |
+| 4. Route | A field with confidence below 0.7, a totals conflict or an error that survived the retry sends the document to the review queue, and anything else is approved automatically. | 5.5 |
+| 5. Score | Seven fields are compared with `labels.json`, and accuracy is printed overall, by document type and by field. | 5.5 |
+
+The schema is the part of this lab that Domain 4 questions return to most often. Every field that a document might not contain, such as `due_date`, `invoice_number` and `po_number`, allows null, which gives the model a legitimate answer when the information is absent instead of pushing it to invent one. The `category` enum includes two honest exits, `other` for something outside the list and `unclear` for a genuinely mixed invoice, and `currency` has an `other` value of its own. Each exit is paired with a detail field that the validator insists on, so the model cannot retreat into a catch-all without explaining itself, and the schema keeps `stated_total` and `calculated_total` side by side so that a disagreement between them is reported rather than quietly corrected (Task 4.3). A schema guarantees shape and never truth, because line items that do not add up, or an issue date placed in the due date field, pass the schema perfectly, which is why the semantic checks in step 2 exist (Task 4.4).
+
+The prompt in `prompts/extract.md` adds normalisation rules for European dates and number formats, together with a single worked example of a narrative document. That example is a photo studio's invoice written as a sentence, and it shows that the date of the session is not the date of the invoice, so `issue_date` stays null. The course's point is that fields missed when the data sits in a paragraph rather than a table call for a few examples of that format, not for making the fields required (Task 4.2).
+
+#### The test documents
+
+The table below lists the eight documents and the part of the design that each one tests.
+
+| Document | What it tests |
+|---|---|
+| `inv-01-table.txt` | A clean tabular invoice with every field printed, which serves as the baseline. |
+| `inv-02-email.txt` | An invoice written as an email, with its amounts spelt out in words and payment due within 30 days of the date it was sent. |
+| `inv-03-eur.txt` | A German invoice with a European date and number format and VAT on its own line, which the normalisation rules have to handle. |
+| `inv-04-mismatch.txt` | The line items add up to $660 but the printed total is $690, so both figures are kept, `conflict_detected` is set and the invoice goes to review. |
+| `inv-05-no-due.txt` | The payment terms sit in a master services agreement that is not supplied, so the due date should be null rather than invented. |
+| `inv-06-po-ref.txt` | The PO number appears only on an attachment that is not supplied, so the retry cannot find it and the invoice goes to a person. |
+| `inv-07-receipt.txt` | An airline e-ticket receipt rather than an invoice, with the fare and taxes listed separately, which should land in the travel category. |
+| `inv-08-mixed.txt` | Device setup, a software licence and a support visit on one invoice, which tests whether the model uses `unclear` with a detail when no single category fits. |
+
+In the course's run, `inv-04` was routed to review because of its conflicting totals, and `inv-06` was flagged "retry did NOT fix it" and sent to a person, because a retry cannot invent a PO number that exists only on a missing attachment. To see the opposite case, run the extractor with its demonstration flag, which deliberately adds 100 to the first pass's `calculated_total` so that you can watch the validator catch the mismatch and the retry put it right.
+
+```console
+$ uv run extract.py inv-01 --simulate-slip
+```
+
+Taken together, the two cases carry the lesson of Task 4.4. A retry that includes the exact errors fixes format mistakes and slips, but it cannot create information that the source does not contain, so retrying in that situation only spends money, and the right move is to return null and send the document to a person.
+
+The routing step treats confidence as a hint rather than a verdict. The 0.7 floor in `extract.py` is a starting point, and the course's advice is to calibrate it against a labelled set such as `labels.json`, so that if results scored at 0.9 turn out to be right only 70% of the time, the threshold moves. Before reducing human review on the strength of a good average, break that average down by document type and by field, and keep sampling some high-confidence results from every type, rare ones included, so that a weakness in one type has nowhere to hide (Task 5.5).
+
+#### The batch walkthrough
+
+The file `batch_walkthrough.py` shows the same extraction written as a Message Batches job on the API, as it might run overnight. The lab does not run it, because the Batches API needs an Anthropic API key whereas the rest of the labs run on a Claude subscription, so it is best read as a worked example for Task 4.5.
+
+| Point | What the walkthrough shows |
+|---|---|
+| Cost and speed | A batch costs 50% less than the normal API, but results can take up to 24 hours and there is no latency guarantee. |
+| `custom_id` | Every request carries one, because results come back in any order and this is how each result finds its document again. |
+| One turn per request | Each batch request gets a single response, so there is no multi-turn tool calling inside it. |
+| Failures | Only the requests that errored or expired are resubmitted, once the cause has been fixed. |
+
+In the exam, a check that someone is waiting on, such as one that blocks a merge, stays on the normal API, whereas a nightly invoice run or a weekly audit belongs in a batch. Watch for the arithmetic as well, because a 30 hour turnaround promise with up to 24 hours of processing means submitting a batch at least every 6 hours.
+
+#### More exercises
+
+The lab's own [EXERCISES.md](labs/claude-architect-labs/invoice-extractor/EXERCISES.md) has three exercises. As with the other labs, the link only works once you have cloned the lab.
+
+| Exercise | What it shows |
+|---|---|
+| 1. Change `due_date` in `invoice.schema.json` to `{"type": "string"}`, run the extractor and open the result for `inv-05-no-due.txt` | With null no longer allowed the model has to put something in the field, and it produces a due date that is not in the document, which is why a field that may be missing must be nullable (Domain 4). |
+| 2. Add an invoice that refers to an attached purchase order for its PO number but has no attachment, then run the extractor | The retry correctly fails and the invoice goes to review, because a retry cannot create information that the document does not contain (Domain 4). |
+| 3. Break the accuracy scores down by document type and compare them with the overall figure | A good overall average can hide one document type that is much worse, which is why the average should be broken down before human review is reduced (Domain 5). |
+
+There is no `reset.sh` in this lab either, so once you have finished the first exercise, run `git checkout -- invoice.schema.json` from the lab folder to put the null back. For the second exercise, give the new document a name such as `inv-09-po.txt` and run `uv run extract.py inv-09`, because a full run scores every document against `labels.json` and ends with an error on any document that has no label, and delete the file afterwards so that later full runs still score cleanly. For the third, the closing summary of a full run already prints accuracy by document type and by field, using the three types in `labels.json`, which are table, narrative and receipt.
+
+In the exam, an option that makes a field required so that it is always filled, or that keeps retrying an extraction whose information is not in the source, is the one to rule out, because the first pushes the model to invent values and the second spends money with no chance of success. The better answers are a nullable field, a semantic check that catches values which do not add up, and a route to a person when the information is genuinely missing (Tasks 4.3 and 4.4).
