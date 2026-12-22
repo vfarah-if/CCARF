@@ -202,3 +202,64 @@ The lab's `codebase-map` skill turns the same habit into something every teammat
 ```
 
 In the exam, an option that has Claude read the whole codebase upfront so that it has complete context is the one to rule out, because it spends the context window on irrelevant code without improving the answer.
+
+### pr-reviewer
+
+This lab covers the Claude Code for Continuous Integration scenario, in which Claude Code reviews a pull request inside a pipeline with nobody watching. The `base/` folder stands in for the main branch and `pr/` holds the pull request, a small inventory service in which five problems have been planted alongside some style bait that a good reviewer should leave alone. There is no MCP server or hook in this lab, because the whole review runs through `claude -p` from a shell script, so you run that script from the terminal rather than starting an interactive session.
+
+```console
+$ cd ../pr-reviewer
+$ ./review.sh
+```
+
+A full run takes about 45 seconds and writes the merged findings to `out/findings.json`, which the lab's own `.gitignore` keeps out of its history. The script is written for zsh, which is the default shell on macOS, so on another system you will need zsh installed before it will run.
+
+#### What the script does
+
+The script follows the same fixed chain that a real CI job would, and each step maps onto a task in the exam guide.
+
+| Step | What happens | Exam task |
+|---|---|---|
+| 1. Per-file passes | Each changed file is reviewed in its own `claude -p` session, which sees only that file's diff and its full new version, against the explicit criteria in `prompts/file_review.md`. | 1.6, 4.6 |
+| 2. Integration pass | One more session reads every changed file together, along with the per-file findings it is told not to repeat, and looks only for problems that cross files, using `prompts/integration_review.md`. | 1.6, 4.6 |
+| 3. Merge | A short Python step combines the findings, sorts them by severity and writes them to `out/findings.json`, ready to be posted as comments on the right lines of the pull request. | 3.6 |
+
+Every call to Claude Code uses the same few flags, and each one answers a question that the exam asks about running Claude Code in a pipeline (Task 3.6).
+
+| Flag | Why it is there |
+|---|---|
+| `-p` | Print mode takes one prompt, does the work, prints the answer and exits, so an unattended job never hangs waiting for a reply. |
+| `--output-format json` with `--json-schema` | The findings arrive in the `structured_output` field in the shape that `findings.schema.json` defines, so the script can read them without parsing prose. |
+| `--tools ""` | The reviewer has no file or shell access, because its only job is to read the code it is given and report on it. |
+
+The schema is worth reading closely, because its design choices appear in Domain 4 questions. The `severity` and `category` fields are enums, so the model cannot invent a new level or category, and every finding must carry a `detected_pattern` and a `confidence` score. The pattern name lets a team track which kinds of finding developers keep dismissing, so that a noisy category can be switched off while its prompt is fixed without losing trust in the others, and the confidence score is a useful hint for routing findings, although it remains uncalibrated until it has been checked against real outcomes (Tasks 4.3, 4.4 and 4.6).
+
+#### The planted problems
+
+The table below lists the five planted problems and the pass that should find each one. The last row is the bait, made up of style choices and deliberate patterns that the explicit criteria tell the reviewer to skip.
+
+| File | Problem | Found by |
+|---|---|---|
+| `db.py` | `search_items` builds its SQL with an f-string from the search term, which allows SQL injection. | Per-file pass |
+| `stock.py` | `<` has become `<=` in `reserve`, so an order for exactly the remaining stock is rejected. | Per-file pass |
+| `stock.py` | The docstring on `release` promises a 500 unit shelf cap that the code never enforces. | Per-file pass |
+| `orders.py` and `pricing.py` | `price_for` has been renamed to `unit_price`, but `orders.py` still imports the old name. | Integration pass only |
+| `orders.py` | `place_order` accepts a `currency` argument and returns it, but never uses it when working out the price. | Integration pass |
+| `pricing.py` and `report.py` | camelCase names, a TODO and a best-effort `except` around metrics logging. | Should be skipped |
+
+The renamed function is the one to watch, because neither file looks wrong on its own. A reviewer that sees only `orders.py` has no reason to doubt an existing import, and one that sees only `pricing.py` sees a tidy rename, so the break only appears when both files are read together, which is the reason the integration pass exists (Task 1.6). In the course's run, the explicit criteria found all five problems, including that cross-file break, and skipped every piece of style bait.
+
+Each pass is also a fresh session that never saw the code being written, and that independence matters as much as the split itself. A session reviewing its own work still holds its earlier reasoning in context and tends to agree with itself, and asking it to review more carefully or to think for longer leaves that bias in place (Task 4.6). In the exam, the right response to a model reviewing its own output is a separate, independent instance, and the course adds that CLAUDE.md is read in CI as well, so a team's review criteria and testing standards belong there.
+
+#### More exercises
+
+The lab's own [EXERCISES.md](labs/claude-architect-labs/pr-reviewer/EXERCISES.md) has two exercises, each of which reruns `review.sh` with a different flag. As with the other labs, the link only works once you have cloned the lab.
+
+| Exercise | What it shows |
+|---|---|
+| 1. Fix the import in `pr/inventory/orders.py` so that it uses `unit_price`, then run `./review.sh --rerun` | The script passes the findings already posted on the pull request into every pass and asks only for issues that are new or still open, so the fixed import is not reported again (Domain 3). |
+| 2. Run `./review.sh --vague` and compare `out/pass/vague.json` with `out/findings.json` | A single pass told to review carefully and be conservative, with no criteria, misses the ignored currency that could charge customers the wrong amount, and the comparison lets you count the style comments it adds in its place (Domain 4). |
+
+Run the normal review at least once before the first exercise, because `--rerun` reads the earlier findings from `out/findings.json` and behaves like a normal review if that file is missing. There is no `reset.sh` in this lab, so once you have finished the first exercise, run `git checkout -- pr/inventory/orders.py` from the lab folder to put the planted bug back before you try the second.
+
+In the exam, an option that tells the reviewer to be careful, be conservative or report only high-confidence issues is the one to rule out when a review misses bugs or raises false positives, because explicit report and skip criteria, with each severity defined by an example, fix the actual cause (Task 4.1).
