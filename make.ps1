@@ -24,7 +24,7 @@
 param(
     # The command to run. Press Tab after .\make.ps1 to cycle through them.
     [Parameter(Position = 0)]
-    [ValidateSet('help', 'serve', 'build', 'validate', 'check', 'stats', 'gaps', 'test', 'import', 'new-edition', 'publish', 'clean')]
+    [ValidateSet('help', 'serve', 'build', 'validate', 'check', 'stats', 'gaps', 'test', 'import', 'mindmap', 'new-edition', 'publish', 'clean')]
     [string]$Command = 'help',
 
     # The year for new-edition, for example 2027.
@@ -52,8 +52,9 @@ $Commands = [ordered]@{
     'check'       = 'Tests plus strict validation (warnings fail too), before publishing'
     'stats'       = 'Coverage per domain, task and scenario, and unique mocks available'
     'gaps'        = 'Questions still needed, per task and scenario'
-    'test'        = 'Unit tests for selection, scoring and option shuffling'
+    'test'        = 'Unit tests for selection, scoring, option shuffling and the mind map'
     'import'      = 'Re-import the community practice exam markdown (keeps edited questions)'
+    'mindmap'     = 'Regenerate the Mermaid mind map and its SVG from docs/mindmap/ccar-f-mindmap.puml'
     'new-edition' = "Start next year's bank: .\make.ps1 new-edition -Year 2027"
     'publish'     = 'Build, then show how to publish dist/ as a Claude artifact'
     'clean'       = 'Remove dist/'
@@ -136,6 +137,7 @@ try {
         'gaps' { Invoke-Node 'scripts/stats.mjs' '--gaps' }
         'test' { Invoke-Test }
         'import' { Invoke-Node 'scripts/import-markdown.mjs' }
+        'mindmap' { Invoke-Node 'scripts/mindmap.mjs' }
         'new-edition' {
             if (-not $Year) {
                 Write-Host 'Usage: .\make.ps1 new-edition -Year 2027'

@@ -8,7 +8,7 @@ NODE ?= node
 RUN = EDITION=$(EDITION) $(NODE)
 
 .DEFAULT_GOAL := help
-.PHONY: help serve build validate check stats gaps test import new-edition publish clean
+.PHONY: help serve build validate check stats gaps test import mindmap new-edition publish clean
 
 help: ## List the commands
 	@printf "CCAR-F practice exam (edition $(EDITION))\n\n"
@@ -33,11 +33,14 @@ stats: ## Coverage per domain, task and scenario, and unique mocks available
 gaps: ## Questions still needed, per task and scenario
 	@$(RUN) scripts/stats.mjs --gaps
 
-test: ## Unit tests for selection, scoring and option shuffling
+test: ## Unit tests for selection, scoring, option shuffling and the mind map
 	@$(NODE) --test tests/*.test.mjs
 
 import: ## Re-import the community practice exam markdown (keeps edited questions)
 	@$(RUN) scripts/import-markdown.mjs
+
+mindmap: ## Regenerate the Mermaid mind map and its SVG from docs/mindmap/ccar-f-mindmap.puml
+	@$(NODE) scripts/mindmap.mjs
 
 new-edition: ## Start next year's bank: make new-edition YEAR=2027
 	@test -n "$(YEAR)" || { echo "Usage: make new-edition YEAR=2027"; exit 1; }

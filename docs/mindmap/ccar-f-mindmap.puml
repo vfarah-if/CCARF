@@ -1,0 +1,409 @@
+@startmindmap ccar-f-mindmap
+' CCAR-F mind map, covering the exam, its 30 task statements and this study kit.
+'
+' This file is the source. After editing it, run `make mindmap` (or `.\make.ps1 mindmap`
+' on Windows) to regenerate ccar-f-mindmap.mmd for Mermaid and, when PlantUML is
+' installed, ccar-f-mindmap.svg.
+'
+' How to extend it
+'   - Each line is one node, and the number of asterisks sets its depth.
+'   - Nodes aftecd docsr `left side` are drawn to the left of the root, the rest to the right.
+'   - Colour a top-level branch by adding one of the classes in the style block, such as <<d1>>.
+'   - Escape PlantUML markup with a tilde, writing ~-- for -- and ~* for *, and write <U+007E> for a literal tilde.
+'   - Keep double quotes, and angle brackets other than <U+...>, out of node text, so the Mermaid copy renders.
+'   - Task branches follow the "Knowledge of" and "Skills in" lists in exam guide v1.1.
+'     When a new guide changes a task, update its branch here.
+
+<style>
+mindmapDiagram {
+  node {
+    FontName Helvetica
+    FontSize 12
+    Padding 6
+    Margin 4
+    RoundCorner 12
+    MaximumWidth 300
+    BackgroundColor #FFFFFF
+    LineColor #94A3B8
+  }
+  arrow {
+    LineColor #94A3B8
+  }
+  :depth(0) {
+    FontSize 20
+    FontStyle bold
+    FontColor #FFFFFF
+    BackgroundColor #0F172A
+    LineColor #0F172A
+    Padding 14
+  }
+  :depth(1) {
+    FontSize 15
+    FontStyle bold
+  }
+  :depth(2) {
+    FontStyle bold
+    BackgroundColor #F8FAFC
+  }
+  .d1 {
+    BackgroundColor #FEE2E2
+  }
+  .d2 {
+    BackgroundColor #FFEDD5
+  }
+  .d3 {
+    BackgroundColor #DCFCE7
+  }
+  .d4 {
+    BackgroundColor #DBEAFE
+  }
+  .d5 {
+    BackgroundColor #EDE9FE
+  }
+  .exam {
+    BackgroundColor #E2E8F0
+  }
+  .scenario {
+    BackgroundColor #CFFAFE
+  }
+  .tips {
+    BackgroundColor #FEF9C3
+  }
+  .kit {
+    BackgroundColor #FCE7F3
+  }
+}
+</style>
+
+title CCAR-F, Claude Certified Architect (Foundations), mind map for exam guide v1.1
+caption Unofficial study aid, not affiliated with or endorsed by Anthropic.
+
+* CCAR-F\nClaude Certified Architect\n(Foundations)
+
+' ---------------------------------------------------------------- Domains (right)
+
+** Domain 1, Agentic architecture and orchestration (27%) <<d1>>
+*** 1.1 Agentic loops
+**** Continue while stop_reason is tool_use, stop on end_turn
+**** Append each tool result to the history for the next iteration
+**** Claude chooses the next tool, rather than a pre-set decision tree
+**** Anti-patterns
+***** Parsing text to decide the loop is done
+***** An iteration cap as the main stopping rule
+***** Treating assistant text as the completion signal
+*** 1.2 Coordinator and subagents
+**** Hub and spoke, with all traffic routed through the coordinator
+**** Subagents start with isolated context
+**** The coordinator picks subagents to suit the query
+**** Partition scope by subtopic or source type to avoid overlap
+**** Overly narrow decomposition leaves coverage gaps
+**** Re-delegate with targeted queries when synthesis shows gaps
+*** 1.3 Invocation and context passing
+**** Spawn with the Task tool (now Agent), which must be in allowedTools
+**** Pass complete prior findings in the subagent's prompt
+**** Structured data keeps content apart from source metadata
+**** Spawn in parallel with several Task calls in one response
+**** AgentDefinition sets description, system prompt and tools
+**** Give goals and quality criteria, not step-by-step scripts
+*** 1.4 Enforcement and handoff
+**** Programmatic gates guarantee ordering, prompts only guide it
+**** Prompt instructions alone have a non-zero failure rate
+**** Block process_refund until get_customer verifies the customer
+**** Split multi-concern requests, investigate in parallel, then unify
+**** Structured handoff with customer ID, root cause, amount and next action
+*** 1.5 Agent SDK hooks
+**** PostToolUse normalises tool results before the model sees them
+**** Interception hooks block policy breaches, such as refunds over $500
+**** Redirect blocked actions to an alternative, such as escalation
+**** Hooks are deterministic, prompt instructions are probabilistic
+*** 1.6 Task decomposition
+**** Prompt chaining for predictable multi-aspect reviews
+**** Dynamic decomposition for open-ended investigation
+**** Per-file passes plus a cross-file integration pass
+**** Legacy tests, by mapping structure, finding high-impact areas, then planning adaptively
+*** 1.7 Sessions, resumption and forking
+**** ~--resume with a session name continues named work
+**** fork_session branches from a shared analysis baseline
+**** Resume when context is still valid, and name the changed files
+**** Start fresh with a structured summary when tool results are stale
+
+** Domain 2, Tool design and MCP integration (18%) <<d2>>
+*** 2.1 Tool interfaces
+**** Descriptions are how Claude chooses a tool
+**** State inputs, example queries, edge cases and boundaries
+**** Rename or reword tools whose purposes overlap
+**** Split generic tools into purpose-specific ones
+**** Check system prompts for keywords that pull towards a tool
+*** 2.2 Structured MCP errors
+**** Report failures with the isError flag
+**** Transient, validation, business and permission errors differ
+**** Return errorCategory, isRetryable and a readable message
+**** Business errors carry retriable false and a customer-friendly reason
+**** Recover transient errors locally, propagate the rest with partial results
+**** A valid empty result is not a failure
+**** A generic Operation failed message blocks recovery
+*** 2.3 Tool distribution and tool_choice
+**** Four or five tools per agent, as 18 degrades selection
+**** Agents misuse tools outside their role
+**** Scoped cross-role tools for frequent needs, such as verify_fact
+**** Constrained tools, such as load_document in place of fetch_url
+**** tool_choice
+***** auto may return text instead of a tool call
+***** any must call a tool, of its choosing
+***** A forced tool must call that named tool
+*** 2.4 MCP servers
+**** Project scope in .mcp.json for shared team tools
+**** User scope in <U+007E>/.claude.json for personal servers
+**** ${GITHUB_TOKEN} expansion keeps secrets out of git
+**** Tools from every server are available at once
+**** Resources expose catalogues and cut exploratory calls
+**** Prefer community servers for standard integrations
+**** Detailed descriptions stop the agent preferring Grep
+*** 2.5 Built-in tools
+**** Grep searches file contents
+**** Glob matches file paths, such as ~*~*/~*.test.tsx
+**** Edit needs unique anchor text
+**** Read plus Write when Edit cannot find a unique match
+**** Grep for entry points, then Read to follow imports
+
+** Domain 3, Claude Code configuration and workflows (20%) <<d3>>
+*** 3.1 CLAUDE.md hierarchy
+**** User, project and directory levels
+**** <U+007E>/.claude/CLAUDE.md is not shared with the team
+**** @import keeps files modular
+**** .claude/rules/ holds topic-specific rule files
+**** /memory shows which files loaded
+*** 3.2 Commands and skills
+**** .claude/commands/ for the team, <U+007E>/.claude/commands/ for you
+**** Skills live in .claude/skills/ with a SKILL.md
+**** context fork runs a skill in an isolated subagent
+**** allowed-tools restricts what a skill may use
+**** argument-hint prompts for missing parameters
+**** Skills load on demand, CLAUDE.md is always loaded
+**** Personal variants go in <U+007E>/.claude/skills/ under new names
+*** 3.3 Path-specific rules
+**** A paths glob in the rule's YAML frontmatter
+**** Loads only when editing matching files
+**** Beats directory CLAUDE.md for conventions spread across folders
+*** 3.4 Plan mode or direct execution
+**** Plan mode for large, multi-file or architectural change
+**** Direct execution for small, well-scoped fixes
+**** The Explore subagent keeps verbose discovery out of context
+**** Plan the approach, then execute it directly
+*** 3.5 Iterative refinement
+**** Two or three input and output examples beat prose
+**** Write tests first, then share the failures
+**** The interview pattern surfaces considerations early
+**** Interacting issues in one message, independent ones in turn
+*** 3.6 CI/CD
+**** -p or ~--print for non-interactive runs
+**** ~--output-format json with ~--json-schema for structured findings
+**** CLAUDE.md supplies project context to CI runs
+**** Review with an instance separate from the generator
+**** Pass prior findings so re-runs report only new issues
+**** Provide existing tests so new ones are not duplicates
+
+** Domain 4, Prompt engineering and structured output (20%) <<d4>>
+*** 4.1 Explicit criteria
+**** Categorical criteria beat be conservative
+**** Define what to report and what to skip
+**** Disable noisy categories to rebuild trust
+**** Severity levels each with a code example
+*** 4.2 Few-shot prompting
+**** The most effective route to consistent output
+**** Two to four examples for ambiguous cases, with the reasoning
+**** Show the exact output format
+**** Helps Claude generalise to new patterns
+**** Reduces hallucination in extraction
+*** 4.3 Structured output
+**** tool_use with a JSON schema guarantees valid syntax
+**** Semantic errors are still possible
+**** tool_choice any when the document type is unknown
+**** Force a tool so a given extraction runs first
+**** Nullable fields stop invented values
+**** Enums with other plus a detail field, and unclear
+*** 4.4 Validation and retry
+**** Retry with the document, the failed output and the specific error
+**** Retries cannot recover information that is absent
+**** calculated_total beside stated_total exposes discrepancies
+**** conflict_detected flags inconsistent sources
+**** detected_pattern supports analysis of dismissed findings
+*** 4.5 Batch processing
+**** Message Batches cost 50% less
+**** Up to 24 hours, with no latency guarantee
+**** No multi-turn tool calling within one request
+**** custom_id matches requests to results
+**** Overnight and weekly work, not pre-merge checks
+**** Resubmit only failures, chunking oversized documents
+**** Refine the prompt on a sample first
+*** 4.6 Multi-instance and multi-pass review
+**** Self-review in the same session is weak
+**** An independent instance catches more
+**** Per-file passes plus integration passes
+**** Confidence on each finding routes review
+
+** Domain 5, Context management and reliability (15%) <<d5>>
+*** 5.1 Long conversations
+**** Summaries lose numbers, dates and expectations
+**** Keep a case facts block outside the summary
+**** Lost in the middle, so put key findings first with headers
+**** Trim tool output to the relevant fields
+**** Upstream agents return structured facts, not reasoning
+*** 5.2 Escalation and ambiguity
+**** Escalate when asked for a human, when policy is silent, or when stuck
+**** Honour a request for a human immediately
+**** Acknowledge frustration and offer to resolve first
+**** Sentiment and self-reported confidence are poor proxies
+**** Several matches mean asking for more identifiers
+*** 5.3 Error propagation
+**** Report failure type, attempted query, partial results and alternatives
+**** An access failure is not an empty result
+**** Generic statuses hide context from the coordinator
+**** Suppressing errors and aborting on one failure are both wrong
+**** Annotate coverage gaps in the synthesis
+*** 5.4 Large codebase exploration
+**** Context degrades in long sessions
+**** Scratchpad files keep key findings
+**** Subagents isolate verbose exploration
+**** Summarise each phase before starting the next
+**** Manifests support crash recovery
+**** /compact when context fills up
+*** 5.5 Human review and calibration
+**** Overall accuracy can hide weak segments
+**** Validate by document type and field
+**** Calibrate field-level confidence on labelled data
+**** Stratified sampling of high-confidence output
+**** Route low confidence and conflicting sources to people
+*** 5.6 Provenance and uncertainty
+**** Keep claim-source mappings through synthesis
+**** Annotate conflicting figures with their sources
+**** Record publication and collection dates
+**** Separate established findings from contested ones
+**** Render each content type in a suitable form
+
+' ---------------------------------------------------------------- Context (left)
+
+left side
+
+** Exam format <<exam>>
+*** 60 questions in 120 minutes
+*** 4 of the 6 scenarios, chosen at random
+*** Multiple choice and multiple response, each stating how many to select
+*** Scaled score from 100 to 1,000, with a pass at 720
+*** Report gives pass or fail, the scaled score and domain percentages
+*** No penalty for a wrong answer, so answer every item
+*** Pearson VUE, online through OnVUE or at a test centre
+*** $125 per attempt
+*** Retakes after 14, 30 and 90 days, at most 4 in 12 months
+*** Valid for 12 months, renewed by a free assessment
+*** Open to Claude Partner Network organisations
+
+** Scenarios <<scenario>>
+*** 1 Customer support resolution agent
+**** Agent SDK agent with MCP tools for returns, billing and accounts
+**** Aims for 80% first-contact resolution, escalating when needed
+**** Domains 1, 2 and 5
+**** Lab refund-desk
+*** 2 Code generation with Claude Code
+**** Commands, CLAUDE.md, and plan mode or direct execution
+**** Domains 3 and 5
+**** Lab team-repo
+*** 3 Multi-agent research system
+**** Coordinator with search, analysis, synthesis and report subagents
+**** Produces comprehensive, cited reports
+**** Domains 1, 2 and 5
+**** Lab research-crew
+*** 4 Developer productivity with Claude
+**** Explores codebases with built-in tools and MCP servers
+**** Domains 2, 3 and 1
+**** Lab team-repo
+*** 5 Claude Code for continuous integration
+**** Automated reviews, test generation and pull request feedback
+**** Actionable feedback with few false positives
+**** Domains 3 and 4
+**** Lab pr-reviewer
+*** 6 Structured data extraction
+**** Unstructured documents into schema-validated JSON
+**** Handles edge cases and feeds downstream systems
+**** Domains 4 and 5
+**** Lab invoice-extractor
+
+** Choosing between plausible answers <<tips>>
+*** Deterministic beats probabilistic when the stakes are high
+*** Fix the root cause with the most proportionate change
+*** Distrust over-engineering, such as extra classifiers or bigger models
+*** Self-reported confidence and sentiment are unreliable proxies
+*** A larger context window does not fix attention dilution
+*** Options naming features that do not exist are wrong
+*** Consensus voting across runs suppresses real findings
+*** Answer as the exam guide teaches
+
+** Guide versus current products <<tips>>
+*** The Task tool is now called Agent
+*** Fork subagents can inherit the conversation
+*** Forced tool use errors on several current models
+*** Batches accept tool use, one request per tool result
+*** Commands have merged into skills
+*** Grep and Glob are not default tools on macOS, Linux or WSL
+*** The API adds native JSON outputs and strict tool use
+
+** Scope <<exam>>
+*** Technologies named in the guide
+**** Claude Agent SDK
+**** Model Context Protocol
+**** Claude Code and its CLI
+**** Claude API
+**** Message Batches API
+**** JSON Schema and Pydantic
+*** Out of scope
+**** Fine-tuning and model training
+**** API authentication, billing and accounts
+**** Deploying or hosting MCP servers
+**** Model internals and safety training methods
+**** Embeddings and vector databases
+**** Computer use and vision
+**** Streaming and server-sent events
+**** Rate limits, quotas and pricing
+**** OAuth and key rotation
+**** Cloud provider configuration
+**** Benchmarks and model comparisons
+**** Prompt caching detail beyond knowing it exists
+**** Tokenisation
+
+** This study kit <<kit>>
+*** Web app, started with make serve
+**** Mock exam of 60 questions in 120 minutes
+**** Results with a full answer review
+**** Practice by domain, task or scenario
+**** Missed-questions deck
+**** Question bank with reasoning
+**** History and readiness checklist
+*** Readiness target
+**** Three mocks in a row at 800 or more
+**** Every domain at 70% or more
+**** Missed deck cleared
+*** Study guide
+**** Week 1, domain 1
+**** Week 2, domains 2 and 3
+**** Week 3, domains 4 and 5
+**** Week 4, mocks and review
+**** Domain cheat sheet and exam-day checklist
+*** Terminal practice with /cert-exam
+*** docs folder
+**** Official exam guide v1.1
+**** Olivier Legris's original practice exam
+**** LABS-01 labs guide and course summary deck
+**** This mind map
+*** Hands-on labs, cloned into labs/
+**** refund-desk
+**** team-repo
+**** research-crew
+**** pr-reviewer
+**** invoice-extractor
+*** Keeping it current
+**** make new-edition for a new exam guide
+**** make gaps, then the generate-questions skill
+**** make check before publishing
+**** make mindmap after editing this map
+
+@endmindmap

@@ -121,7 +121,7 @@ End the week with a full mock and review every domain below 70%.
 ### Week 4: mocks and review
 
 1. Take a full mock every other day on unseen questions, and spend the days between reviewing every miss and practising your weakest tasks.
-2. Reread the cheat sheet below and the "Knowledge of" lists in the exam guide for any task under 70%.
+2. Reread the cheat sheet below and the "Knowledge of" lists in the exam guide for any task under 70%. The mind map in the repository's `docs/mindmap/` folder sets out all 30 tasks, the six scenarios and the answering tips on a single page, which makes it a good final read-through in the days before the exam.
 3. Check the readiness target. If it is not met, move the exam date rather than hoping, since a fail costs the fee and a waiting period.
 4. Run the OnVUE system test, or plan the journey to the test centre, two or three days before.
 
@@ -256,3 +256,4 @@ The repository README explains how to run the app, and `make` lists every comman
 - **New exam guide.** Put it in `exam/<year>/sources/`, run `make new-edition YEAR=<year>`, and ask Claude Code to run the new-exam-edition skill. Earlier editions keep working.
 - **More questions.** Run `make gaps` to see which tasks and scenarios are short, then ask Claude Code to use the generate-questions skill for them. A separate reviewer checks every new question against the guide and current documentation before it counts as reviewed.
 - **Corrections.** Edit the question in `exam/<year>/questions/<task>.json`, run `make validate`, and record the change in that edition's `CHANGES.md`.
+- **Mind map.** Edit `docs/mindmap/ccar-f-mindmap.puml`, which is the only source for the map, then run `make mindmap` to regenerate the Mermaid copy and the SVG. When a new exam guide changes a task, update that task's branch as part of the refresh.
