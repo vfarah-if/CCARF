@@ -1,5 +1,7 @@
 // One test per validation rule. Each starts from a question that passes,
 // changes one field, and checks that exactly the expected message appears.
+// Further tests pin what the blueprint decides and the order messages come
+// out in, so the output stays the same however the rules are arranged.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -23,10 +25,30 @@ test('the multiple-response format falls back to five options, select two', () =
   assert.deepEqual(validateBank({ ...bp, exam }, [multi()]).errors, []);
 });
 
+test('the blueprint sets how many options each kind of question has, and how many answers to select', () => {
+  const wider = { ...bp, exam: { ...bp.exam, options: 5, multiResponse: { options: 6, select: 3 } } };
+  assert.deepEqual(strip(validateBank(wider, [single(), multi()]).errors), [
+    'needs exactly 5 non-empty options',
+    'needs exactly 6 non-empty options (multiple-response)',
+  ]);
+  const selectThree = { ...bp, exam: { ...bp.exam, multiResponse: { options: 5, select: 3 } } };
+  assert.deepEqual(strip(validateBank(selectThree, [multi()]).errors), ['multiple-response answer must list exactly 3 indices']);
+});
+
 test('ids must be present and unique', () => {
   assert.deepEqual(run(single({ id: '' })).errors, ['1.1.json : missing id']);
   assert.deepEqual(run(single({ id: undefined })).errors, ['1.1.json (no id): missing id']);
   assert.deepEqual(errorsOf(single(), multi({ id: single().id })), ['duplicate id (also in 1.1.json)']);
+});
+
+test('every repeat of an id names the file of the first question that used it', () => {
+  const first = single({ id: 'claude-x' });
+  const second = single({ id: 'claude-x', task: '1.2', _file: '1.2.json', stem: 'A second stem about tools.' });
+  const third = single({ id: 'claude-x', task: '1.3', _file: '1.3.json', stem: 'A third stem about prompts.' });
+  assert.deepEqual(run(first, second, third).errors, [
+    '1.2.json claude-x: duplicate id (also in 1.1.json)',
+    '1.3.json claude-x: duplicate id (also in 1.1.json)',
+  ]);
 });
 
 test('task, domain, file and scenario must agree with the blueprint', () => {
@@ -35,6 +57,10 @@ test('task, domain, file and scenario must agree with the blueprint', () => {
   assert.deepEqual(errorsOf(single({ _file: '1.2.json' })), ['belongs in 1.1.json']);
   assert.deepEqual(warningsOf(single({ scenario: 2 })), ['scenario 2 is not listed for task 1.1']);
   assert.deepEqual(errorsOf(single({ scenario: 9 })), ['unknown scenario "9"']);
+});
+
+test('an unknown task does not hide an unknown scenario', () => {
+  assert.deepEqual(errorsOf(single({ task: '9.9', scenario: 9 })), ['unknown task "9.9"', 'unknown scenario "9"']);
 });
 
 test('source and stem are required', () => {
@@ -47,6 +73,13 @@ test('the option count is checked first and stops the other option checks', () =
   assert.deepEqual(errorsOf(single({ options: ['a', 'b', 'c', ''] })), ['needs exactly 4 non-empty options']);
   assert.deepEqual(errorsOf(multi({ options: single().options })), ['needs exactly 5 non-empty options (multiple-response)']);
   assert.deepEqual(errorsOf(single({ options: 'abcd' })), ['needs exactly 4 non-empty options']);
+});
+
+test('a question with unusable options is left out of the duplicate-stem check and the longest-option rate', () => {
+  // The second question repeats the first one's stem, which is not reported because the first was set aside.
+  const r = run(single({ options: ['a', 'b', 'c'] }), single({ id: 'claude-1.1-002' }));
+  assert.deepEqual(r.errors, ['1.1.json claude-1.1-001: needs exactly 4 non-empty options']);
+  assert.equal(r.singles, 1);
 });
 
 test('options must differ once case and punctuation are ignored', () => {
@@ -98,6 +131,13 @@ test('placeholders cannot point past the last option', () => {
   assert.deepEqual(errorsOf(multi({ explanation: 'Unlike {E}, these work.' })), []);
 });
 
+test('a rationale of the wrong length still has its letters checked', () => {
+  assert.deepEqual(errorsOf(single({ rationale: ['', 'Option B is worse.', 'y'] })), [
+    'rationale must be an array of 4 strings',
+    'rationale[1] names an option by letter; options are shuffled, so use {A}-style placeholders or no letters',
+  ]);
+});
+
 test('a stem that names an option by letter is a warning', () => {
   assert.deepEqual(warningsOf(single({ stem: 'Why is Option A tempting here?' })), ['stem refers to an option by letter']);
 });
@@ -146,6 +186,42 @@ test('near-duplicate stems within a task are flagged', () => {
   const a = single({ id: 'claude-1.1-001', stem: 'An agent keeps calling a tool that fails with the same error every single time it runs today' });
   const b = single({ id: 'claude-1.1-002', stem: 'An agent keeps calling a tool that fails with the same error every single time it runs now' });
   assert.deepEqual(run(a, b).warnings, ['1.1: claude-1.1-001 and claude-1.1-002 look alike (similarity 0.88)']);
+});
+
+test('a question that breaks several rules lists its messages in rule order', () => {
+  const stem = 'Why is Option A tempting when the tool keeps failing?';
+  const earlier = single({ id: 'claude-1.1-009', stem });
+  const broken = single({ domain: 2, scenario: 2, source: 'web', explanation: 'Option B fails here.', rationale: ['Right because', 'x', 'y', 'z'], stem });
+  const r = run(earlier, broken);
+  assert.deepEqual(strip(r.errors), [
+    'domain 2 does not match task 1.1 (domain 1)',
+    'source must be one of legris, claude',
+    'rationale for a correct option must be empty (use explanation)',
+    'explanation names an option by letter; options are shuffled, so use {A}-style placeholders or no letters',
+    'same stem as claude-1.1-009',
+  ]);
+  assert.deepEqual(r.warnings, [
+    '1.1.json claude-1.1-009: stem refers to an option by letter',
+    '1.1.json claude-1.1-001: scenario 2 is not listed for task 1.1',
+    '1.1.json claude-1.1-001: stem refers to an option by letter',
+    '1.1: claude-1.1-009 and claude-1.1-001 look alike (similarity 1.00)',
+  ]);
+});
+
+test('warnings about single questions come first, then near-duplicate stems, then the longest-option rate', () => {
+  const options = [
+    'Return the error to the model as a tool result so it can see what failed and adapt',
+    'Raise the token budget',
+    'Retry the same call',
+    'Restart the agent',
+  ];
+  const a = single({ id: 'claude-1.1-001', options, stem: 'An agent keeps calling a tool that fails with the same error every single time it runs today' });
+  const b = single({ id: 'claude-1.1-002', stem: 'An agent keeps calling a tool that fails with the same error every single time it runs now' });
+  assert.deepEqual(run(a, b).warnings, [
+    '1.1.json claude-1.1-001: correct option is conspicuously the longest (82 vs mean 19 chars)',
+    '1.1: claude-1.1-001 and claude-1.1-002 look alike (similarity 0.88)',
+    'correct option is the longest in 50% of questions (aim for 35% or less; chance is 25%)',
+  ]);
 });
 
 test('the real question bank has no errors', () => {

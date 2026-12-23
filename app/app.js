@@ -706,115 +706,144 @@ import { createStore } from './store.js';
   }
 
   // ---------- events ----------
-  document.addEventListener('click', async (e) => {
+  // In-page links, such as the study guide's contents, scroll to their target instead of changing the route.
+  function followAnchor(e) {
     const anchor = e.target.closest('a[data-anchor], .guide a[href^="#"]');
-    if (anchor) {
+    if (!anchor) return false;
+    e.preventDefault();
+    document.getElementById(anchor.dataset.anchor || anchor.getAttribute('href').slice(1))?.scrollIntoView({ behavior: 'smooth' });
+    return true;
+  }
+
+  // A navigation link closes any results on screen. A link to the page already showing re-renders it,
+  // because the hash does not change and so no hashchange event follows.
+  function followNavLink(e) {
+    const link = e.target.closest('#nav a, a.brand, a.button[href^="#"]');
+    if (!link) return false;
+    S.result = null;
+    if (link.getAttribute('href') === (location.hash || '#home')) {
       e.preventDefault();
-      document.getElementById(anchor.dataset.anchor || anchor.getAttribute('href').slice(1))?.scrollIntoView({ behavior: 'smooth' });
-      return;
+      route();
     }
-    const navLink = e.target.closest('#nav a, a.brand, a.button[href^="#"]');
-    if (navLink) {
-      S.result = null;
-      if (navLink.getAttribute('href') === (location.hash || '#home')) {
-        e.preventDefault();
-        route();
-      }
-      return;
-    }
-    const b = e.target.closest('[data-act]');
-    if (!b || b.disabled) return;
-    const act = b.dataset.act;
-    const s = S.session;
-    if (act === 'start-exam') {
-      const ok = await dialog(
-        'Start a mock exam?',
-        `<p>${S.bp.exam.questions} questions from ${S.bp.exam.scenariosPerExam} random scenarios, ${testMinutes || S.bp.exam.minutes} minutes. The clock keeps running if you leave, and the exam submits itself when time runs out. You can move back and forth and flag questions. Answers are revealed only after you submit.</p>`,
-        [
-          { label: 'Not now', value: false },
-          { label: 'Start the clock', value: true, kind: 'go' },
-        ],
-      );
-      if (ok) startExam();
-    } else if (act === 'quick') {
-      const n = Number(b.dataset.n) || 20;
-      const opts = {
-        count: n,
-        prefer: b.dataset.prefer || 'mixed',
-        domains: b.dataset.domain ? [Number(b.dataset.domain)] : [],
-        tasks: [],
-        scenarios: [],
-        feedback: 'each',
-        timed: false,
-      };
-      opts.label = opts.prefer === 'missed' ? 'Missed questions' : opts.domains.length ? `Practice, D${opts.domains[0]}` : `Practice, ${n} questions`;
-      startPractice(opts);
-    } else if (act === 'home') {
+    return true;
+  }
+
+  async function confirmStartExam() {
+    const ok = await dialog(
+      'Start a mock exam?',
+      `<p>${S.bp.exam.questions} questions from ${S.bp.exam.scenariosPerExam} random scenarios, ${testMinutes || S.bp.exam.minutes} minutes. The clock keeps running if you leave, and the exam submits itself when time runs out. You can move back and forth and flag questions. Answers are revealed only after you submit.</p>`,
+      [
+        { label: 'Not now', value: false },
+        { label: 'Start the clock', value: true, kind: 'go' },
+      ],
+    );
+    if (ok) startExam();
+  }
+
+  // A quick practice button carries its size in data-n, the questions it prefers in data-prefer and an optional data-domain.
+  function startQuickPractice(b) {
+    const count = Number(b.dataset.n) || 20;
+    const prefer = b.dataset.prefer || 'mixed';
+    const domains = b.dataset.domain ? [Number(b.dataset.domain)] : [];
+    const label = prefer === 'missed' ? 'Missed questions' : domains.length ? `Practice, D${domains[0]}` : `Practice, ${count} questions`;
+    startPractice({ count, prefer, domains, tasks: [], scenarios: [], feedback: 'each', timed: false, label });
+  }
+
+  async function confirmDeleteAttempt(b) {
+    const ok = await dialog('Delete this session?', '<p>Its score and answers will be removed from your history and readiness.</p>', [
+      { label: 'Keep it', value: false },
+      { label: 'Delete', value: true, kind: 'danger' },
+    ]);
+    if (ok) store.deleteAttempt(b.dataset.id);
+  }
+
+  async function confirmQuit() {
+    const ok = await dialog('Leave without scoring?', '<p>This session will be discarded and will not count towards your history.</p>', [
+      { label: 'Keep going', value: false },
+      { label: 'Discard session', value: true, kind: 'danger' },
+    ]);
+    if (!ok) return;
+    S.session = null;
+    store.clearCurrent();
+    route();
+  }
+
+  function toggleFlag() {
+    current().flagged = !current().flagged;
+    persist();
+    renderSession();
+  }
+
+  // Each button names its action in data-act. These actions work on any page and receive the button.
+  const pageActions = {
+    'start-exam': confirmStartExam,
+    quick: startQuickPractice,
+    home: () => {
       S.result = null;
       location.hash = '#home';
       route();
-    } else if (act === 'retry-wrong') {
+    },
+    'retry-wrong': () =>
       startFromIds(
         S.result.items.filter((i) => !i.correct).map((i) => i.id),
         'Missed in last session',
-      );
-    } else if (act === 'open-attempt') {
+      ),
+    'open-attempt': (b) => {
       S.result = attempts().find((a) => a.id === b.dataset.id) || null;
       S.reviewFilter = 'incorrect';
       route();
       window.scrollTo(0, 0);
-    } else if (act === 'delete-attempt') {
-      const ok = await dialog('Delete this session?', '<p>Its score and answers will be removed from your history and readiness.</p>', [
-        { label: 'Keep it', value: false },
-        { label: 'Delete', value: true, kind: 'danger' },
-      ]);
-      if (ok) store.deleteAttempt(b.dataset.id);
-    } else if (act === 'bank-more') {
+    },
+    'delete-attempt': confirmDeleteAttempt,
+    'bank-more': () => {
       S.bankView.shown += 25;
       renderBankList();
-    } else if (s) {
-      if (act === 'prev') go(-1);
-      else if (act === 'next') go(1);
-      else if (act === 'jump') {
-        s.index = Number(b.dataset.i);
-        s.screen = 'question';
-        persist();
-        renderSession();
-      } else if (act === 'flag') {
-        current().flagged = !current().flagged;
-        persist();
-        renderSession();
-      } else if (act === 'check') {
-        current().checked = true;
-        persist();
-        renderSession();
-      } else if (act === 'review') {
-        s.screen = 'review';
-        persist();
-        renderSession();
-      } else if (act === 'back') {
-        s.screen = 'question';
-        renderSession();
-      } else if (act === 'first') {
-        const i = firstIndex(s.items, b.dataset.kind, S.byId);
-        if (i >= 0) {
-          s.index = i;
-          s.screen = 'question';
-          renderSession();
-        }
-      } else if (act === 'submit') submit();
-      else if (act === 'quit') {
-        const ok = await dialog('Leave without scoring?', '<p>This session will be discarded and will not count towards your history.</p>', [
-          { label: 'Keep going', value: false },
-          { label: 'Discard session', value: true, kind: 'danger' },
-        ]);
-        if (ok) {
-          S.session = null;
-          store.clearCurrent();
-          route();
-        }
-      }
-    }
+    },
+  };
+
+  // These act on the session in progress, receive it and the button, and do nothing when there is no session.
+  const sessionActions = {
+    prev: () => go(-1),
+    next: () => go(1),
+    jump: (s, b) => {
+      s.index = Number(b.dataset.i);
+      s.screen = 'question';
+      persist();
+      renderSession();
+    },
+    flag: toggleFlag,
+    check: () => {
+      current().checked = true;
+      persist();
+      renderSession();
+    },
+    review: (s) => {
+      s.screen = 'review';
+      persist();
+      renderSession();
+    },
+    back: (s) => {
+      s.screen = 'question';
+      renderSession();
+    },
+    first: (s, b) => {
+      const i = firstIndex(s.items, b.dataset.kind, S.byId);
+      if (i < 0) return;
+      s.index = i;
+      s.screen = 'question';
+      renderSession();
+    },
+    submit: () => submit(),
+    quit: confirmQuit,
+  };
+
+  document.addEventListener('click', (e) => {
+    if (followAnchor(e) || followNavLink(e)) return;
+    const b = e.target.closest('[data-act]');
+    if (!b || b.disabled) return;
+    const act = b.dataset.act;
+    if (Object.hasOwn(pageActions, act)) pageActions[act](b);
+    else if (S.session && Object.hasOwn(sessionActions, act)) sessionActions[act](S.session, b);
   });
 
   document.addEventListener('change', (e) => {
@@ -887,11 +916,7 @@ import { createStore } from './store.js';
     } else if ((k === 'arrowright' || k === 'arrowleft') && e.target.name !== 'opt') {
       e.preventDefault();
       go(k === 'arrowright' ? 1 : -1);
-    } else if (k === 'f') {
-      current().flagged = !current().flagged;
-      persist();
-      renderSession();
-    }
+    } else if (k === 'f') toggleFlag();
   });
 
   addEventListener('hashchange', () => {

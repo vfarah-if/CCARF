@@ -161,6 +161,8 @@ describe('the app in a browser', { skip }, () => {
       return d.body;
     },
     view: () => page.eval(() => __t.text()),
+    // The session in progress as saved, which is what a reload resumes.
+    session: () => page.eval(() => __t.session()),
     question: () => page.eval(() => __t.question()),
     positions: () => page.eval(() => __t.positions()),
     pick: (pos) => page.eval((p) => __t.pick(p), pos),
@@ -175,8 +177,11 @@ describe('the app in a browser', { skip }, () => {
 
     await s.click('#nav a[href="#practice"]');
     await s.until(() => __t.has('#practice-form'));
+    // The hash does not change, so only the click handler can draw the page again: a fresh heading replaces the marked one.
+    await page.eval(() => (__t.$('#view h1').dataset.stale = 'yes'));
     await s.click('#nav a[href="#practice"]');
     assert.equal(await s.text('#view h1'), 'Practice', 'the current section re-renders in place');
+    assert.equal(await page.eval(() => __t.$('#view h1').dataset.stale), undefined, 'the heading is drawn afresh');
 
     await s.click('#nav a[href="#bank"]');
     assert.match(await s.until(() => __t.has('#bank-count') && __t.text('#bank-count')), /^Showing 25 of \d+ matching questions/);
@@ -187,7 +192,12 @@ describe('the app in a browser', { skip }, () => {
     await s.click('#nav a[href="#study"]');
     await s.until(() => __t.has('.toc a'));
     assert.match(await s.view(), /Your readiness/);
-    await s.click('.toc a');
+    // A contents link scrolls to its section and stays on the guide, instead of following the link.
+    await page.eval(() => window.scrollTo(0, 0));
+    await s.click('.toc a:last-child');
+    await s.until(() => window.scrollY > 0);
+    assert.equal(await page.eval(() => location.hash), '#study');
+    assert.equal(await s.has('.toc'), true);
     if (await s.has('.guide a[href^="#"]')) await s.click('.guide a[href^="#"]');
 
     await page.eval(() => (location.hash = '#nowhere'));
@@ -225,6 +235,7 @@ describe('the app in a browser', { skip }, () => {
     await s.pick(p.wrong[0]);
     await s.click('[data-act=check]');
     assert.match(await s.text('.feedback'), /^Not quite\. The answer is [A-D]\./);
+    assert.equal((await s.session()).items[0].checked, true, 'the check is saved');
     await s.key(String(p.right[0] + 1));
     assert.match(await s.text('.feedback'), /^Not quite/, 'a checked answer cannot change');
 
@@ -243,18 +254,21 @@ describe('the app in a browser', { skip }, () => {
     assert.equal(await s.text('[data-act=flag]'), 'Flag for review', 'the button clears the flag');
     await s.click('[data-act=flag]');
     assert.equal(await page.eval(() => __t.$('[data-act=flag]').getAttribute('aria-pressed')), 'true');
+    assert.equal((await s.session()).items[2].flagged, true, 'the flag is saved');
     await s.key('ArrowLeft');
     assert.equal(await s.question(), 2);
     await s.key('ArrowRight');
     await s.key('x');
     assert.equal(await s.question(), 3);
     await s.click('[data-act=jump][data-i="6"]');
+    assert.equal((await s.session()).index, 6, 'the jump is saved');
     await s.click('[data-act=prev]');
     assert.equal(await s.question(), 6);
 
     // The review screen.
     await s.click('[data-act=review]');
     assert.match(await s.view(), /Review your answers 2 of 10 answered, 1 flagged, 8 unanswered\./);
+    assert.equal((await s.session()).screen, 'review', 'the review screen is saved');
     await s.click('[data-act=first][data-kind=flagged]');
     assert.equal(await s.question(), 3);
     await s.click('[data-act=review]');
@@ -262,6 +276,9 @@ describe('the app in a browser', { skip }, () => {
     assert.equal(await s.question(), 3);
     await s.click('[data-act=review]');
     await s.click('[data-act=back]');
+    assert.equal(await s.question(), 3, 'Return to questions shows the question left');
+    // The navigator on the review screen goes straight to a question.
+    await s.click('[data-act=review]');
     await s.click('[data-act=jump][data-i="9"]');
     assert.equal(await s.text('.controls .go'), 'Finish');
     await s.click('.controls .go');
@@ -302,6 +319,7 @@ describe('the app in a browser', { skip }, () => {
     await s.click('[data-act=quit]');
     await s.reply('Leave without scoring?', 'Discard session');
     await s.until(() => !__t.$('#nav').hidden && __t.has('#practice-form'));
+    assert.equal(await s.session(), null, 'a discarded session is not kept for a reload to resume');
 
     // Home now offers the weakest domain, the missed deck and quick practice.
     await s.click('#nav a[href="#home"]');
@@ -314,6 +332,7 @@ describe('the app in a browser', { skip }, () => {
       await s.click(button);
       await s.until(() => __t.has('.qhead'));
       assert.match(await s.text('#session-label'), label);
+      assert.equal((await s.session()).settings.feedback, 'each', 'quick practice checks each answer');
       await s.click('[data-act=quit]');
       await s.reply('Leave without scoring?', 'Discard session');
       await s.until(() => !__t.$('#nav').hidden);
@@ -425,6 +444,9 @@ describe('the app in a browser', { skip }, () => {
     assert.match(await s.text('.hero h1'), /^Not yet a pass: 3 of 60 correct \(5%\)$/);
     assert.equal(await page.eval(() => document.querySelectorAll('table.stack')[0].tBodies[0].rows.length), 4, 'one row per scenario');
     assert.equal(await page.eval(() => document.querySelector('input[name=review-filter]:checked').value), 'all');
+    // The exam began on the home page, so the hash is already #home and only the Home button can close the results.
+    await s.click('[data-act=home]');
+    await s.until(() => __t.text().includes('Latest mock exam'));
 
     // Time ran out while the page was closed.
     await startExam();
@@ -433,6 +455,9 @@ describe('the app in a browser', { skip }, () => {
     assert.match(await s.reply('An unfinished exam ran out of time', 'Score it'), /It will be scored with the answers given\./);
     await s.reply('Time is up', 'See results');
     assert.match(await s.view(), /submitted when time ran out/);
+    // The menu's link to the page already showing closes the results too.
+    await s.click('#nav a[href="#home"]');
+    await s.until(() => __t.text().includes('Latest mock exam'));
 
     // Time runs out on screen.
     await startExam();
@@ -468,6 +493,50 @@ describe('the app in a browser', { skip }, () => {
     await s.click('[data-act=delete-attempt]');
     await s.reply('Delete this session?', 'Delete');
     await s.until(() => __t.count('table.stack tbody tr') === 2);
+
+    // Review opens the session on its own row, at the top of the page. A short window makes the history scroll.
+    await page.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 400, deviceScaleFactor: 1, mobile: false });
+    await page.eval(() => window.scrollTo(0, document.body.scrollHeight));
+    assert.ok((await page.eval(() => window.scrollY)) > 0, 'the history page scrolls');
+    await page.eval(() =>
+      [...document.querySelectorAll('table.stack tbody tr')]
+        .find((row) => row.textContent.includes('3 / 60'))
+        .querySelector('[data-act=open-attempt]')
+        .click(),
+    );
+    await s.until(() => __t.has('input[name=review-filter]'));
+    assert.match(await s.text('.hero h1'), /^Not yet a pass: 3 of 60 correct/);
+    assert.equal(await page.eval(() => window.scrollY), 0);
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('a button whose action does not apply where it is clicked does nothing', async (t) => {
+    const page = await open(t, '#history');
+    const s = steps(page);
+    // Stands in for a stale button left on the page: added, clicked and removed.
+    const stray = (act) =>
+      page.eval((a) => {
+        const b = Object.assign(document.createElement('button'), { type: 'button' });
+        b.dataset.act = a;
+        document.body.append(b);
+        b.click();
+        b.remove();
+      }, act);
+
+    // Session actions with no session in progress, and an action the app does not know.
+    for (const act of ['next', 'flag', 'jump', 'no-such-action']) await stray(act);
+    // The missed deck starts empty, so its button is disabled, and a click sent to it anyway is ignored.
+    await page.eval(() => __t.$('[data-act=quick][data-prefer=missed]').dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    assert.equal(await page.eval(() => __t.dialog()), null);
+    assert.equal(await s.has('.qhead'), false);
+
+    // In a session, an action the app does not know still does nothing.
+    await page.eval(() => (location.hash = '#home'));
+    await s.until(() => __t.has('[data-act=quick][data-prefer=mixed]'));
+    await s.click('[data-act=quick][data-prefer=mixed]');
+    await s.until(() => __t.has('.qhead'));
+    await stray('no-such-action');
+    assert.equal(await s.question(), 1);
     assert.deepEqual(page.errors, []);
   });
 
