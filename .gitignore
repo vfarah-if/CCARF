@@ -8,3 +8,4 @@ exam/*/sources/exam-guide-*.txt
 
 # Hands-on labs cloned from other repositories; work happens here but stays out of this repo
 labs/
+~$CCAR-F Course Summary LABS-01.pptx
