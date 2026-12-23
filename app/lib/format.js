@@ -35,7 +35,9 @@ export function fmtDur(ms) {
 
 export const fmtDate = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-export const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+// The word for a count of n, and the count with its word: "question" for one, "questions" for any other number.
+export const noun = (n, w) => (n === 1 ? w : `${w}s`);
+export const plural = (n, w) => `${n} ${noun(n, w)}`;
 
 // "A", "A and B", "A, B and C".
 export const joinAnd = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);

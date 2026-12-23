@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { answerLetters, esc, fmtClock, fmtDate, fmtDur, joinAnd, paras, plural, rich, stemHtml } from '../app/lib/format.js';
+import { answerLetters, esc, fmtClock, fmtDate, fmtDur, joinAnd, noun, paras, plural, rich, stemHtml } from '../app/lib/format.js';
 import { multi, single } from './helpers/fixtures.mjs';
 
 test('escaping covers every character that could open markup', () => {
@@ -43,6 +43,8 @@ test('dates read day, short month, year and time in UK style', () => {
 test('plurals and lists read naturally', () => {
   assert.equal(plural(1, 'question'), '1 question');
   assert.equal(plural(0, 'question'), '0 questions');
+  assert.equal(plural(2, 'matching question'), '2 matching questions');
+  assert.deepEqual([noun(1, 'question'), noun(0, 'question'), noun(2, 'question')], ['question', 'questions', 'questions']);
   assert.equal(joinAnd([]), '');
   assert.equal(joinAnd(['A']), 'A');
   assert.equal(joinAnd(['A', 'B']), 'A and B');

@@ -168,6 +168,7 @@ test('a key chooses an option, flags, or moves, and arrows on an option are left
   assert.deepEqual(keyAction('D', 4, true), { act: 'choose', pos: 3 });
   assert.equal(keyAction('e', 4, false), null, 'no fifth option to choose');
   assert.deepEqual(keyAction('F', 4, false), { act: 'flag' });
+  assert.deepEqual(keyAction('f', 4, true), { act: 'flag' }, 'F still flags once an answer has focus, as it does after a click');
   assert.deepEqual(keyAction('ArrowRight', 4, false), { act: 'move', delta: 1 });
   assert.deepEqual(keyAction('ArrowLeft', 4, false), { act: 'move', delta: -1 });
   assert.equal(keyAction('ArrowRight', 4, true), null);

@@ -973,7 +973,7 @@ describe('the app in a browser', { skip }, () => {
     assert.equal(await s.question(), 1);
     assert.equal(await prevented('ArrowRight'), true);
     assert.equal(await s.question(), 2);
-    await s.key('F');
+    assert.equal(await prevented('F'), false, 'F flags but has no usual effect to stop');
     assert.equal((await s.session()).items[1].flagged, true, 'F flags in either case');
     assert.deepEqual(page.errors, []);
   });
@@ -1236,6 +1236,52 @@ describe('the app in a browser', { skip }, () => {
     });
     assert.match(await steps(page).view(), /The study guide is missing from this build\./);
     assert.equal(await steps(page).text('#build-info'), '');
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('a bank of one question counts it in the singular', async (t) => {
+    const [only] = questions;
+    // One practice session that answered the question wrongly, so it is also the one question in the missed deck.
+    const attempt = {
+      id: 'practice-1',
+      mode: 'practice',
+      label: 'Practice',
+      finishedAt: Date.UTC(2026, 5, 16, 12),
+      items: [{ id: only.id, order: [...only.options.keys()], choice: 0, flagged: false, correct: false }],
+      correct: 0,
+      total: 1,
+      scaled: 100,
+      passed: false,
+      byDomain: {},
+    };
+    const page = await open(t, '', {
+      init: `localStorage.setItem('ccaf.attempts.v1', ${JSON.stringify(JSON.stringify([attempt]))});`,
+      replace: {
+        'data/questions.json': JSON.stringify([only]),
+        'data/build.json': JSON.stringify({ edition: '2026', questions: 1, builtAt: new Date().toISOString(), commit: null }),
+      },
+    });
+    const s = steps(page);
+    // The text of the first paragraph in the card with this title.
+    const card = (title) =>
+      page.eval((title) => {
+        const found = [...document.querySelectorAll('#view .card')].find((c) => c.querySelector('h2')?.textContent === title);
+        return found?.querySelector('p').textContent.replace(/\s+/g, ' ').trim();
+      }, title);
+
+    await s.until(() => __t.has('[data-act=start-exam]'));
+    assert.equal(await s.text('#build-info'), 'Edition 2026, 1 question.');
+    assert.equal(await card('Question bank'), '1 question, 0 not yet seen.');
+
+    await s.click('#nav a[href="#bank"]');
+    assert.equal(await s.until(() => __t.has('#bank-count') && __t.text('#bank-count')), 'Showing 1 of 1 matching question (1 in the bank).');
+
+    await s.click('#nav a[href="#practice"]');
+    assert.equal(await s.until(() => __t.has('#pool') && __t.text('#pool')), '1 matching question; this session uses 1.');
+
+    await s.click('#nav a[href="#history"]');
+    await s.until(() => __t.has('[data-act=quick][data-prefer=missed]'));
+    assert.equal(await card('Missed deck'), '1 question');
     assert.deepEqual(page.errors, []);
   });
 });

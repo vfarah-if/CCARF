@@ -6,8 +6,10 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // The tests set EXAM_DIR to a temporary folder of fixture editions; everyone else uses exam/.
 export const EXAM_DIR = process.env.EXAM_DIR ? resolve(process.env.EXAM_DIR) : join(ROOT, 'exam');
-// The built site, which build.mjs writes and serve.mjs serves; the tests point DIST_DIR at a temporary folder.
-export const DIST_DIR = process.env.DIST_DIR ? resolve(process.env.DIST_DIR) : join(ROOT, 'dist');
+// The built site, which build.mjs writes and serve.mjs serves; the tests point CCARF_DIST_DIR at a temporary folder.
+// The name carries the project's prefix because build.mjs empties this folder first, and a DIST_DIR
+// exported for some other project's tools must not lead a build here to delete that project's files.
+export const DIST_DIR = process.env.CCARF_DIST_DIR ? resolve(process.env.CCARF_DIST_DIR) : join(ROOT, 'dist');
 
 export function editions() {
   return readdirSync(EXAM_DIR, { withFileTypes: true })

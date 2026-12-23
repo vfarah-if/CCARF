@@ -1,4 +1,4 @@
-import { answerLetters, esc, fmtClock, fmtDate, fmtDur, plural, rich, stemHtml } from './lib/format.js';
+import { answerLetters, esc, fmtClock, fmtDate, fmtDur, noun, plural, rich, stemHtml } from './lib/format.js';
 import { answerList, chosenList, countWord, isAnswered, isMulti, selectCount, toggleChoice } from './lib/question.js';
 import { optionOrder } from './lib/random.js';
 import { domainAccuracy, grade, missedDeck, percent, readiness, seenSet, weakestDomain } from './lib/score.js';
@@ -225,7 +225,7 @@ import { createStore } from './store.js';
           </div>
           <div class="card">
             <h2 class="h3">Question bank</h2>
-            <p><span class="qnum">${S.questions.length}</span> <span class="muted">questions, ${S.questions.length - [...seen].filter((id) => S.byId.has(id)).length} not yet seen.</span></p>
+            <p><span class="qnum">${S.questions.length}</span> <span class="muted">${noun(S.questions.length, 'question')}, ${S.questions.length - [...seen].filter((id) => S.byId.has(id)).length} not yet seen.</span></p>
             <div class="row"><button type="button" class="ghost" data-act="quick" data-n="20" data-prefer="unseen">20 unseen questions</button><a class="button ghost" href="#bank">Browse with answers</a></div>
           </div>
           <div class="card">
@@ -312,7 +312,7 @@ import { createStore } from './store.js';
   function updatePool() {
     const n = practicePool();
     const el = $('#pool');
-    if (el) el.textContent = n ? `${n} matching questions; this session uses ${Math.min(n, S.practice.count)}.` : 'No questions match these filters.';
+    if (el) el.textContent = n ? `${plural(n, 'matching question')}; this session uses ${Math.min(n, S.practice.count)}.` : 'No questions match these filters.';
     const b = $('#practice-form button[type=submit]');
     if (b) b.disabled = !n;
   }
@@ -663,7 +663,7 @@ import { createStore } from './store.js';
     const box = $('#bank-list');
     if (!box) return;
     box.innerHTML = shown.map(bankCard).join('') || '<p class="muted">No questions match.</p>';
-    $('#bank-count').textContent = `Showing ${shown.length} of ${list.length} matching questions (${S.questions.length} in the bank).`;
+    $('#bank-count').textContent = `Showing ${shown.length} of ${plural(list.length, 'matching question')} (${S.questions.length} in the bank).`;
     $('#bank-more').hidden = shown.length >= list.length;
   }
 
@@ -718,7 +718,7 @@ import { createStore } from './store.js';
         <div class="grid">
           <div class="card"><h2 class="h3">Ready to book?</h2>${readinessHtml()}</div>
           <div class="card"><h2 class="h3">Accuracy by domain, all sessions</h2>${list.length ? bars(domainAccuracy(list, S.bp)) : '<p class="muted">No sessions yet.</p>'}</div>
-          <div class="card"><h2 class="h3">Missed deck</h2><p><span class="qnum">${missed.size}</span> <span class="muted">questions</span></p>
+          <div class="card"><h2 class="h3">Missed deck</h2><p><span class="qnum">${missed.size}</span> <span class="muted">${noun(missed.size, 'question')}</span></p>
             <button type="button" class="ghost" data-act="quick" data-prefer="missed" data-n="${Math.min(40, missed.size)}" ${missed.size ? '' : 'disabled'}>Practise them</button></div>
         </div>
         <h2 style="margin-top:32px">Sessions</h2>
@@ -1104,7 +1104,7 @@ import { createStore } from './store.js';
 
   async function start(hot = {}) {
     if (!(await loadData())) return;
-    if (S.build) $('#build-info').textContent = `Edition ${S.build.edition}, ${S.build.questions} questions.`;
+    if (S.build) $('#build-info').textContent = `Edition ${S.build.edition}, ${plural(S.build.questions, 'question')}.`;
     store = createStore(() => {
       if (!S.session) route();
     });

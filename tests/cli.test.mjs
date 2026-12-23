@@ -1,13 +1,13 @@
 // The command-line scripts, run as `node scripts/<name>` would run them. Fixture
 // editions live in a temporary folder that EXAM_DIR points at, so nothing under
-// exam/ is read or changed unless a test says so. In the same way DIST_DIR points
+// exam/ is read or changed unless a test says so. In the same way CCARF_DIST_DIR points
 // the build and the server at a temporary site, and MINDMAP_SOURCE points the mind
 // map script at a copy of its source, so no test writes into dist/ or docs/.
 
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
@@ -62,13 +62,17 @@ test('validate reports a broken file and stops', (t) => {
 
 test('scripts explain an unknown edition or an empty exam folder in one line, with no stack trace', (t) => {
   const { EXAM_DIR } = fixture(t, {});
-  const DIST_DIR = tempDir(t, 'ccarf-dist-');
+  const CCARF_DIST_DIR = tempDir(t, 'ccarf-dist-');
   for (const script of ['validate.mjs', 'stats.mjs', 'build.mjs', 'pick.mjs', 'import-markdown.mjs']) {
-    const r = runScript(script, [], { EXAM_DIR, DIST_DIR, EDITION: '1999' });
+    const r = runScript(script, [], { EXAM_DIR, CCARF_DIST_DIR, EDITION: '1999' });
     assert.deepEqual([r.status, r.stderr], [1, 'Unknown edition "1999". Available: 2026\n'], script);
   }
-  const r = runScript('stats.mjs', [], { EXAM_DIR: tempDir(t, 'ccarf-empty-') });
+  const empty = tempDir(t, 'ccarf-empty-');
+  const r = runScript('stats.mjs', [], { EXAM_DIR: empty });
   assert.deepEqual([r.status, r.stderr], [1, 'No editions found under exam/\n']);
+  const scaffold = runScript('new-edition.mjs', ['2027'], { EXAM_DIR: empty });
+  assert.deepEqual([scaffold.status, scaffold.stderr], [1, 'No editions found under exam/ to copy from.\n']);
+  assert.deepEqual(readdirSync(empty), [], 'nothing is created when there is nothing to copy');
 });
 
 test('stats prints coverage by domain, scenario and task', (t) => {
@@ -210,26 +214,30 @@ test('build writes the site for the newest edition, or for the one named', (t) =
   const { EXAM_DIR, dir } = fixture(t, { '1.1': [single(), multi()] });
   cpSync(join(dir, '2026'), join(dir, '2025'), { recursive: true });
   writeFileSync(join(dir, '2025', 'questions', '1.1.json'), JSON.stringify([single()].map(({ _file, ...q }) => q)));
-  const DIST_DIR = tempDir(t, 'ccarf-dist-');
+  const CCARF_DIST_DIR = tempDir(t, 'ccarf-dist-');
+  // The build empties its folder first, so a DIST_DIR set for another project's tools must be left alone.
+  const DIST_DIR = tempDir(t, 'ccarf-other-');
+  writeFileSync(join(DIST_DIR, 'keep.txt'), 'another project');
 
-  const newest = runScript('build.mjs', [], { EXAM_DIR, DIST_DIR });
+  const newest = runScript('build.mjs', [], { EXAM_DIR, CCARF_DIST_DIR, DIST_DIR });
   assert.deepEqual([newest.status, newest.stdout], [0, 'Built dist/ for edition 2026: 2 questions, study guide included.\n']);
-  assert.ok(existsSync(join(DIST_DIR, 'index.html')), 'the app is copied in');
-  assert.equal(JSON.parse(readFileSync(join(DIST_DIR, 'data', 'build.json'), 'utf8')).edition, '2026');
+  assert.ok(existsSync(join(CCARF_DIST_DIR, 'index.html')), 'the app is copied in');
+  assert.equal(JSON.parse(readFileSync(join(CCARF_DIST_DIR, 'data', 'build.json'), 'utf8')).edition, '2026');
+  assert.deepEqual(readdirSync(DIST_DIR), ['keep.txt'], 'a plain DIST_DIR is not the build folder');
 
-  assert.equal(runScript('build.mjs', ['2025'], { EXAM_DIR, DIST_DIR }).stdout, 'Built dist/ for edition 2025: 1 question, study guide included.\n');
-  const unknown = runScript('build.mjs', ['1999'], { EXAM_DIR, DIST_DIR });
+  assert.equal(runScript('build.mjs', ['2025'], { EXAM_DIR, CCARF_DIST_DIR }).stdout, 'Built dist/ for edition 2025: 1 question, study guide included.\n');
+  const unknown = runScript('build.mjs', ['1999'], { EXAM_DIR, CCARF_DIST_DIR });
   assert.equal(unknown.status, 1);
   assert.match(unknown.stderr, /Unknown edition "1999"\. Available: 2025, 2026/);
 });
 
 test('serve explains a missing build, and a port already in use whether given as an argument or as PORT', async (t) => {
-  const DIST_DIR = tempDir(t, 'ccarf-dist-');
-  const missing = runScript('serve.mjs', ['0'], { DIST_DIR });
+  const CCARF_DIST_DIR = tempDir(t, 'ccarf-dist-');
+  const missing = runScript('serve.mjs', ['0'], { CCARF_DIST_DIR });
   assert.equal(missing.status, 1);
   assert.match(missing.stderr, /^dist\/index\.html not found\. Run ".*build" first\.\n$/);
 
-  writeFileSync(join(DIST_DIR, 'index.html'), '<title>built</title>');
+  writeFileSync(join(CCARF_DIST_DIR, 'index.html'), '<title>built</title>');
   const busy = async () => {
     const server = createServer();
     server.listen(0, '127.0.0.1');
@@ -244,18 +252,18 @@ test('serve explains a missing build, and a port already in use whether given as
     [[], { PORT: taken }, taken],
     [[taken], { PORT: alsoTaken }, taken],
   ]) {
-    const r = runScript('serve.mjs', args, { DIST_DIR, ...env });
+    const r = runScript('serve.mjs', args, { CCARF_DIST_DIR, ...env });
     assert.equal(r.status, 1);
     assert.match(r.stderr, inUse(port), `${JSON.stringify(args)} with PORT=${env.PORT}`);
   }
 });
 
 test('serve serves the build on the port it was given', async (t) => {
-  const DIST_DIR = tempDir(t, 'ccarf-dist-');
-  writeFileSync(join(DIST_DIR, 'index.html'), '<title>built</title>');
+  const CCARF_DIST_DIR = tempDir(t, 'ccarf-dist-');
+  writeFileSync(join(CCARF_DIST_DIR, 'index.html'), '<title>built</title>');
   // A SIGTERM handler lets the server exit normally when the test stops it, so its coverage is written.
   const stopCleanly = 'data:text/javascript,process.once("SIGTERM",()=>process.exit())';
-  const child = spawn(process.execPath, ['--import', stopCleanly, join(ROOT, 'scripts', 'serve.mjs'), '0'], { env: { ...process.env, DIST_DIR } });
+  const child = spawn(process.execPath, ['--import', stopCleanly, join(ROOT, 'scripts', 'serve.mjs'), '0'], { env: { ...process.env, CCARF_DIST_DIR } });
   const exited = once(child, 'exit');
   t.after(() => child.kill());
   const [first] = await Promise.race([once(child.stdout, 'data'), exited.then(() => [''])]);
@@ -330,27 +338,38 @@ test('a count of one question reads in the singular', (t) => {
 // must still see that it was started directly; imported, it must not run at all.
 test('a script started through a symbolic link runs, and one imported does not', (t) => {
   const { EXAM_DIR } = fixture(t, { '1.1': [single(), multi()] });
-  const dir = tempDir(t, 'ccarf-link-');
+  const dir = mkdtempSync(join(tmpdir(), 'ccarf-link-'));
   const link = join(dir, 'repo');
   symlinkSync(ROOT, link, 'junction');
+  // The link is removed on its own before its folder, so the clean-up can never reach the repository through it.
+  t.after(() => {
+    unlinkSync(link);
+    rmSync(dir, { recursive: true, force: true });
+  });
   const source = join(dir, 'ccar-f-mindmap.puml');
   cpSync(SOURCE, source);
-  const env = { ...process.env, EDITION: '', EXAM_DIR, DIST_DIR: join(dir, 'site'), MINDMAP_SOURCE: source, PATH: pathWithoutPlantuml().join(delimiter) };
-  const node = (args) => spawnSync(process.execPath, args, { cwd: ROOT, encoding: 'utf8', env, timeout: 60_000 });
-  for (const [script, flags, stream, said] of [
+  const env = { ...process.env, EDITION: '', EXAM_DIR, CCARF_DIST_DIR: join(dir, 'site'), MINDMAP_SOURCE: source, PATH: pathWithoutPlantuml().join(delimiter) };
+  // The server is given a site that was never built, so it stops at once whatever has run before it.
+  const unbuilt = { CCARF_DIST_DIR: join(dir, 'unbuilt') };
+  const node = (args, extra = {}) => spawnSync(process.execPath, args, { cwd: ROOT, encoding: 'utf8', env: { ...env, ...extra }, timeout: 60_000 });
+  for (const [script, flags, stream, said, extra] of [
     ['validate.mjs', [], 'stdout', /✓ exam\/2026: 2 questions/],
     ['stats.mjs', [], 'stdout', /^exam\/2026: 2 questions/],
-    ['serve.mjs', [], 'stderr', /^dist\/index\.html not found/],
     ['build.mjs', [], 'stdout', /^Built dist\/ for edition 2026/],
+    ['serve.mjs', [], 'stderr', /^dist\/index\.html not found/, unbuilt],
     ['mindmap.mjs', [], 'stdout', /^Wrote .*ccar-f-mindmap\.mmd/],
     ['validate.mjs', ['--preserve-symlinks-main'], 'stdout', /✓ exam\/2026: 2 questions/],
   ]) {
-    assert.match(node([...flags, join(link, 'scripts', script)])[stream], said, `${script} ${flags.join(' ')}`);
+    assert.match(node([...flags, join(link, 'scripts', script)], extra)[stream], said, `${script} ${flags.join(' ')}`);
   }
 
   const validate = pathToFileURL(join(ROOT, 'scripts', 'validate.mjs')).href;
   assert.equal(isMain(validate, join(link, 'scripts', 'validate.mjs')), true);
   assert.equal(isMain(validate, join(dir, 'no-such-script.mjs')), false, 'a path that does not exist is not the script');
-  const imported = node(['--input-type=module', '-e', "import { validateBank } from './scripts/validate.mjs'; console.log(typeof validateBank);"]);
-  assert.deepEqual([imported.status, imported.stdout], [0, 'function\n'], imported.stderr);
+  // Every script that guards its entry point does nothing when imported: any that ran would print, write or start serving.
+  const guarded = ['validate.mjs', 'stats.mjs', 'build.mjs', 'serve.mjs', 'mindmap.mjs'];
+  const importAll = `for (const s of ${JSON.stringify(guarded)}) console.log(s, Object.keys(await import('./scripts/' + s)).length > 0);`;
+  const imported = node(['--input-type=module', '-e', importAll], unbuilt);
+  assert.deepEqual([imported.status, imported.stdout, imported.stderr], [0, guarded.map((s) => `${s} true\n`).join(''), '']);
+  assert.equal(existsSync(join(dir, 'unbuilt')), false, 'importing build.mjs builds nothing');
 });

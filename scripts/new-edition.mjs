@@ -18,6 +18,10 @@ if (existsSync(dir)) {
   process.exit(1);
 }
 const prev = editions().at(-1);
+if (!prev) {
+  console.error('No editions found under exam/ to copy from.');
+  process.exit(1);
+}
 const bp = loadBlueprint(prev);
 mkdirSync(join(dir, 'questions'), { recursive: true });
 mkdirSync(join(dir, 'sources'), { recursive: true });
