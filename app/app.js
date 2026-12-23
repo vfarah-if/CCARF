@@ -643,11 +643,15 @@ import { isMulti, answerList, chosenList, isAnswered, isCorrect, toggleChoice, s
     const v = S.bankView;
     const opt = (value, label, sel) => `<option value="${esc(value)}" ${String(sel) === String(value) ? 'selected' : ''}>${esc(label)}</option>`;
     view.innerHTML = `
-      <section class="band"><div class="narrow">
-        <h1>Question bank</h1>
-        <p class="muted">Every question with its answer and the reasoning behind each option. Use it to learn a topic, then test yourself without looking.</p>
+      <section class="band"><div class="bank">
+        <header class="bank-head">
+          <h1>Question bank</h1>
+          <p class="muted">Every question with its answer and the reasoning behind each option. Use it to learn a topic, then test yourself without looking.</p>
+        </header>
+        <aside class="bank-side" aria-labelledby="bank-side-title">
+        <h2 id="bank-side-title" class="side-title">Filter questions</h2>
         <form id="bank-form" class="filters">
-          <input id="f-q" class="span-all" type="search" placeholder="Search words, e.g. tool_choice or stop_reason" value="${esc(v.q)}" aria-label="Search">
+          <input id="f-q" class="span-all" type="search" placeholder="Search, e.g. stop_reason" value="${esc(v.q)}" aria-label="Search">
           <select id="f-domain" aria-label="Domain">${opt('', 'All domains', v.domain)}${S.bp.domains.map((d) => opt(d.id, `D${d.id} ${d.short}`, v.domain)).join('')}</select>
           <select id="f-task" aria-label="Task">${opt('', 'All tasks', v.task)}${S.bp.tasks.filter((t) => !v.domain || t.domain === Number(v.domain)).map((t) => opt(t.id, `${t.id} ${t.title}`, v.task)).join('')}</select>
           <select id="f-scenario" aria-label="Scenario">${opt('', 'All scenarios', v.scenario)}${S.bp.scenarios.map((s) => opt(s.id, s.name, v.scenario)).join('')}</select>
@@ -655,11 +659,20 @@ import { isMulti, answerList, chosenList, isAnswered, isCorrect, toggleChoice, s
           <select id="f-kind" aria-label="Question type">${opt('', 'Both question types', v.kind)}${opt('single', 'Single answer', v.kind)}${opt('multi', 'Multiple response', v.kind)}</select>
           <label class="chip"><input id="f-reveal" type="checkbox" ${v.reveal ? 'checked' : ''}> Show all answers</label>
         </form>
-        <p id="bank-count" class="small muted" style="margin-top:12px"></p>
-        <div id="bank-list" class="review"></div>
-        <button type="button" id="bank-more" class="ghost" data-act="bank-more" style="margin-top:16px">Show 25 more</button>
+        <p id="bank-count" class="small muted" aria-live="polite"></p>
+        </aside>
+        <div class="bank-main">
+          <div id="bank-list" class="review"></div>
+          <button type="button" id="bank-more" class="ghost" data-act="bank-more">Show 25 more</button>
+        </div>
       </div></section>`;
     renderBankList();
+  }
+
+  // After a filter change, bring the top of the new results into view if the reader had scrolled past it.
+  function bankToTop() {
+    const list = $('#bank-list');
+    if (list && list.getBoundingClientRect().top < 0) list.scrollIntoView({ block: 'start' });
   }
 
   // ---------- history ----------
@@ -814,8 +827,11 @@ import { isMulti, answerList, chosenList, isAnswered, isCorrect, toggleChoice, s
       const v = S.bankView;
       const domainChanged = t.id === 'f-domain';
       Object.assign(v, { domain: $('#f-domain').value, task: domainChanged ? '' : $('#f-task').value, scenario: $('#f-scenario').value, source: $('#f-source').value, kind: $('#f-kind').value, reveal: $('#f-reveal').checked, shown: 25 });
-      if (domainChanged) renderBank();
-      else renderBankList();
+      if (domainChanged) {
+        renderBank();
+        $('#f-domain').focus();
+      } else renderBankList();
+      bankToTop();
     }
   });
 
@@ -827,6 +843,7 @@ import { isMulti, answerList, chosenList, isAnswered, isCorrect, toggleChoice, s
       S.bankView.q = e.target.value;
       S.bankView.shown = 25;
       renderBankList();
+      bankToTop();
     }, 200);
   });
 

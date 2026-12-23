@@ -18,8 +18,9 @@
 :root[data-theme=light] { color-scheme: light }
 :root[data-theme=dark] { color-scheme: dark }
 * { box-sizing: border-box; min-width: 0 }
-html, body { height: 100% }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 Inter, ui-sans-serif, system-ui, sans-serif; overflow-x: clip; display: flex; flex-direction: column }
+html { height: 100% }
+/* min-height, not height: the body must grow with the page so the sticky header stays pinned all the way down */
+body { min-height: 100%; margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 Inter, ui-sans-serif, system-ui, sans-serif; overflow-x: clip; display: flex; flex-direction: column }
 main { flex: 1 0 auto; outline: none }
 h1, h2, h3 { font-family: var(--head); font-weight: 700; line-height: 1.1; margin: 0 0 .5em }
 h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.05 }
@@ -50,6 +51,16 @@ nav { display: flex; flex-wrap: wrap; gap: 2px }
 nav a { color: var(--ink); text-decoration: none; padding: 10px 12px; border-radius: 8px; font-weight: 500; font-size: 15px }
 nav a[aria-current=page] { background: var(--mist); color: var(--green-ink) }
 nav a:hover { background: var(--panel) }
+button.icon { min-width: 44px; padding: 0; justify-content: center }
+button.icon:hover { background: var(--panel) }
+#theme:not([data-next]) svg, #theme[data-next=light] .moon, #theme[data-next=dark] .sun { display: none }
+/* Narrow screens: the theme switch sits beside the title with the sections on their own row, and the
+   header scrolls away so it does not take a third of a phone screen, except in a session, where it holds the timer. */
+@media (max-width: 820px) {
+  claude-header { position: static }
+  claude-header:has(#session-bar:not([hidden])) { position: sticky }
+  claude-header nav { order: 1; flex-basis: 100% }
+}
 #session-bar { display: flex; gap: 16px; align-items: center; font-weight: 600 }
 #timer { font-family: var(--head); font-size: 22px; font-variant-numeric: tabular-nums; padding: 4px 12px; border-radius: 8px; background: var(--panel) }
 #timer.warn { background: var(--amber-bg); color: var(--amber) }
@@ -156,9 +167,33 @@ label.opt:has(input:checked) .letter { background: var(--green); border-color: v
 .feedback strong { display: block; margin-bottom: 4px }
 
 /* Review list */
-.review { display: grid; gap: 18px }
-.review article { border: 1px solid var(--line); border-radius: var(--radius); padding: 18px }
-.review .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px }
+.review { display: grid; gap: 20px }
+.review article { border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 24px }
+.review .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px }
+.review .stem p:last-child { margin-bottom: 0 }
+.review ol { margin: 16px 0 18px; padding-left: 1.6em; line-height: 1.5 }
+.review ol li { padding-left: 4px }
+.review ol li + li { margin-top: 8px }
+.review details summary { cursor: pointer; width: fit-content; padding: 4px 0 }
+.review details .explain { margin-top: 10px }
+@media (max-width: 520px) { .review article { padding: 16px } }
+
+/* Question bank: one column, with the filters in a sticky sidebar on wide screens */
+.bank { max-width: 860px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 20px }
+.bank-head p { max-width: 70ch; margin: 0 }
+.bank-side .side-title { display: none }
+#bank-count { margin: 14px 0 0 }
+#bank-list { scroll-margin-top: 96px }
+#bank-more { margin-top: 20px }
+@media (min-width: 1200px) {
+  .bank { max-width: 1180px; grid-template-columns: 280px minmax(0, 1fr); column-gap: 40px; row-gap: 32px; align-items: start }
+  .bank-head { grid-column: 1 / -1 }
+  /* top clears the sticky site header; the 4px inset keeps focus outlines visible inside the scroll box */
+  .bank-side { position: sticky; top: 88px; max-height: calc(100vh - 112px); overflow-y: auto; padding: 4px; margin: -4px }
+  .bank-side .side-title { display: block; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px }
+  .bank-side .filters { grid-template-columns: minmax(0, 1fr); gap: 10px }
+  .bank-side #bank-count { margin-top: 16px }
+}
 .explain { background: var(--panel); border-radius: 8px; padding: 12px 14px; font-size: 15px }
 
 /* Dialog */

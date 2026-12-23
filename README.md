@@ -50,11 +50,13 @@ If you work in WSL, the Makefile runs there exactly as it does on Linux.
 - **Mock exam.** 60 questions in 120 minutes, drawn from 4 of the 6 scenarios with 15 questions each and balanced to the domain weights. You can flag questions, jump between them and review before submitting, and it submits itself when time runs out. Nothing is marked until the end, as in the real exam.
 - **Results and answer review.** An approximate scaled score against the 720 pass mark, accuracy by domain, scenario and task, then every question with your choice, the correct answer, why it is right and why your choice was wrong.
 - **Practice.** Choose domains, tasks or scenarios, the number of questions, and whether to see the answer straight away. New questions are preferred, and a missed-questions deck brings back anything you got wrong until you answer it correctly twice in a row.
-- **Question bank.** Browse and search every question with its answer and reasoning.
+- **Question bank.** Browse and search every question with its answer and reasoning, filtered by domain, task, scenario, source and question type. On wide screens the filters stay in view in a sidebar as you scroll.
 - **History and readiness.** Every session is saved, with a checklist that tells you when you are ready to book (three mocks in a row at 800 or more, every domain at 70% or more, missed deck cleared).
 - **Study guide.** A four-week plan, a domain cheat sheet and an exam-day checklist, also available as [STUDY-GUIDE.md](STUDY-GUIDE.md).
 
 Options are shuffled on every attempt, so you learn the concept and not the position of the answer.
+
+The app follows your system's light or dark setting until you choose otherwise with the sun and moon button in the header, which remembers your choice in this browser.
 
 Most questions have one correct answer from four options. As the exam guide says the exam also uses multiple-response items, about one question in ten asks you to select two of five options, scored all or nothing, and the practice screen can drill either type on its own. The five-option, select-two format is this kit's assumption, because the guide does not publish the exact shape.
 
