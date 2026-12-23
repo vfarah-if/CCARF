@@ -6,11 +6,12 @@
 
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ROOT } from './lib/bank.mjs';
 
-export const SOURCE = join(ROOT, 'docs', 'mindmap', 'ccar-f-mindmap.puml');
+// The tests point MINDMAP_SOURCE at a copy in a temporary folder, so a run writes nothing in docs/.
+export const SOURCE = process.env.MINDMAP_SOURCE ? resolve(process.env.MINDMAP_SOURCE) : join(ROOT, 'docs', 'mindmap', 'ccar-f-mindmap.puml');
 export const MERMAID = SOURCE.replace(/\.puml$/, '.mmd');
 
 // Turns PlantUML node text into plain text for Mermaid. A tilde escapes the

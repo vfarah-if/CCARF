@@ -117,21 +117,25 @@ function pageHelpers() {
 }
 
 // A fake Claude host with the artifact database, the viewer's id, the desktop
-// app and hot reload, enough for the app's code paths inside Claude.
+// app and hot reload, enough for the app's code paths inside Claude. `seed`
+// fills the database, `hotData` offers a session through hot.data in place of
+// hot.ready, `signedOut` leaves the viewer without an id, and `__host.reads`
+// lists every path the app reads, in order.
 const claudeHost = (opts) => `(() => {
   const opts = ${JSON.stringify(opts)};
-  const data = new Map();
+  const data = new Map(Object.entries(opts.seed ?? {}));
+  const reads = [];
   const doc = (path) => ({
     collection: (name) => col(path + '/' + name),
-    get: async () => ({ exists: data.has(path), data: () => data.get(path) }),
+    get: async () => (reads.push(path), { exists: data.has(path), data: () => data.get(path) }),
     set: async (v) => void data.set(path, JSON.parse(JSON.stringify(v))),
     delete: async () => void data.delete(path),
   });
   const col = (path) => ({
     doc: (id) => doc(path + '/' + id),
-    get: async () => ({ docs: [...data].filter(([p]) => p.startsWith(path + '/') && !p.slice(path.length + 1).includes('/')).map(([, v]) => ({ data: () => v })) }),
+    get: async () => (reads.push(path), { docs: [...data].filter(([p]) => p.startsWith(path + '/') && !p.slice(path.length + 1).includes('/')).map(([, v]) => ({ data: () => v })) }),
   });
-  const host = (window.__host = { data, icon: null, installs: [], snapshot: null });
+  const host = (window.__host = { data, reads, icon: null, installs: [], snapshot: null });
   const desktop = opts.dock
     ? { app: { dock: { setIcon: async (url) => void (host.icon = url) } } }
     : { install: {
@@ -140,8 +144,8 @@ const claudeHost = (opts) => `(() => {
         open: async () => (host.installs.push('open'), 'opened'),
       } };
   window.claude = {
-    use: async (name) => ({ db: { doc }, user: { id: async () => 'viewer-1' }, desktop })[name] ?? null,
-    hot: opts.hot ? { ready: (fn) => fn({ session: opts.hot }), snapshot: (fn) => void (host.snapshot = fn) } : undefined,
+    use: async (name) => ({ db: { doc }, user: { id: async () => (opts.signedOut ? null : 'viewer-1') }, desktop })[name] ?? null,
+    hot: opts.hot ? { ready: (fn) => fn({ session: opts.hot }), snapshot: (fn) => void (host.snapshot = fn) } : opts.hotData ? { data: { session: opts.hotData } } : undefined,
   };
 })();`;
 
@@ -242,6 +246,23 @@ describe('the app in a browser', { skip }, () => {
     await s.reply('Finish this session?', 'Finish');
     await s.until(() => __t.has('input[name=review-filter]'));
   };
+
+  // A session in progress as the app saves it: one practice question, unanswered, unless `extra` says otherwise.
+  const savedSession = (extra = {}) => ({
+    id: 'saved-1',
+    mode: 'practice',
+    scenarios: [],
+    items: [{ id: questions[0].id, order: [...questions[0].options.keys()], choice: null, flagged: false }],
+    limitMs: null,
+    deadline: null,
+    startedAt: Date.now(),
+    settings: { feedback: 'each', label: 'Saved session' },
+    index: 0,
+    screen: 'question',
+    updatedAt: Date.now(),
+    ...extra,
+  });
+  const saveLocally = (session) => `localStorage.setItem('ccaf.current.v1', ${JSON.stringify(JSON.stringify(session))});`;
 
   test('a first visit shows the home page and every section', async (t) => {
     const page = await open(t);
@@ -934,6 +955,136 @@ describe('the app in a browser', { skip }, () => {
     assert.deepEqual(page.errors, []);
   });
 
+  test("shortcut keys choose, move and flag, and leave other keys and an option group's own arrows alone", async (t) => {
+    const four = questions.filter((q) => !Array.isArray(q.answer) && q.options.length === 4).slice(0, 2);
+    const items = four.map((q) => ({ id: q.id, order: [...q.options.keys()], choice: null, flagged: false }));
+    const page = await open(t, '', { init: saveLocally(savedSession({ items })) });
+    const s = steps(page);
+    // The page helper returns whether the event went through, so a key the app acts on comes back false.
+    const prevented = async (key, sel) => !(await s.key(key, sel));
+    await s.reply('Resume your unfinished session?', 'Resume');
+    await s.until(() => __t.has('.qhead'));
+
+    assert.equal(await prevented('e'), false, 'E is not an option of a four-option question');
+    assert.equal((await s.session()).items[0].choice, null);
+    assert.equal(await prevented('2'), true);
+    assert.equal((await s.session()).items[0].choice, 1);
+    assert.equal(await prevented('ArrowRight', 'input[name=opt][value="0"]'), false, 'on an option, arrows are left to move between the options');
+    assert.equal(await s.question(), 1);
+    assert.equal(await prevented('ArrowRight'), true);
+    assert.equal(await s.question(), 2);
+    await s.key('F');
+    assert.equal((await s.session()).items[1].flagged, true, 'F flags in either case');
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('the home page sums up a first visit, a failed and a passed mock, missed and unseen questions', async (t) => {
+    const bp = JSON.parse(readFileSync(join(site, 'data', 'exam.json'), 'utf8'));
+    const ex = bp.exam;
+    const n = questions.length;
+    // Mock exams over the first 60 questions, the first `right` of them answered correctly.
+    const exam = (right, extra) => {
+      const items = questions.slice(0, 60).map((q, i) => ({ id: q.id, order: [...q.options.keys()], choice: null, flagged: false, correct: i < right }));
+      const byDomain = {};
+      for (const [i, q] of questions.slice(0, 60).entries()) {
+        byDomain[q.domain] ??= { correct: 0, total: 0 };
+        byDomain[q.domain].total++;
+        if (i < right) byDomain[q.domain].correct++;
+      }
+      return {
+        id: `exam-${right}`,
+        mode: 'exam',
+        edition: '2026',
+        label: 'Mock exam',
+        startedAt: Date.UTC(2026, 5, 15, 10),
+        finishedAt: Date.UTC(2026, 5, 15, 12),
+        items,
+        correct: right,
+        total: 60,
+        byDomain,
+        ...extra,
+      };
+    };
+    // A later practice session: one more question from the bank, and one since retired from it.
+    const practice = {
+      id: 'practice-1',
+      mode: 'practice',
+      label: 'Practice',
+      finishedAt: Date.UTC(2026, 5, 16, 12),
+      items: [questions[60].id, 'retired-question'].map((id) => ({ id, order: [0, 1, 2, 3], choice: 0, flagged: false, correct: true })),
+      correct: 2,
+      total: 2,
+      scaled: 1000,
+      passed: true,
+      byDomain: {},
+    };
+    const home = async (attempts, host) => {
+      const init = `${host ? claudeHost(host) : ''}localStorage.setItem('ccaf.attempts.v1', ${JSON.stringify(JSON.stringify(attempts))});`;
+      const page = await open(t, '', { init });
+      await page.waitFor(() => __t.has('[data-act=start-exam]'));
+      const summary = await page.eval(() => {
+        const text = (el) => el.textContent.replace(/\s+/g, ' ').trim();
+        const cards = [...document.querySelectorAll('#view .grid .card')];
+        const missed = __t.$('[data-act=quick][data-prefer=missed]');
+        return {
+          fail: __t.$('.hero').classList.contains('fail'),
+          hero: [...document.querySelectorAll('.hero-grid > div:first-child > p, .hero .big, .hero h1')].map(text),
+          bars: !!cards[0].querySelector('.bars'),
+          accuracyNote: cards[0].querySelector('p.muted') ? text(cards[0].querySelector('p.muted')) : null,
+          weakest: cards[0].querySelector('[data-domain]')?.dataset.domain ?? null,
+          missed: [text(cards[1].querySelector('.qnum')), missed.dataset.n, missed.disabled],
+          bank: text(cards[2].querySelector('p')),
+          facts: [...cards[3].querySelectorAll('li')].map(text),
+          storage: text(document.querySelector('#view section:last-of-type > p.wrap')),
+        };
+      });
+      assert.deepEqual(page.errors, []);
+      return summary;
+    };
+    const facts = bp.facts.map((f) => `${f.fact} (${f.basis})`.replace(/\s+/g, ' ').trim());
+
+    assert.deepEqual(await home([]), {
+      fail: false,
+      hero: [
+        'Unofficial practice exam for the Claude Certified Architect (Foundations)',
+        String(ex.questions),
+        `questions, ${ex.minutes} minutes, ${ex.scenariosPerExam} of ${bp.scenarios.length} scenarios`,
+        `Scored from ${ex.scaleMin} to ${ex.scaleMax}, pass at ${ex.passScaled}. No feedback until you submit, then every answer is explained.`,
+      ],
+      bars: false,
+      accuracyNote: 'Your accuracy per domain appears here after your first session.',
+      weakest: null,
+      missed: ['0', '0', true],
+      bank: `${n} questions, ${n} not yet seen.`,
+      facts,
+      storage: 'Your history is saved in this browser.',
+    });
+
+    // The latest mock exam leads, even with a practice session after it; 45 missed questions offer at most 40.
+    const failed = await home([exam(15, { scaled: 412, passed: false }), practice]);
+    assert.match(failed.hero[0], /^Latest mock exam, \d{1,2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2}$/);
+    assert.deepEqual(failed.hero.slice(1), [
+      '412',
+      'Not yet a pass: 15 of 60 correct',
+      `Scaled score out of ${ex.scaleMax}; the pass mark is ${ex.passScaled}.`,
+    ]);
+    assert.equal(failed.fail, true);
+    assert.equal(failed.bars, true);
+    assert.match(failed.weakest, /^\d$/);
+    assert.deepEqual(failed.missed, ['45', '40', false]);
+    assert.equal(failed.bank, `${n} questions, ${n - 61} not yet seen.`, 'a retired question does not count as seen');
+
+    const passed = await home([exam(60, { scaled: 900, passed: true })]);
+    assert.deepEqual([passed.fail, passed.hero[1], passed.hero[2], passed.missed], [false, '900', 'Pass: 60 of 60 correct', ['0', '0', true]]);
+
+    // Inside Claude but signed out, the storage line says how to keep history across devices.
+    const signedOut = await home([], { install: 'unavailable', signedOut: true });
+    assert.equal(
+      signedOut.storage,
+      'Your history is saved in this browser. Sign in to Claude to keep your history across devices. For now it stays in this browser.',
+    );
+  });
+
   test('inside Claude, history is saved to the account and the app can be installed', async (t) => {
     const page = await open(t, '', { init: claudeHost({ install: 'available' }) });
     const s = steps(page);
@@ -964,6 +1115,36 @@ describe('the app in a browser', { skip }, () => {
     assert.deepEqual(page.errors, []);
   });
 
+  test('an unfinished session offered on opening can be dismissed and kept, or discarded once its time is up', async (t) => {
+    const page = await open(t, '', { init: saveLocally(savedSession()) });
+    const s = steps(page);
+    await page.waitFor(() => __t.dialog());
+    await s.key('Escape');
+    await s.until(() => __t.has('[data-act=quick][data-prefer=mixed]'));
+    assert.equal((await s.session()).id, 'saved-1', 'dismissing the offer keeps the session for later');
+    await page.reload();
+    assert.match(await s.reply('Resume your unfinished session?', 'Discard'), /^Saved session started /);
+    assert.equal(await s.session(), null);
+
+    const expired = await open(t, '', { init: saveLocally(savedSession({ limitMs: 60_000, deadline: Date.now() - 1_000 })) });
+    const e = steps(expired);
+    assert.match(await e.reply('An unfinished exam ran out of time', 'Discard'), /It will be scored with the answers given\.$/);
+    await e.until(() => __t.has('[data-act=quick][data-prefer=mixed]'));
+    assert.equal(await e.session(), null, 'the expired session is gone');
+    assert.deepEqual(await expired.eval(() => __t.attempts()), [], 'and was not scored');
+    assert.deepEqual([page.errors, expired.errors], [[], []]);
+  });
+
+  test('inside Claude, a session saved to the account is offered once the account connects', async (t) => {
+    const cloud = savedSession({ settings: { feedback: 'each', label: 'Cloud session' } });
+    const page = await open(t, '', { init: claudeHost({ install: 'unavailable', seed: { 'data/users/viewer-1/current': { session: cloud } } }) });
+    const s = steps(page);
+    assert.match(await s.reply('Resume your unfinished session?', 'Resume'), /^Cloud session started .+, 0 of 1 answered\.$/);
+    await s.until(() => __t.has('.qhead'));
+    assert.equal(await s.text('#session-label'), 'Cloud session: 0 of 1 answered');
+    assert.deepEqual(page.errors, []);
+  });
+
   test('a hot reload restores the session in progress, and scores it if its time is up', async (t) => {
     const q = questions[0];
     const session = (extra = {}) => ({
@@ -984,6 +1165,39 @@ describe('the app in a browser', { skip }, () => {
     assert.equal(await steps(live).text('#session-label'), 'Hot session: 0 of 1 answered');
     assert.equal(await live.eval(() => window.__host.snapshot().session.id), 'hot-1');
     assert.deepEqual(live.errors, []);
+
+    // A hot session in progress wins over one saved earlier: the saved one is not even read.
+    const both = await open(t, '', {
+      init: claudeHost({ install: 'unavailable', hot: session() }) + saveLocally(savedSession()),
+      ready: () => document.querySelector('.qhead'),
+    });
+    await both.waitFor(() => window.__host.reads.includes('data/users/viewer-1/profile/attempts'));
+    assert.equal(await both.eval(() => __t.dialog()), null, 'no offer to resume the saved session');
+    assert.deepEqual(await both.eval(() => window.__host.reads), ['data/users/viewer-1/profile/attempts']);
+    assert.equal(await steps(both).text('#session-label'), 'Hot session: 0 of 1 answered');
+    assert.deepEqual(both.errors, []);
+
+    // A timed session keeps its clock running.
+    const timed = await open(t, '', {
+      init: claudeHost({ install: 'unavailable', hot: session({ limitMs: 600_000, deadline: Date.now() + 600_000 }) }),
+      ready: () => document.querySelector('.qhead'),
+    });
+    assert.equal(await timed.eval(() => __t.$('#timer').hidden), false);
+    assert.match(await steps(timed).text('#timer'), /^(9:5\d|10:00)$/);
+    assert.deepEqual(timed.errors, []);
+
+    // A session whose questions have left the bank is dropped, and the home page shows.
+    const stale = await open(t, '', {
+      init: claudeHost({ install: 'unavailable', hot: session({ items: [{ id: 'no-such-question', order: [0, 1, 2, 3], choice: null, flagged: false }] }) }),
+    });
+    await stale.waitFor(() => __t.has('[data-act=quick][data-prefer=mixed]'));
+    assert.equal(await stale.eval(() => __t.has('.qhead')), false);
+    assert.deepEqual(stale.errors, []);
+
+    // A host that offers the session as hot.data, without hot.ready, restores it too.
+    const data = await open(t, '', { init: claudeHost({ install: 'unavailable', hotData: session() }), ready: () => document.querySelector('.qhead') });
+    assert.equal(await steps(data).text('#session-label'), 'Hot session: 0 of 1 answered');
+    assert.deepEqual(data.errors, []);
 
     const late = await open(t, '', { init: claudeHost({ install: 'unavailable', hot: session({ limitMs: 60_000, deadline: Date.now() - 1 }) }) });
     await steps(late).reply('Time is up', 'See results');

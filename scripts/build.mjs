@@ -9,10 +9,10 @@ import { execSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { editionDir, loadQuestions, ROOT, resolveEdition } from './lib/bank.mjs';
+import { DIST_DIR, editionDir, loadQuestions, ROOT, resolveEdition } from './lib/bank.mjs';
 import { renderMarkdown } from './lib/markdown.mjs';
 
-export const DIST = join(ROOT, 'dist');
+export const DIST = DIST_DIR;
 
 export function buildSite({ edition = resolveEdition(), out = DIST, guidePath = join(ROOT, 'STUDY-GUIDE.md') } = {}) {
   rmSync(out, { recursive: true, force: true });

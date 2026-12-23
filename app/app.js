@@ -9,8 +9,8 @@ import {
   feedback,
   firstIndex,
   gridState,
+  keyAction,
   keysHint,
-  keyToOption,
   matchesReview,
   optionNote,
   optionsLabel,
@@ -166,23 +166,30 @@ import { createStore } from './store.js';
   }
 
   // ---------- home ----------
-  function renderHome() {
-    const list = sortedAttempts();
-    const last = list.find((a) => a.mode === 'exam');
-    const missed = missedDeck(list);
-    const seen = seenSet(list);
-    const acc = domainAccuracy(list, S.bp);
-    const weakest = weakestDomain(acc, S.bp);
+  // The top of the home page: the latest mock exam, or before the first one what the exam is.
+  function homeHero(last) {
     const ex = S.bp.exam;
-    const status = store.status();
-    view.innerHTML = `
+    const [intro, big, heading, detail] = last
+      ? [
+          `Latest mock exam, ${esc(fmtDate(last.finishedAt))}`,
+          last.scaled,
+          `${last.passed ? 'Pass' : 'Not yet a pass'}: ${last.correct} of ${last.total} correct`,
+          `Scaled score out of ${ex.scaleMax}; the pass mark is ${ex.passScaled}.`,
+        ]
+      : [
+          'Unofficial practice exam for the Claude Certified Architect (Foundations)',
+          ex.questions,
+          `questions, ${ex.minutes} minutes, ${ex.scenariosPerExam} of ${S.bp.scenarios.length} scenarios`,
+          `Scored from ${ex.scaleMin} to ${ex.scaleMax}, pass at ${ex.passScaled}. No feedback until you submit, then every answer is explained.`,
+        ];
+    return `
       <section class="band hero ${last && !last.passed ? 'fail' : ''}">
         <div class="wrap hero-grid">
           <div>
-            <p>${last ? `Latest mock exam, ${esc(fmtDate(last.finishedAt))}` : 'Unofficial practice exam for the Claude Certified Architect (Foundations)'}</p>
-            <div class="big">${last ? last.scaled : ex.questions}</div>
-            <h1>${last ? `${last.passed ? 'Pass' : 'Not yet a pass'}: ${last.correct} of ${last.total} correct` : `questions, ${ex.minutes} minutes, ${ex.scenariosPerExam} of ${S.bp.scenarios.length} scenarios`}</h1>
-            <p>${last ? `Scaled score out of ${ex.scaleMax}; the pass mark is ${ex.passScaled}.` : `Scored from ${ex.scaleMin} to ${ex.scaleMax}, pass at ${ex.passScaled}. No feedback until you submit, then every answer is explained.`}</p>
+            <p>${intro}</p>
+            <div class="big">${big}</div>
+            <h1>${heading}</h1>
+            <p>${detail}</p>
             <div class="row">
               <button type="button" data-act="start-exam">Start a mock exam</button>
               <button type="button" class="ghost" data-act="quick" data-n="20" data-prefer="mixed">Quick practice: 20 questions</button>
@@ -193,7 +200,17 @@ import { createStore } from './store.js';
             ${readinessHtml()}
           </div>
         </div>
-      </section>
+      </section>`;
+  }
+
+  // Accuracy by domain, the missed deck, the bank, and how the real exam works.
+  function homeCards(list) {
+    const missed = missedDeck(list);
+    const seen = seenSet(list);
+    const acc = domainAccuracy(list, S.bp);
+    const weakest = weakestDomain(acc, S.bp);
+    const status = store.status();
+    return `
       <section class="band">
         <div class="wrap grid">
           <div class="card">
@@ -218,6 +235,11 @@ import { createStore } from './store.js';
         </div>
         <p class="wrap small muted" style="margin-top:16px">${status.mode === 'cloud' ? 'Your history is saved privately to your Claude account.' : 'Your history is saved in this browser.'} ${esc(status.note)}</p>
       </section>`;
+  }
+
+  function renderHome() {
+    const list = sortedAttempts();
+    view.innerHTML = homeHero(list.find((a) => a.mode === 'exam')) + homeCards(list);
   }
 
   // ---------- practice setup ----------
@@ -931,19 +953,27 @@ import { createStore } from './store.js';
     true,
   );
 
+  // Shortcut keys work only on a question, with no dialog open, no modifier key
+  // held and no text field focused.
+  function shortcutsApply(e) {
+    if (S.session?.screen !== 'question' || !$('#dialog').hidden) return false;
+    if (e.metaKey || e.ctrlKey || e.altKey) return false;
+    return !e.target.matches('input[type=search], input[type=number], select, textarea');
+  }
+
+  const keyActs = {
+    choose: (a) => choose(a.pos),
+    move: (a) => go(a.delta),
+    flag: () => toggleFlag(),
+  };
+
   document.addEventListener('keydown', (e) => {
-    const s = S.session;
-    if (s?.screen !== 'question' || !$('#dialog').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.target.matches('input[type=search], input[type=number], select, textarea')) return;
-    const k = e.key.toLowerCase();
-    const pos = keyToOption(k, current().order.length);
-    if (pos >= 0) {
-      e.preventDefault();
-      choose(pos);
-    } else if ((k === 'arrowright' || k === 'arrowleft') && e.target.name !== 'opt') {
-      e.preventDefault();
-      go(k === 'arrowright' ? 1 : -1);
-    } else if (k === 'f') toggleFlag();
+    if (!shortcutsApply(e)) return;
+    const a = keyAction(e.key, current().order.length, e.target.name === 'opt');
+    if (!a) return;
+    // Choosing and moving stop the key's usual effect, such as scrolling the page; F has none to stop.
+    if (a.act !== 'flag') e.preventDefault();
+    keyActs[a.act](a);
   });
 
   addEventListener('hashchange', () => {
@@ -1024,7 +1054,9 @@ import { createStore } from './store.js';
     return r.json();
   }
 
-  async function start(hot = {}) {
+  // Loads the blueprint and the bank, and the study guide and build details when
+  // the build has them. Returns false, with the reason on the page, when the bank cannot load.
+  async function loadData() {
     try {
       const [bp, questions, guide, build] = await Promise.all([
         load('data/exam.json'),
@@ -1033,53 +1065,54 @@ import { createStore } from './store.js';
         load('data/build.json').catch(() => null),
       ]);
       Object.assign(S, { bp, questions, guide, build, byId: new Map(questions.map((q) => [q.id, q])) });
+      return true;
     } catch (err) {
       view.innerHTML = `<section class="band"><div class="narrow"><h1>The question bank did not load</h1><p>${esc(err.message)}</p><p class="muted">Run <code>make serve</code> and open the address it prints; opening index.html directly from disk cannot load the data files.</p></div></section>`;
-      return;
+      return false;
     }
-    if (S.build) $('#build-info').textContent = `Edition ${S.build.edition}, ${S.build.questions} questions.`;
+  }
 
+  // Picks up the session a hot reload handed over, if it can still be used, and
+  // scores it straight away when its time is up.
+  function resumeHot(session) {
+    if (restoreState(session, S.byId)) S.session = session;
+    route();
+    if (!S.session) return;
+    if (restoreState(S.session, S.byId) === 'expired') finish(true);
+    else startTimer();
+  }
+
+  // Offers to resume a session saved before the page opened, or to score it when
+  // its time ran out meanwhile. Dismissing the offer keeps it for next time.
+  async function offerSaved() {
+    const saved = await store.loadCurrent();
+    const state = restoreState(saved, S.byId);
+    if (!state) return;
+    const expired = state === 'expired';
+    const choice = await dialog(
+      expired ? 'An unfinished exam ran out of time' : 'Resume your unfinished session?',
+      `<p>${esc(saved.settings?.label)} started ${esc(fmtDate(saved.startedAt))}, ${saved.items.filter(answeredItem).length} of ${saved.items.length} answered.${expired ? ' It will be scored with the answers given.' : ''}</p>`,
+      [{ label: 'Discard', value: 'discard' }, expired ? { label: 'Score it', value: 'score', kind: 'go' } : { label: 'Resume', value: 'resume', kind: 'go' }],
+    );
+    if (choice === 'discard') store.clearCurrent();
+    if (choice !== 'resume' && choice !== 'score') return;
+    S.session = saved;
+    route();
+    if (choice === 'score') finish(true);
+    else startTimer();
+  }
+
+  async function start(hot = {}) {
+    if (!(await loadData())) return;
+    if (S.build) $('#build-info').textContent = `Edition ${S.build.edition}, ${S.build.questions} questions.`;
     store = createStore(() => {
       if (!S.session) route();
     });
     window.claude?.hot?.snapshot?.(() => ({ session: S.session }));
-
-    const restored = hot.session || null;
-    if (restoreState(restored, S.byId)) S.session = restored;
-    route();
-    if (S.session) {
-      if (restoreState(S.session, S.byId) === 'expired') finish(true);
-      else startTimer();
-    }
+    resumeHot(hot.session || null);
     setupDesktop().catch(() => {});
-
     await store.connect().catch(() => {});
-    if (!S.session) {
-      const saved = await store.loadCurrent();
-      const state = restoreState(saved, S.byId);
-      if (state) {
-        const expired = state === 'expired';
-        const resume = await dialog(
-          expired ? 'An unfinished exam ran out of time' : 'Resume your unfinished session?',
-          `<p>${esc(saved.settings?.label)} started ${esc(fmtDate(saved.startedAt))}, ${saved.items.filter(answeredItem).length} of ${saved.items.length} answered.${expired ? ' It will be scored with the answers given.' : ''}</p>`,
-          expired
-            ? [
-                { label: 'Discard', value: 'discard' },
-                { label: 'Score it', value: 'score', kind: 'go' },
-              ]
-            : [
-                { label: 'Discard', value: 'discard' },
-                { label: 'Resume', value: 'resume', kind: 'go' },
-              ],
-        );
-        if (resume === 'resume' || resume === 'score') {
-          S.session = saved;
-          route();
-          if (resume === 'score') finish(true);
-          else startTimer();
-        } else if (resume === 'discard') store.clearCurrent();
-      }
-    }
+    if (!S.session) await offerSaved();
     if (!S.session) route();
   }
 

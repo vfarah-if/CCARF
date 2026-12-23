@@ -76,11 +76,13 @@ export function tempExam({ edition = '2026', questions = {}, blueprint: bp } = {
 }
 
 // Runs a script under scripts/ as `node scripts/<name>` would, with extra environment variables.
+// A script that has not finished after a minute is stopped, so a test fails rather than hangs.
 export function runScript(name, args = [], env = {}) {
   const r = spawnSync(process.execPath, [join(ROOT, 'scripts', name), ...args], {
     cwd: ROOT,
     encoding: 'utf8',
     env: { ...process.env, EDITION: '', ...env },
+    timeout: 60_000,
   });
   return { status: r.status, stdout: r.stdout, stderr: r.stderr };
 }

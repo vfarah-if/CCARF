@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // The tests set EXAM_DIR to a temporary folder of fixture editions; everyone else uses exam/.
 export const EXAM_DIR = process.env.EXAM_DIR ? resolve(process.env.EXAM_DIR) : join(ROOT, 'exam');
+// The built site, which build.mjs writes and serve.mjs serves; the tests point DIST_DIR at a temporary folder.
+export const DIST_DIR = process.env.DIST_DIR ? resolve(process.env.DIST_DIR) : join(ROOT, 'dist');
 
 export function editions() {
   return readdirSync(EXAM_DIR, { withFileTypes: true })

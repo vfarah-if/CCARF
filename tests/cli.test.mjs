@@ -1,15 +1,21 @@
 // The command-line scripts, run as `node scripts/<name>` would run them. Fixture
 // editions live in a temporary folder that EXAM_DIR points at, so nothing under
-// exam/ is read or changed unless a test says so.
+// exam/ is read or changed unless a test says so. In the same way DIST_DIR points
+// the build and the server at a temporary site, and MINDMAP_SOURCE points the mind
+// map script at a copy of its source, so no test writes into dist/ or docs/.
 
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { test } from 'node:test';
 import { RAW_LETTER_REF } from '../app/lib/text.js';
 import { loadQuestions } from '../scripts/lib/bank.mjs';
-import { multi, runScript, single, tempExam } from './helpers/fixtures.mjs';
+import { SOURCE, toMermaid } from '../scripts/mindmap.mjs';
+import { multi, ROOT, runScript, single, tempExam } from './helpers/fixtures.mjs';
 
 const fixture = (t, questions) => {
   const ex = tempExam({ questions });
@@ -186,4 +192,118 @@ test('the importer reads all 77 original questions and keeps edited ones on a re
 
   assert.match(runScript('import-markdown.mjs', ['--force'], { EXAM_DIR }).stdout, /Imported 77 question\(s\), kept 0 existing/);
   assert.notEqual(JSON.parse(readFileSync(file, 'utf8')).find((q) => q.id === 'legris-001').stem, 'Edited by a reviewer');
+});
+
+// An empty folder that is removed when the test ends.
+const tempDir = (t, prefix) => {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  return dir;
+};
+
+test('build writes the site for the newest edition, or for the one named', (t) => {
+  const { EXAM_DIR, dir } = fixture(t, { '1.1': [single(), multi()] });
+  cpSync(join(dir, '2026'), join(dir, '2025'), { recursive: true });
+  writeFileSync(join(dir, '2025', 'questions', '1.1.json'), JSON.stringify([single()].map(({ _file, ...q }) => q)));
+  const DIST_DIR = tempDir(t, 'ccarf-dist-');
+
+  const newest = runScript('build.mjs', [], { EXAM_DIR, DIST_DIR });
+  assert.deepEqual([newest.status, newest.stdout], [0, 'Built dist/ for edition 2026: 2 questions, study guide included.\n']);
+  assert.ok(existsSync(join(DIST_DIR, 'index.html')), 'the app is copied in');
+  assert.equal(JSON.parse(readFileSync(join(DIST_DIR, 'data', 'build.json'), 'utf8')).edition, '2026');
+
+  assert.equal(runScript('build.mjs', ['2025'], { EXAM_DIR, DIST_DIR }).stdout, 'Built dist/ for edition 2025: 1 questions, study guide included.\n');
+  const unknown = runScript('build.mjs', ['1999'], { EXAM_DIR, DIST_DIR });
+  assert.equal(unknown.status, 1);
+  assert.match(unknown.stderr, /Unknown edition "1999"\. Available: 2025, 2026/);
+});
+
+test('serve explains a missing build, and a port already in use whether given as an argument or as PORT', async (t) => {
+  const DIST_DIR = tempDir(t, 'ccarf-dist-');
+  const missing = runScript('serve.mjs', ['0'], { DIST_DIR });
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /^dist\/index\.html not found\. Run ".*build" first\.\n$/);
+
+  writeFileSync(join(DIST_DIR, 'index.html'), '<title>built</title>');
+  const busy = async () => {
+    const server = createServer();
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    t.after(() => server.close());
+    return String(server.address().port);
+  };
+  const [taken, alsoTaken] = [await busy(), await busy()];
+  const inUse = (port) => new RegExp(`^Port ${port} is in use\\. Try ".*serve.*"\\.\\n$`);
+  for (const [args, env, port] of [
+    [[taken], {}, taken],
+    [[], { PORT: taken }, taken],
+    [[taken], { PORT: alsoTaken }, taken],
+  ]) {
+    const r = runScript('serve.mjs', args, { DIST_DIR, ...env });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, inUse(port), `${JSON.stringify(args)} with PORT=${env.PORT}`);
+  }
+});
+
+test('serve serves the build on the port it was given', async (t) => {
+  const DIST_DIR = tempDir(t, 'ccarf-dist-');
+  writeFileSync(join(DIST_DIR, 'index.html'), '<title>built</title>');
+  // A SIGTERM handler lets the server exit normally when the test stops it, so its coverage is written.
+  const stopCleanly = 'data:text/javascript,process.once("SIGTERM",()=>process.exit())';
+  const child = spawn(process.execPath, ['--import', stopCleanly, join(ROOT, 'scripts', 'serve.mjs'), '0'], { env: { ...process.env, DIST_DIR } });
+  const exited = once(child, 'exit');
+  t.after(() => child.kill());
+  const [first] = await Promise.race([once(child.stdout, 'data'), exited.then(() => [''])]);
+  const served = String(first).match(/^Serving dist\/ at http:\/\/localhost:(\d+) {2}\(Ctrl\+C to stop\)\n$/);
+  assert.ok(served, `the server says where it is: ${first}`);
+  assert.equal(await (await fetch(`http://127.0.0.1:${served[1]}/`)).text(), '<title>built</title>');
+  child.kill('SIGTERM');
+  await exited;
+});
+
+// Runs the mind map script on a copy of its source with PlantUML missing from
+// PATH, or, given a status, with a stand-in for PlantUML that records its
+// arguments and exits with that status ('signal' makes it kill itself).
+function runMindmap(t, status) {
+  const dir = tempDir(t, 'ccarf-mindmap-');
+  const source = join(dir, 'ccar-f-mindmap.puml');
+  cpSync(SOURCE, source);
+  const names = ['plantuml', 'plantuml.exe', 'plantuml.bat', 'plantuml.cmd'];
+  const path = process.env.PATH.split(delimiter).filter((d) => !names.some((n) => existsSync(join(d, n))));
+  const env = { MINDMAP_SOURCE: source, PATH: path.join(delimiter) };
+  if (status !== undefined) {
+    const standIn = '#!/bin/sh\necho "$@" > "$(dirname "$0")/args.txt"\n[ "$PLANTUML_STATUS" = signal ] && kill -9 $$\nexit "$PLANTUML_STATUS"\n';
+    writeFileSync(join(dir, 'plantuml'), standIn, { mode: 0o755 });
+    Object.assign(env, { PATH: [dir, ...path].join(delimiter), PLANTUML_STATUS: status });
+  }
+  return { dir, source, ...runScript('mindmap.mjs', [], env) };
+}
+
+test('mindmap writes the Mermaid copy, and says PlantUML is needed to redraw the SVG', (t) => {
+  const r = runMindmap(t);
+  assert.equal(r.status, 0);
+  const lines = r.stdout.trimEnd().split('\n');
+  assert.match(lines[0], /^Wrote .*ccar-f-mindmap\.mmd$/);
+  assert.equal(lines[1], 'PlantUML was not found, so the SVG was left as it was. Install PlantUML from https://plantuml.com to regenerate it.');
+  assert.equal(lines.length, 2);
+  assert.equal(readFileSync(join(r.dir, 'ccar-f-mindmap.mmd'), 'utf8'), toMermaid(readFileSync(SOURCE, 'utf8')));
+});
+
+const standInSkip = process.platform === 'win32' ? 'the PlantUML stand-in is a shell script' : false;
+
+test('mindmap asks PlantUML for the SVG, and fails with PlantUML when it fails', { skip: standInSkip }, (t) => {
+  const ok = runMindmap(t, '0');
+  assert.equal(ok.status, 0);
+  assert.match(ok.stdout, /^Wrote .*ccar-f-mindmap\.mmd\nWrote .*ccar-f-mindmap\.svg\n$/);
+  assert.equal(readFileSync(join(ok.dir, 'args.txt'), 'utf8'), `-tsvg ${ok.source}\n`);
+
+  for (const [status, exit] of [
+    ['3', 3],
+    ['signal', 1],
+  ]) {
+    const failed = runMindmap(t, status);
+    assert.equal(failed.status, exit, `PlantUML exiting with ${status}`);
+    assert.match(failed.stdout, /^Wrote .*ccar-f-mindmap\.mmd\n$/);
+    assert.equal(failed.stderr, 'PlantUML could not render the mind map; see its message above.\n');
+  }
 });

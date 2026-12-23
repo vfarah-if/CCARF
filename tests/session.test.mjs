@@ -6,6 +6,7 @@ import {
   feedback,
   firstIndex,
   gridState,
+  keyAction,
   keysHint,
   keyToOption,
   matchesReview,
@@ -160,6 +161,18 @@ test('number and letter keys choose an option the item has', () => {
   assert.equal(keyToOption('5', 5), 4);
   assert.equal(keyToOption('f', 4), -1);
   assert.equal(keyToOption('ArrowRight', 4), -1);
+});
+
+test('a key chooses an option, flags, or moves, and arrows on an option are left to the browser', () => {
+  assert.deepEqual(keyAction('2', 4, false), { act: 'choose', pos: 1 });
+  assert.deepEqual(keyAction('D', 4, true), { act: 'choose', pos: 3 });
+  assert.equal(keyAction('e', 4, false), null, 'no fifth option to choose');
+  assert.deepEqual(keyAction('F', 4, false), { act: 'flag' });
+  assert.deepEqual(keyAction('ArrowRight', 4, false), { act: 'move', delta: 1 });
+  assert.deepEqual(keyAction('ArrowLeft', 4, false), { act: 'move', delta: -1 });
+  assert.equal(keyAction('ArrowRight', 4, true), null);
+  assert.equal(keyAction('ArrowUp', 4, false), null);
+  assert.equal(keyAction('x', 4, false), null);
 });
 
 test('a saved attempt keeps only what history needs and caps time at the limit', () => {

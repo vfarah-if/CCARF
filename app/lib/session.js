@@ -102,6 +102,18 @@ export function keyToOption(key, count) {
   return pos < count ? pos : -1;
 }
 
+// What a key does on a question: choose the option shown in that position, flag
+// the question, or move to the next or previous one. Arrows are left alone while
+// an option has focus, because there they move between the options. Null for any other key.
+export function keyAction(key, count, onOption) {
+  const k = String(key).toLowerCase();
+  const pos = keyToOption(k, count);
+  if (pos >= 0) return { act: 'choose', pos };
+  if (k === 'f') return { act: 'flag' };
+  if (onOption || (k !== 'arrowright' && k !== 'arrowleft')) return null;
+  return { act: 'move', delta: k === 'arrowright' ? 1 : -1 };
+}
+
 // The record saved for a finished session. Time used never exceeds the limit,
 // so an exam that ran out while the page was closed shows the full time.
 export function buildAttempt(session, graded, { edition, now = Date.now(), timedOut = false }) {

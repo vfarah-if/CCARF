@@ -39,7 +39,7 @@ Logic that `app.js` needs belongs in `app/lib/` as a plain function, which a uni
 
 ## Conventions
 
-- Fixtures come from `tests/helpers/fixtures.mjs`. `single()` and `multi()` return questions that pass every validation rule, so a test varies one field and the failure points at that field. `tempExam()` makes a throwaway edition, and `EXAM_DIR` points a script at it.
+- Fixtures come from `tests/helpers/fixtures.mjs`. `single()` and `multi()` return questions that pass every validation rule, so a test varies one field and the failure points at that field. `tempExam()` makes a throwaway edition, and `EXAM_DIR` points a script at it. `DIST_DIR` and `MINDMAP_SOURCE` likewise point the build, the server and the mind map script at temporary folders, so no test writes into `dist/` or `docs/`.
 - Fakes stay small, live in the test file that uses them, and model only what the code touches, as the storage and Claude host fakes in `tests/store.test.mjs` do.
 - Time is controlled rather than waited for. Unit tests use `t.mock.timers`, and browser tests move a saved deadline and reload instead of sleeping out a timer.
 - Randomness is seeded with `seeded(n)` from `app/lib/random.js`, so every draw repeats.

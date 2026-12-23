@@ -126,7 +126,7 @@ A few ideas in the suite are worth borrowing for your own projects.
 - **Fakes model only what the code touches.** The storage tests give `app/store.js` an in-memory `localStorage` and a small fake of the Claude host, and use Node's mock timers for its delayed saves, so cloud sync is tested without a network.
 - **Browser tests need no packages.** `tests/e2e/chrome.mjs` drives Chrome through the DevTools Protocol over Node's built-in WebSocket, gives each test a fresh browser context, and fails a test on any error the page logs.
 - **Coverage includes the page.** Chrome's coverage of `app/app.js` is merged block by block and written where Node's coverage report collects its data, so the 90% gate measures the whole app rather than only the parts Node can load.
-- **Scripts run against fixtures.** Setting `EXAM_DIR` points every script at a temporary exam folder, so the command-line tests exercise the real scripts without touching the real bank.
+- **Scripts run against fixtures.** Setting `EXAM_DIR` points every script at a temporary exam folder, `DIST_DIR` points the build and the server at a temporary site, and `MINDMAP_SOURCE` points the mind map script at a copy of its source, so the command-line tests exercise the real scripts without touching the real bank, `dist/` or `docs/`.
 
 The pipeline runs the same gate. [.github/workflows/test.yml](.github/workflows/test.yml) runs `make check` on Node 22 and Node 26 for every pull request, shows any lint problem as an annotation on the changed line, and adds the coverage report to the run's summary. The Pages deployment calls it before building, so the demo only changes when the code is clean and every test passes.
 
