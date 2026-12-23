@@ -217,6 +217,8 @@ test('the missed deck keeps a question until two correct answers follow a miss',
   const at = (t, results) => ({ finishedAt: t, items: Object.entries(results).map(([id, correct]) => ({ id, correct })) });
   const attempts = [at(1, { a: false, b: false, c: true }), at(2, { a: true, b: true }), at(3, { a: true })];
   assert.deepEqual(missedDeck(attempts), new Set(['b']));
+  assert.deepEqual(missedDeck(attempts, new Set(['a', 'c'])), new Set(), 'a question no longer in the bank leaves the deck');
+  assert.deepEqual(missedDeck(attempts, new Map([['b', {}]])), new Set(['b']), 'the bank may be a map by id');
   assert.deepEqual(seenSet(attempts), new Set(['a', 'b', 'c']));
 });
 

@@ -5,15 +5,17 @@
 // map script at a copy of its source, so no test writes into dist/ or docs/.
 
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { RAW_LETTER_REF } from '../app/lib/text.js';
 import { loadQuestions } from '../scripts/lib/bank.mjs';
+import { isMain } from '../scripts/lib/cli.mjs';
 import { SOURCE, toMermaid } from '../scripts/mindmap.mjs';
 import { multi, ROOT, runScript, single, tempExam } from './helpers/fixtures.mjs';
 
@@ -21,6 +23,13 @@ const fixture = (t, questions) => {
   const ex = tempExam({ questions });
   t.after(ex.cleanup);
   return { EXAM_DIR: ex.dir, dir: ex.dir };
+};
+
+// An empty folder that is removed when the test ends.
+const tempDir = (t, prefix) => {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  return dir;
 };
 
 test('validate passes a clean bank and names the edition', (t) => {
@@ -41,7 +50,7 @@ test('validate fails on errors, and on warnings only with --strict', (t) => {
   assert.equal(runScript('validate.mjs', [], warnOnly).status, 0);
   const strict = runScript('validate.mjs', ['--strict'], warnOnly);
   assert.equal(strict.status, 1);
-  assert.match(strict.stdout, /✗ exam\/2026: 1 questions, 0 error\(s\), 1 warning\(s\)/);
+  assert.match(strict.stdout, /✗ exam\/2026: 1 question, 0 error\(s\), 1 warning\(s\)/);
 });
 
 test('validate reports a broken file and stops', (t) => {
@@ -51,12 +60,15 @@ test('validate reports a broken file and stops', (t) => {
   assert.match(r.stderr, /✗ 1\.1\.json: invalid JSON/);
 });
 
-test('scripts explain an unknown edition or an empty exam folder', (t) => {
+test('scripts explain an unknown edition or an empty exam folder in one line, with no stack trace', (t) => {
   const { EXAM_DIR } = fixture(t, {});
-  assert.match(runScript('validate.mjs', [], { EXAM_DIR, EDITION: '1999' }).stderr, /Unknown edition "1999"\. Available: 2026/);
-  const empty = mkdtempSync(join(tmpdir(), 'ccarf-empty-'));
-  t.after(() => rmSync(empty, { recursive: true, force: true }));
-  assert.match(runScript('stats.mjs', [], { EXAM_DIR: empty }).stderr, /No editions found under exam\//);
+  const DIST_DIR = tempDir(t, 'ccarf-dist-');
+  for (const script of ['validate.mjs', 'stats.mjs', 'build.mjs', 'pick.mjs', 'import-markdown.mjs']) {
+    const r = runScript(script, [], { EXAM_DIR, DIST_DIR, EDITION: '1999' });
+    assert.deepEqual([r.status, r.stderr], [1, 'Unknown edition "1999". Available: 2026\n'], script);
+  }
+  const r = runScript('stats.mjs', [], { EXAM_DIR: tempDir(t, 'ccarf-empty-') });
+  assert.deepEqual([r.status, r.stderr], [1, 'No editions found under exam/\n']);
 });
 
 test('stats prints coverage by domain, scenario and task', (t) => {
@@ -194,13 +206,6 @@ test('the importer reads all 77 original questions and keeps edited ones on a re
   assert.notEqual(JSON.parse(readFileSync(file, 'utf8')).find((q) => q.id === 'legris-001').stem, 'Edited by a reviewer');
 });
 
-// An empty folder that is removed when the test ends.
-const tempDir = (t, prefix) => {
-  const dir = mkdtempSync(join(tmpdir(), prefix));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
-  return dir;
-};
-
 test('build writes the site for the newest edition, or for the one named', (t) => {
   const { EXAM_DIR, dir } = fixture(t, { '1.1': [single(), multi()] });
   cpSync(join(dir, '2026'), join(dir, '2025'), { recursive: true });
@@ -212,7 +217,7 @@ test('build writes the site for the newest edition, or for the one named', (t) =
   assert.ok(existsSync(join(DIST_DIR, 'index.html')), 'the app is copied in');
   assert.equal(JSON.parse(readFileSync(join(DIST_DIR, 'data', 'build.json'), 'utf8')).edition, '2026');
 
-  assert.equal(runScript('build.mjs', ['2025'], { EXAM_DIR, DIST_DIR }).stdout, 'Built dist/ for edition 2025: 1 questions, study guide included.\n');
+  assert.equal(runScript('build.mjs', ['2025'], { EXAM_DIR, DIST_DIR }).stdout, 'Built dist/ for edition 2025: 1 question, study guide included.\n');
   const unknown = runScript('build.mjs', ['1999'], { EXAM_DIR, DIST_DIR });
   assert.equal(unknown.status, 1);
   assert.match(unknown.stderr, /Unknown edition "1999"\. Available: 2025, 2026/);
@@ -261,6 +266,12 @@ test('serve serves the build on the port it was given', async (t) => {
   await exited;
 });
 
+// The folders on PATH, less any that hold PlantUML.
+function pathWithoutPlantuml() {
+  const names = ['plantuml', 'plantuml.exe', 'plantuml.bat', 'plantuml.cmd'];
+  return process.env.PATH.split(delimiter).filter((d) => !names.some((n) => existsSync(join(d, n))));
+}
+
 // Runs the mind map script on a copy of its source with PlantUML missing from
 // PATH, or, given a status, with a stand-in for PlantUML that records its
 // arguments and exits with that status ('signal' makes it kill itself).
@@ -268,8 +279,7 @@ function runMindmap(t, status) {
   const dir = tempDir(t, 'ccarf-mindmap-');
   const source = join(dir, 'ccar-f-mindmap.puml');
   cpSync(SOURCE, source);
-  const names = ['plantuml', 'plantuml.exe', 'plantuml.bat', 'plantuml.cmd'];
-  const path = process.env.PATH.split(delimiter).filter((d) => !names.some((n) => existsSync(join(d, n))));
+  const path = pathWithoutPlantuml();
   const env = { MINDMAP_SOURCE: source, PATH: path.join(delimiter) };
   if (status !== undefined) {
     const standIn = '#!/bin/sh\necho "$@" > "$(dirname "$0")/args.txt"\n[ "$PLANTUML_STATUS" = signal ] && kill -9 $$\nexit "$PLANTUML_STATUS"\n';
@@ -306,4 +316,41 @@ test('mindmap asks PlantUML for the SVG, and fails with PlantUML when it fails',
     assert.match(failed.stdout, /^Wrote .*ccar-f-mindmap\.mmd\n$/);
     assert.equal(failed.stderr, 'PlantUML could not render the mind map; see its message above.\n');
   }
+});
+
+test('a count of one question reads in the singular', (t) => {
+  const { EXAM_DIR, dir } = fixture(t, { '1.1': [single()] });
+  assert.match(runScript('validate.mjs', [], { EXAM_DIR }).stdout, /exam\/2026: 1 question, 0 error\(s\)/);
+  assert.match(runScript('stats.mjs', [], { EXAM_DIR }).stdout, /^exam\/2026: 1 question \(/);
+  assert.match(runScript('new-edition.mjs', ['2027'], { EXAM_DIR }).stdout, /^Created exam\/2027 from 2026: 1 question carried forward/);
+  assert.match(readFileSync(join(dir, '2027', 'CHANGES.md'), 'utf8'), /Carried forward 1 question from 2026\./);
+});
+
+// Node runs a script from its real path, so a script reached through a symbolic link
+// must still see that it was started directly; imported, it must not run at all.
+test('a script started through a symbolic link runs, and one imported does not', (t) => {
+  const { EXAM_DIR } = fixture(t, { '1.1': [single(), multi()] });
+  const dir = tempDir(t, 'ccarf-link-');
+  const link = join(dir, 'repo');
+  symlinkSync(ROOT, link, 'junction');
+  const source = join(dir, 'ccar-f-mindmap.puml');
+  cpSync(SOURCE, source);
+  const env = { ...process.env, EDITION: '', EXAM_DIR, DIST_DIR: join(dir, 'site'), MINDMAP_SOURCE: source, PATH: pathWithoutPlantuml().join(delimiter) };
+  const node = (args) => spawnSync(process.execPath, args, { cwd: ROOT, encoding: 'utf8', env, timeout: 60_000 });
+  for (const [script, flags, stream, said] of [
+    ['validate.mjs', [], 'stdout', /✓ exam\/2026: 2 questions/],
+    ['stats.mjs', [], 'stdout', /^exam\/2026: 2 questions/],
+    ['serve.mjs', [], 'stderr', /^dist\/index\.html not found/],
+    ['build.mjs', [], 'stdout', /^Built dist\/ for edition 2026/],
+    ['mindmap.mjs', [], 'stdout', /^Wrote .*ccar-f-mindmap\.mmd/],
+    ['validate.mjs', ['--preserve-symlinks-main'], 'stdout', /✓ exam\/2026: 2 questions/],
+  ]) {
+    assert.match(node([...flags, join(link, 'scripts', script)])[stream], said, `${script} ${flags.join(' ')}`);
+  }
+
+  const validate = pathToFileURL(join(ROOT, 'scripts', 'validate.mjs')).href;
+  assert.equal(isMain(validate, join(link, 'scripts', 'validate.mjs')), true);
+  assert.equal(isMain(validate, join(dir, 'no-such-script.mjs')), false, 'a path that does not exist is not the script');
+  const imported = node(['--input-type=module', '-e', "import { validateBank } from './scripts/validate.mjs'; console.log(typeof validateBank);"]);
+  assert.deepEqual([imported.status, imported.stdout], [0, 'function\n'], imported.stderr);
 });

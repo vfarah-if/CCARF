@@ -132,7 +132,7 @@ import { createStore } from './store.js';
       const t = r.domains[d.id];
       return !t.total || percent(t.correct, t.total) < r.domainPct;
     });
-    const missed = missedDeck(attempts()).size;
+    const missed = missedDeck(attempts(), S.byId).size;
     return `<ul class="checks">
       <li class="${r.mocks.length === r.streak && atTarget === r.streak ? 'ok' : ''}">Last ${r.streak} mocks at ${r.mockScaled}+ (${atTarget} of ${r.streak} so far)</li>
       <li class="${r.mocks.length && !weak.length ? 'ok' : ''}">Every domain at ${r.domainPct}%+ across those mocks${weak.length && r.mocks.length ? ` (work on ${weak.map((d) => `D${d.id}`).join(', ')})` : ''}</li>
@@ -205,7 +205,7 @@ import { createStore } from './store.js';
 
   // Accuracy by domain, the missed deck, the bank, and how the real exam works.
   function homeCards(list) {
-    const missed = missedDeck(list);
+    const missed = missedDeck(list, S.byId);
     const seen = seenSet(list);
     const acc = domainAccuracy(list, S.bp);
     const weakest = weakestDomain(acc, S.bp);
@@ -247,7 +247,7 @@ import { createStore } from './store.js';
     const list = attempts();
     return buildPractice(S.questions, {
       seen: seenSet(list),
-      missed: missedDeck(list),
+      missed: missedDeck(list, S.byId),
       domains: p.domains,
       tasks: p.tasks,
       scenarios: p.scenarios,
@@ -328,7 +328,7 @@ import { createStore } from './store.js';
   function startPractice(opts) {
     const list = attempts();
     const p = { ...S.practice, ...opts };
-    const { items } = buildPractice(S.questions, { seen: seenSet(list), missed: missedDeck(list), ...p });
+    const { items } = buildPractice(S.questions, { seen: seenSet(list), missed: missedDeck(list, S.byId), ...p });
     if (!items.length) return dialog('Nothing to practise', '<p>No questions match. Try wider filters.</p>', [{ label: 'OK' }]);
     beginSession({
       mode: 'practice',
@@ -709,7 +709,7 @@ import { createStore } from './store.js';
   // ---------- history ----------
   function renderHistory() {
     const list = sortedAttempts();
-    const missed = missedDeck(list);
+    const missed = missedDeck(list, S.byId);
     const status = store.status();
     view.innerHTML = `
       <section class="band"><div class="wrap">

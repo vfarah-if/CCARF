@@ -7,8 +7,8 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { ROOT } from './lib/bank.mjs';
+import { isMain } from './lib/cli.mjs';
 
 // The tests point MINDMAP_SOURCE at a copy in a temporary folder, so a run writes nothing in docs/.
 export const SOURCE = process.env.MINDMAP_SOURCE ? resolve(process.env.MINDMAP_SOURCE) : join(ROOT, 'docs', 'mindmap', 'ccar-f-mindmap.puml');
@@ -79,4 +79,4 @@ function main() {
   console.log(`Wrote ${relative(ROOT, SOURCE.replace(/\.puml$/, '.svg'))}`);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (isMain(import.meta.url)) main();

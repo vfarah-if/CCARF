@@ -14,7 +14,8 @@ import { answerList, isMulti } from '../app/lib/question.js';
 import { seeded } from '../app/lib/random.js';
 import { buildExam, buildPractice } from '../app/lib/select.js';
 import { LETTERS, relabel } from '../app/lib/text.js';
-import { loadBlueprint, loadQuestions, resolveEdition } from './lib/bank.mjs';
+import { loadBlueprint, loadQuestions } from './lib/bank.mjs';
+import { editionOrExit } from './lib/cli.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(`--${name}`);
@@ -24,7 +25,7 @@ const value = (name) => {
 };
 const list = (name, cast = String) => (value(name) || '').split(',').filter(Boolean).map(cast);
 
-const edition = resolveEdition(value('edition'));
+const edition = editionOrExit(value('edition'));
 const bp = loadBlueprint(edition);
 const bank = loadQuestions(edition);
 const byId = new Map(bank.map((q) => [q.id, q]));

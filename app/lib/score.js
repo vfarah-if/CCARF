@@ -86,8 +86,10 @@ export function questionHistory(attempts) {
 }
 
 // A question joins the missed deck when answered wrongly and leaves it after
-// two correct answers in a row since its last wrong answer.
-export function missedDeck(attempts) {
+// two correct answers in a row since its last wrong answer. Given the bank (a
+// Map or Set of ids), the deck leaves out questions no longer in it, which can
+// never be practised again.
+export function missedDeck(attempts, bank = null) {
   const missed = new Set();
   for (const [id, results] of questionHistory(attempts)) {
     let inDeck = false;
@@ -100,7 +102,7 @@ export function missedDeck(attempts) {
         inDeck = false;
       }
     }
-    if (inDeck) missed.add(id);
+    if (inDeck && (!bank || bank.has(id))) missed.add(id);
   }
   return missed;
 }

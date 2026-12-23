@@ -2,10 +2,11 @@
 // Checks an edition's question bank. Errors fail the run; warnings are advice
 // (pass --strict to fail on them too). validateBank() runs every rule, each a
 // small function below, so the tests can check each one without touching the real bank.
-import { pathToFileURL } from 'node:url';
+import { plural } from '../app/lib/format.js';
 import { answerList, isMulti } from '../app/lib/question.js';
 import { LETTERS, RAW_LETTER_REF } from '../app/lib/text.js';
-import { jaccard, loadBlueprint, loadQuestions, normalise, resolveEdition, shingles } from './lib/bank.mjs';
+import { jaccard, loadBlueprint, loadQuestions, normalise, shingles } from './lib/bank.mjs';
+import { editionOrExit, isMain } from './lib/cli.mjs';
 
 // Multiple-response items: the exam guide says each states how many to select; the option count is our convention.
 const SELECT_IN_STEM = /\b(select|choose|pick)\s+(two|three|2|3)\b/i;
@@ -193,7 +194,7 @@ function nearDuplicateStems(tasks, bank) {
 
 function main() {
   const strict = process.argv.includes('--strict');
-  const edition = resolveEdition(process.argv.slice(2).find((a) => /^\d{4}$/.test(a)));
+  const edition = editionOrExit(process.argv.slice(2).find((a) => /^\d{4}$/.test(a)));
   const bp = loadBlueprint(edition);
   let bank;
   try {
@@ -207,10 +208,10 @@ function main() {
   for (const e of errors) console.log(`✗ ${e}`);
   const fail = errors.length || (strict && warnings.length);
   console.log(
-    `\n${fail ? '✗' : '✓'} exam/${edition}: ${bank.length} questions, ${errors.length} error(s), ${warnings.length} warning(s)` +
+    `\n${fail ? '✗' : '✓'} exam/${edition}: ${plural(bank.length, 'question')}, ${errors.length} error(s), ${warnings.length} warning(s)` +
       ` (${bank.length - singles} multiple-response); correct option longest in ${Math.round(100 * longestRate)}% of single-answer questions`,
   );
   process.exit(fail ? 1 : 0);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (isMain(import.meta.url)) main();

@@ -8,8 +8,9 @@
 import { execSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { plural } from '../app/lib/format.js';
 import { DIST_DIR, editionDir, loadQuestions, ROOT, resolveEdition } from './lib/bank.mjs';
+import { editionOrExit, isMain } from './lib/cli.mjs';
 import { renderMarkdown } from './lib/markdown.mjs';
 
 export const DIST = DIST_DIR;
@@ -42,9 +43,9 @@ export function buildSite({ edition = resolveEdition(), out = DIST, guidePath = 
 }
 
 function main() {
-  const edition = resolveEdition(process.argv.slice(2).find((a) => /^\d{4}$/.test(a)));
+  const edition = editionOrExit(process.argv.slice(2).find((a) => /^\d{4}$/.test(a)));
   const built = buildSite({ edition });
-  console.log(`Built dist/ for edition ${built.edition}: ${built.questions} questions, study guide ${built.guide ? 'included' : 'missing'}.`);
+  console.log(`Built dist/ for edition ${built.edition}: ${plural(built.questions, 'question')}, study guide ${built.guide ? 'included' : 'missing'}.`);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (isMain(import.meta.url)) main();

@@ -4,6 +4,7 @@
 // the new exam guide before it counts as current.
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { plural } from '../app/lib/format.js';
 import { EXAM_DIR, editions, loadBlueprint, loadQuestionFiles } from './lib/bank.mjs';
 
 const year = process.argv[2];
@@ -37,9 +38,9 @@ writeFileSync(
   join(dir, 'sources', 'README.md'),
   `# Sources for the ${year} edition\n\nPut the official exam guide PDF here, plus any notes or transcripts you want the study guide and questions to follow.\nThe official guide outranks every other source on task scope and terminology.\n`,
 );
-writeFileSync(join(dir, 'CHANGES.md'), `# Changes in the ${year} edition\n\nCarried forward ${carried} questions from ${prev}.\n`);
+writeFileSync(join(dir, 'CHANGES.md'), `# Changes in the ${year} edition\n\nCarried forward ${plural(carried, 'question')} from ${prev}.\n`);
 
-console.log(`Created exam/${year} from ${prev}: ${carried} questions carried forward with "reviewed" cleared.
+console.log(`Created exam/${year} from ${prev}: ${plural(carried, 'question')} carried forward with "reviewed" cleared.
 
 Next steps (or ask Claude Code to "run the new-exam-edition skill for ${year}"):
   1. Put the ${year} exam guide in exam/${year}/sources/

@@ -4,11 +4,12 @@
 // survive a re-run; pass --force to overwrite imported questions.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { loadBlueprint, questionsDir, ROOT, resolveEdition, writeTaskFile } from './lib/bank.mjs';
+import { loadBlueprint, questionsDir, ROOT, writeTaskFile } from './lib/bank.mjs';
+import { editionOrExit } from './lib/cli.mjs';
 
 const SOURCE = join(ROOT, 'docs', 'Claude Certification Exam.md');
 const force = process.argv.includes('--force');
-const edition = resolveEdition(process.argv.find((a) => /^\d{4}$/.test(a)));
+const edition = editionOrExit(process.argv.find((a) => /^\d{4}$/.test(a)));
 const blueprint = loadBlueprint(edition);
 
 // Scenario for each source question, assigned by reading its stem.

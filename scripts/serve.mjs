@@ -7,8 +7,8 @@
 import { readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { DIST_DIR as DIST } from './lib/bank.mjs';
+import { isMain } from './lib/cli.mjs';
 
 // Windows users run make.ps1, so hints name the command they actually type.
 const WINDOWS = process.platform === 'win32';
@@ -75,4 +75,4 @@ async function main() {
   });
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (isMain(import.meta.url)) main();

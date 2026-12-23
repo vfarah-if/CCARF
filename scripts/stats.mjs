@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Coverage report for an edition. --gaps lists what is still needed per task
 // and scenario (the work list for writing new questions); --json prints it as JSON.
-import { pathToFileURL } from 'node:url';
-import { loadBlueprint, loadQuestions, resolveEdition } from './lib/bank.mjs';
+import { plural } from '../app/lib/format.js';
+import { loadBlueprint, loadQuestions } from './lib/bank.mjs';
+import { editionOrExit, isMain } from './lib/cli.mjs';
 
 const isMulti = (q) => Array.isArray(q.answer);
 
@@ -80,7 +81,7 @@ function printGaps(bp, bank, edition, json) {
 function printStats(bp, bank, edition) {
   const count = (pred) => bank.filter(pred).length;
   const per = bp.exam.questionsPerScenario;
-  console.log(`exam/${edition}: ${bank.length} questions (${bp.title})\n`);
+  console.log(`exam/${edition}: ${plural(bank.length, 'question')} (${bp.title})\n`);
 
   console.log('Domain                                    have  target  share  weight');
   for (const d of bp.domains) {
@@ -117,11 +118,11 @@ function printStats(bp, bank, edition) {
 
 function main() {
   const args = process.argv.slice(2);
-  const edition = resolveEdition(args.find((a) => /^\d{4}$/.test(a)));
+  const edition = editionOrExit(args.find((a) => /^\d{4}$/.test(a)));
   const bp = loadBlueprint(edition);
   const bank = loadQuestions(edition);
   if (args.includes('--gaps')) printGaps(bp, bank, edition, args.includes('--json'));
   else printStats(bp, bank, edition);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (isMain(import.meta.url)) main();

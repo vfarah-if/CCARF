@@ -1005,22 +1005,24 @@ describe('the app in a browser', { skip }, () => {
         ...extra,
       };
     };
-    // A later practice session: one more question from the bank, and one since retired from it.
+    // A later practice session: one more question from the bank, answered rightly, and one since
+    // retired from the bank, answered wrongly, which can no longer be practised and so is not counted as missed.
     const practice = {
       id: 'practice-1',
       mode: 'practice',
       label: 'Practice',
       finishedAt: Date.UTC(2026, 5, 16, 12),
-      items: [questions[60].id, 'retired-question'].map((id) => ({ id, order: [0, 1, 2, 3], choice: 0, flagged: false, correct: true })),
-      correct: 2,
+      items: [questions[60].id, 'retired-question'].map((id, i) => ({ id, order: [0, 1, 2, 3], choice: 0, flagged: false, correct: i === 0 })),
+      correct: 1,
       total: 2,
       scaled: 1000,
       passed: true,
       byDomain: {},
     };
+    const withAttempts = (attempts, host) =>
+      `${host ? claudeHost(host) : ''}localStorage.setItem('ccaf.attempts.v1', ${JSON.stringify(JSON.stringify(attempts))});`;
     const home = async (attempts, host) => {
-      const init = `${host ? claudeHost(host) : ''}localStorage.setItem('ccaf.attempts.v1', ${JSON.stringify(JSON.stringify(attempts))});`;
-      const page = await open(t, '', { init });
+      const page = await open(t, '', { init: withAttempts(attempts, host) });
       await page.waitFor(() => __t.has('[data-act=start-exam]'));
       const summary = await page.eval(() => {
         const text = (el) => el.textContent.replace(/\s+/g, ' ').trim();
@@ -1033,6 +1035,7 @@ describe('the app in a browser', { skip }, () => {
           accuracyNote: cards[0].querySelector('p.muted') ? text(cards[0].querySelector('p.muted')) : null,
           weakest: cards[0].querySelector('[data-domain]')?.dataset.domain ?? null,
           missed: [text(cards[1].querySelector('.qnum')), missed.dataset.n, missed.disabled],
+          readiness: text(document.querySelector('.hero .checks li:nth-child(3)')),
           bank: text(cards[2].querySelector('p')),
           facts: [...cards[3].querySelectorAll('li')].map(text),
           storage: text(document.querySelector('#view section:last-of-type > p.wrap')),
@@ -1055,6 +1058,7 @@ describe('the app in a browser', { skip }, () => {
       accuracyNote: 'Your accuracy per domain appears here after your first session.',
       weakest: null,
       missed: ['0', '0', true],
+      readiness: 'Missed deck cleared (0 questions waiting)',
       bank: `${n} questions, ${n} not yet seen.`,
       facts,
       storage: 'Your history is saved in this browser.',
@@ -1072,7 +1076,18 @@ describe('the app in a browser', { skip }, () => {
     assert.equal(failed.bars, true);
     assert.match(failed.weakest, /^\d$/);
     assert.deepEqual(failed.missed, ['45', '40', false]);
+    assert.equal(failed.readiness, 'Missed deck cleared (45 questions waiting)');
     assert.equal(failed.bank, `${n} questions, ${n - 61} not yet seen.`, 'a retired question does not count as seen');
+
+    // The history page counts the same deck.
+    const history = await open(t, '#history', { init: withAttempts([exam(15, { scaled: 412, passed: false }), practice]) });
+    await history.waitFor(() => __t.has('[data-act=quick][data-prefer=missed]'));
+    const deck = await history.eval(() => {
+      const card = [...document.querySelectorAll('.card')].find((c) => c.querySelector('h2')?.textContent === 'Missed deck');
+      return [card.querySelector('.qnum').textContent, card.querySelector('[data-act=quick]').dataset.n];
+    });
+    assert.deepEqual(deck, ['45', '40']);
+    assert.deepEqual(history.errors, []);
 
     const passed = await home([exam(60, { scaled: 900, passed: true })]);
     assert.deepEqual([passed.fail, passed.hero[1], passed.hero[2], passed.missed], [false, '900', 'Pass: 60 of 60 correct', ['0', '0', true]]);
