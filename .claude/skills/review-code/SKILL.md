@@ -7,7 +7,7 @@ description: Review a change to this repository against its standards (correctne
 
 A review here has two passes. The **machines** go first, because Biome, the tests, the coverage gate and the bank validator already catch formatting, unused code, broken behaviour and bad questions, and they never tire. The **reader** goes second and spends attention only on what the machines cannot judge, which is the checklist below.
 
-The **author** of a change never reviews it. The `code-reviewer` subagent in `.claude/agents/` takes the reviewer role as a fresh agent with read-only tools, so its report rests on what it reads and runs, never on memory of writing the code. The author then fixes what it reports.
+The **author** of a change never reviews it. The `code-reviewer` subagent in `.claude/agents/` takes the reviewer role as a fresh agent with no edit tools, using Bash only for `git`, `gh` and `make`, so its report rests on what it reads and runs, never on memory of writing the code. The author then fixes what it reports.
 
 ## Steps
 

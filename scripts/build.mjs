@@ -1,9 +1,11 @@
 #!/usr/bin/env node
-import { execSync } from 'node:child_process';
+
 // Assembles dist/: the static app, the edition's merged question bank, its
 // blueprint and the rendered study guide. dist/ is what `make serve` serves and
 // what gets published as the Claude artifact. buildSite() takes the output
 // folder so the tests can build into a temporary one.
+
+import { execSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';

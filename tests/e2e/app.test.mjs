@@ -173,7 +173,7 @@ describe('the app in a browser', { skip }, () => {
     const s = steps(page);
     assert.match(await s.view(), /Unofficial practice exam for the Claude Certified Architect/);
     assert.match(await s.text('#build-info'), /^Edition 2026, \d+ questions\.$/);
-    assert.equal(await page.eval(() => document.querySelector('#nav a[aria-current]').getAttribute('href')), '#home');
+    assert.equal(await page.eval(() => document.querySelector('#nav a[aria-current]')?.getAttribute('href')), '#home', 'the nav marks the current section');
 
     await s.click('#nav a[href="#practice"]');
     await s.until(() => __t.has('#practice-form'));
@@ -269,6 +269,8 @@ describe('the app in a browser', { skip }, () => {
     await s.click('[data-act=review]');
     assert.match(await s.view(), /Review your answers 2 of 10 answered, 1 flagged, 8 unanswered\./);
     assert.equal((await s.session()).screen, 'review', 'the review screen is saved');
+    await s.key('1');
+    assert.match(await s.view(), /Review your answers 2 of 10 answered, 1 flagged, 8 unanswered\./, 'number keys change no answer on the review screen');
     await s.click('[data-act=first][data-kind=flagged]');
     assert.equal(await s.question(), 3);
     await s.click('[data-act=review]');
@@ -292,6 +294,15 @@ describe('the app in a browser', { skip }, () => {
     // Results, with the review filters.
     await s.until(() => __t.has('input[name=review-filter]'));
     assert.equal(await s.text('.hero h1'), 'Not yet a pass: 1 of 10 correct (10%)');
+    // Only D1 was practised, so every other domain shows a dash in place of a percentage.
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.hero .bar .num')].map((n) => n.textContent)), [
+      '10%',
+      '\u2013',
+      '\u2013',
+      '\u2013',
+      '\u2013',
+    ]);
+    assert.equal(await s.text('.hero .bars + p'), 'The line marks 69%, roughly the pass mark. 5 domains weighted 27% / 18% / 20% / 20% / 15%.');
     assert.equal(await s.count('.review article'), 9, 'practice results open on the incorrect answers');
     for (const [filter, n] of [
       ['all', 10],
@@ -324,6 +335,8 @@ describe('the app in a browser', { skip }, () => {
     // Home now offers the weakest domain, the missed deck and quick practice.
     await s.click('#nav a[href="#home"]');
     await s.until(() => __t.text().includes('Practise D1, your weakest domain'));
+    // With no session in progress a shortcut key does nothing; a throw would fail the closing check on page errors.
+    await s.key('1');
     for (const [button, label] of [
       ['[data-act=quick][data-domain="1"]', /^Practice, D1: 0 of \d+ answered$/],
       ['[data-act=quick][data-prefer=missed]', /^Missed questions: 0 of 9 answered$/],
@@ -484,6 +497,8 @@ describe('the app in a browser', { skip }, () => {
     await s.click('[data-act=home]');
     await s.until(() => __t.text().includes('Latest mock exam'));
     assert.match(await s.text('.hero h1'), /^Not yet a pass: \d+ of 60 correct$/);
+    // No domain is near 70% after three low mocks, so the advice names all five.
+    assert.equal(await s.text('.hero .checks li:nth-child(2)'), 'Every domain at 70%+ across those mocks (work on D1, D2, D3, D4, D5)');
 
     await page.eval(() => (location.hash = '#history'));
     await s.until(() => __t.has('[data-act=delete-attempt]'));
@@ -674,6 +689,7 @@ describe('the app in a browser', { skip }, () => {
       ready: () => document.querySelector('#view h1')?.textContent.includes('did not load'),
     });
     assert.match(await steps(page).view(), /The question bank did not load\s*data\/questions\.json: 404\s*Run make serve/);
+    assert.deepEqual(page.errors, []);
   });
 
   test('a build without its study guide or build details still runs', async (t) => {

@@ -10,7 +10,15 @@
   },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 160 },
   "javascript": {
-    "formatter": { "quoteStyle": "single", "semicolons": "always", "trailingCommas": "all", "arrowParentheses": "always" }
+    // Quotes on keys stay as written, so a task id such as '1.10' never becomes
+    // the number 1.1 when someone copies the unquoted style of '1.1'.
+    "formatter": {
+      "quoteStyle": "single",
+      "quoteProperties": "preserve",
+      "semicolons": "always",
+      "trailingCommas": "all",
+      "arrowParentheses": "always"
+    }
   },
   "css": {
     // The stylesheet keeps one rule per line so the whole design reads on a few

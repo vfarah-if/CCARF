@@ -17,10 +17,7 @@ You **coordinate** this review and the agents carry it out. You may have written
    - With no argument, run `git fetch origin main --quiet`; the base is `git merge-base origin/main HEAD`, which covers commits not yet pushed and work not yet committed.
 
    List the changed files with `git diff --name-only <base>`, and add new files from `git status --short`. Take the intent from the commit messages, the pull request description or this conversation. Done when you hold the file list, the base and one sentence of intent; when the list is empty, say there is nothing to review and stop.
-2. **Brief the reviewers** in a single message, so they run in parallel.
-   - The `code-reviewer` agent always reviews, briefed with the base, the file list and the intent.
-   - The `test-reviewer` agent reviews as well when any file under `tests/` changed, briefed with those test files and the code they cover.
-
-   Give each agent the scope and the intent and leave your own view of the change out, so its reading is independent. Done when every agent needed has been launched.
-3. **Merge the reports.** Combine the findings, keep one copy of any duplicate, and keep the ranking from `.claude/skills/review-code/SKILL.md` (blocking, should fix, consider) with each finding's evidence, file and line. Done when every finding from every report appears exactly once.
-4. **Report and stop.** Give the merged findings, the `make lint` and `make check` results the agents recorded, and anything they could not review. Leave every file as it is, and ask the user which findings to fix.
+2. **Brief the code reviewer.** Launch the `code-reviewer` agent with the base, the file list and the intent. Give it the scope and the intent and leave your own view of the change out, so its reading is independent. Done when its report has come back.
+3. **Brief the test reviewer** when any file under `tests/` changed, and only once the code reviewer has reported. Its red check breaks code on purpose in this working tree, so running it alongside the code reviewer's `make check` would show that reviewer failures that are not in the change. Launch the `test-reviewer` agent with the changed test files, the code they cover and the intent, again without your own view. Done when its report has come back, or when no test file changed.
+4. **Merge the reports.** Combine the findings, keep one copy of any duplicate, and keep the ranking from `.claude/skills/review-code/SKILL.md` (blocking, should fix, consider) with each finding's evidence, file and line. Done when every finding from every report appears exactly once.
+5. **Report and stop.** Give the merged findings, the `make lint` and `make check` results the agents recorded, and anything they could not review. Leave every file as it is, and ask the user which findings to fix.

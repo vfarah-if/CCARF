@@ -5,8 +5,8 @@
 # Security updates (switched on under Settings, Advanced Security) open a pull request
 # as soon as an advisory affects either, whatever the schedule below. Version updates
 # arrive once a week, grouped so each ecosystem gives at most one pull request, and
-# only for releases at least a few days old, which keeps a compromised release that is
-# pulled quickly out of the project. Every pull request runs the Tests workflow, so an
+# only for releases at least seven days old, which makes it unlikely that a compromised
+# release, pulled quickly, reaches the project. Every pull request runs the Tests workflow, so an
 # update is merged only when `make check` passes with it.
 version: 2
 

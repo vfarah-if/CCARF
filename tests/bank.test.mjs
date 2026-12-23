@@ -28,7 +28,7 @@ test('editions are the folders with an exam.json, newest last', () => {
 });
 
 test('question files load in task order and carry their file name', (t) => {
-  const ex = tempExam({ questions: { '1.10': [single({ id: 'b' })], 1.2: [single({ id: 'a' })] } });
+  const ex = tempExam({ questions: { '1.10': [single({ id: 'b' })], '1.2': [single({ id: 'a' })] } });
   t.after(ex.cleanup);
   writeFileSync(join(ex.dir, '2026', 'questions', 'notes.txt'), 'ignored');
   const ed = editionIn(ex.dir);
@@ -47,7 +47,7 @@ test('question files load in task order and carry their file name', (t) => {
 });
 
 test('a broken question file names itself', (t) => {
-  const ex = tempExam({ questions: { 1.1: '{ not json' } });
+  const ex = tempExam({ questions: { '1.1': '{ not json' } });
   t.after(ex.cleanup);
   assert.throws(() => loadQuestionFiles(editionIn(ex.dir)), /^Error: 1\.1\.json: invalid JSON/);
   writeFileSync(join(ex.dir, '2026', 'questions', '1.1.json'), '{"id": "x"}');

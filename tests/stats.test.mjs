@@ -26,7 +26,7 @@ test('single-answer questions count towards the target and multiple-response one
 
 test('a task at its target needs nothing', () => {
   const small = { ...bp, tasks: [{ id: '1.1', domain: 1, target: 1, scenarios: [1] }] };
-  assert.deepEqual(gaps(small, [single()]), { 1.1: { need: 0, byScenario: {}, multiNeed: 0 } });
+  assert.deepEqual(gaps(small, [single()]), { '1.1': { need: 0, byScenario: {}, multiNeed: 0 } });
 });
 
 test('slots go to the scenario that is shortest, then alternate to keep the task varied', () => {

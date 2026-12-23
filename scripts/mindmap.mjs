@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-import { spawnSync } from 'node:child_process';
+
 // Regenerates the Mermaid copy of the mind map from its PlantUML source, and
 // the SVG when PlantUML is installed. docs/mindmap/ccar-f-mindmap.puml is the
 // only file to edit; the .mmd and .svg beside it are generated from it.
+
+import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';

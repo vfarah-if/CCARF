@@ -1,0 +1,4 @@
+# Check every text file out with LF line endings, whatever the local Git setting.
+# Git for Windows defaults to CRLF, which Biome would report as a formatting
+# difference in every file, so `.\make.ps1 lint` would fail on clean code.
+* text=auto eol=lf

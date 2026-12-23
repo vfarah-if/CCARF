@@ -14,7 +14,13 @@ const KEY = 'ccaf.theme';
 
 function loadTheme({ saved, systemDark = false, blocked = false, button = true } = {}) {
   const store = new Map(saved === undefined ? [] : [[KEY, saved]]);
-  const on = {};
+  // Handlers are kept by event type, so a test fires the event a browser would
+  // send and fails if the script listens for a different one.
+  const on = { document: {}, button: {}, system: {} };
+  const fire = (target, type) => {
+    assert.equal(typeof on[target][type], 'function', `nothing listens for ${type} on the ${target}`);
+    on[target][type]();
+  };
   const btn = {
     dataset: {},
     attrs: {},
@@ -22,21 +28,17 @@ function loadTheme({ saved, systemDark = false, blocked = false, button = true }
     setAttribute(k, v) {
       this.attrs[k] = v;
     },
-    addEventListener(_type, fn) {
-      this.onclick = fn;
-    },
+    addEventListener: (type, fn) => (on.button[type] = fn),
   };
   const media = {
     matches: systemDark,
-    addEventListener(_type, fn) {
-      media.onchange = fn;
-    },
+    addEventListener: (type, fn) => (on.system[type] = fn),
   };
   const root = { dataset: {} };
   const document = {
     documentElement: root,
     getElementById: (id) => (id === 'theme' && button ? btn : null),
-    addEventListener: (type, fn) => (on[type] = fn),
+    addEventListener: (type, fn) => (on.document[type] = fn),
   };
   const localStorage = {
     getItem: (k) => {
@@ -49,7 +51,15 @@ function loadTheme({ saved, systemDark = false, blocked = false, button = true }
     },
   };
   vm.runInContext(SOURCE, vm.createContext({ document, localStorage, matchMedia: () => media }), { filename: FILE });
-  return { root, btn, media, store, ready: () => on.DOMContentLoaded(), click: () => btn.onclick() };
+  return {
+    root,
+    btn,
+    media,
+    store,
+    ready: () => fire('document', 'DOMContentLoaded'),
+    click: () => fire('button', 'click'),
+    systemChange: () => fire('system', 'change'),
+  };
 }
 
 test('with no saved choice the page follows the system and the button offers the other theme', () => {
@@ -93,7 +103,7 @@ test('a system change relabels the button', () => {
   const t = loadTheme();
   t.ready();
   t.media.matches = true;
-  t.media.onchange();
+  t.systemChange();
   assert.equal(t.btn.dataset.next, 'light');
 });
 
@@ -107,6 +117,6 @@ test('blocked storage still lets the theme switch for this visit', () => {
 test('a page without the button still loads', () => {
   const t = loadTheme({ button: false });
   t.ready();
-  t.media.onchange();
+  t.systemChange();
   assert.equal(t.root.dataset.theme, undefined);
 });
