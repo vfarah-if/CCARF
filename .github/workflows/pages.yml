@@ -9,7 +9,8 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Every job can read the repository; only the deploy job can publish to Pages.
+# Every job can read the repository, and each job asks for any more it needs:
+# the build reads the Pages settings, and only the deploy job can publish.
 permissions:
   contents: read
 
@@ -26,6 +27,10 @@ jobs:
   build:
     needs: test
     runs-on: ubuntu-latest
+    # configure-pages reads the repository's Pages settings.
+    permissions:
+      contents: read
+      pages: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

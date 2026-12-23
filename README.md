@@ -12,7 +12,7 @@ An unofficial practice kit for the **Claude Certified Architect (Foundations)** 
 
 ## Start practising
 
-The quickest way to start is the [live demo](https://vfarah-if.github.io/CCARF/), which is the same app as the local version. To run it on your own machine instead, you need [Node.js](https://nodejs.org) 22.8 or later, and there is nothing else to install. Running the browser tests also needs Google Chrome.
+The quickest way to start is the [live demo](https://vfarah-if.github.io/CCARF/), which is the same app as the local version. To run it on your own machine instead, you need [Node.js](https://nodejs.org) 22.8 or later, and there is nothing else to install to run, build or test it. Running the browser tests also needs Google Chrome. The linter and formatter, Biome, is the one development dependency, and the first `make lint`, `make format` or `make check` installs it from the lockfile.
 
 ```bash
 make serve
@@ -37,6 +37,7 @@ Then open http://localhost:8080 as above. Run `.\make.ps1` on its own to list ev
 | `make` | `.\make.ps1` |
 | `make serve PORT=8091` | `.\make.ps1 serve -Port 8091` |
 | `make check` | `.\make.ps1 check` |
+| `make lint` | `.\make.ps1 lint` |
 | `make test-e2e` | `.\make.ps1 test-e2e` |
 | `make coverage COVERAGE_MIN=95` | `.\make.ps1 coverage -CoverageMin 95` |
 | `make gaps` | `.\make.ps1 gaps` |
@@ -105,9 +106,9 @@ Each exam guide edition lives in its own folder, `exam/<year>/`, so earlier edit
 
 To add questions at any time, run `make gaps` to see where the bank is short, then ask Claude Code to use the generate-questions skill for those tasks. `make validate` checks the format, flags near-duplicates and warns when the correct answer is conspicuously the longest option.
 
-## How it is tested
+## How it is tested and reviewed
 
-The project doubles as a worked example of testing a small web app with nothing to install, using only Node's built-in test runner and the Chrome already on most machines. Every behaviour has a test that was seen to fail when the behaviour was broken, and the coverage gate keeps it that way.
+The project doubles as a worked example of testing, linting and reviewing a small web app. The tests need nothing installed, using only Node's built-in test runner and the Chrome already on most machines. Every behaviour has a test that was seen to fail when the behaviour was broken, and the coverage gate keeps it that way.
 
 | Command | What it runs |
 |---|---|
@@ -115,7 +116,9 @@ The project doubles as a worked example of testing a small web app with nothing 
 | `make test-e2e` | Browser tests that build the app into a temporary folder and use it in headless Chrome as a candidate would, through practice, a timed mock exam that resumes after a reload and runs out of time, the question bank, the history, running inside Claude and failed loads |
 | `make test-all` | Both suites |
 | `make coverage` | Both suites with one coverage report, failing if lines, branches or functions fall under 90% |
-| `make check` | `make coverage` followed by strict validation of the question bank, the gate before anything is merged or published |
+| `make lint` | Biome's linter and format check over the code, changing nothing and failing on any problem |
+| `make format` | Biome's formatting and safe fixes, applied to the code |
+| `make check` | `make lint`, then `make coverage`, then strict validation of the question bank, the gate before anything is merged or published |
 
 A few ideas in the suite are worth borrowing for your own projects.
 
@@ -125,15 +128,43 @@ A few ideas in the suite are worth borrowing for your own projects.
 - **Coverage includes the page.** Chrome's coverage of `app/app.js` is merged block by block and written where Node's coverage report collects its data, so the 90% gate measures the whole app rather than only the parts Node can load.
 - **Scripts run against fixtures.** Setting `EXAM_DIR` points every script at a temporary exam folder, so the command-line tests exercise the real scripts without touching the real bank.
 
-The pipeline runs the same gate. [.github/workflows/test.yml](.github/workflows/test.yml) runs `make check` on Node 22 and Node 26 for every pull request and adds the coverage report to the run's summary, and the Pages deployment calls it before building, so the demo only changes when every test passes.
+The pipeline runs the same gate. [.github/workflows/test.yml](.github/workflows/test.yml) runs `make check` on Node 22 and Node 26 for every pull request, shows any lint problem as an annotation on the changed line, and adds the coverage report to the run's summary. The Pages deployment calls it before building, so the demo only changes when the code is clean and every test passes.
 
-The testing set-up is also an example of the Claude Code configuration the exam covers. The [write-tests skill](.claude/skills/write-tests/SKILL.md) holds the conventions and the steps (task 3.2), the [test-writer](.claude/agents/test-writer.md) and [test-reviewer](.claude/agents/test-reviewer.md) subagents split writing from independent review (task 1.2), [.claude/CLAUDE.md](.claude/CLAUDE.md) points future sessions at all of it (task 3.1), and the workflow above puts the gate in CI (task 3.6 and the Claude Code for Continuous Integration scenario). To try it, ask Claude Code to use the test-writer agent for a change, then the test-reviewer agent to check its work.
+### Linting and formatting
+
+[Biome](https://biomejs.dev) lints and formats the JavaScript and lints the CSS, as one tool with one pinned version. Its settings live in [biome.jsonc](biome.jsonc), where each departure from the recommended rules carries a comment giving its reason, and the few lines that break a rule on purpose say why in a `biome-ignore` comment beside them. `make lint` uses `biome ci`, which changes nothing, so the same command serves a laptop and the pipeline, while `make format` is the one that rewrites files. Packages are installed with `npm ci --ignore-scripts`, so the exact versions in `package-lock.json` arrive and no package can run code as it installs.
+
+### Code review
+
+A change is reviewed in two passes. The machines go first, because Biome, the tests and the validator already catch formatting, broken behaviour and bad questions. A reader then checks what they cannot judge, using the checklist in the [review-code skill](.claude/skills/review-code/SKILL.md), which covers where code lives, escaping before `innerHTML`, relative paths, `make.ps1` parity, wording and accessibility. The [code-reviewer](.claude/agents/code-reviewer.md) subagent takes that role as a fresh agent that did not write the change.
+
+To start a review, type `/review-all` in Claude Code. The [command](.claude/skills/review-all/SKILL.md) gathers everything not yet on `main`, meaning commits not yet pushed and work not yet committed, and briefs the code-reviewer agent with only that scope and its intent, adding the test-reviewer agent in parallel when tests changed. It then merges their reports and changes nothing until you say which findings to fix. Give it a pull request number or a base branch to review those instead, as in `/review-all 42`. It runs only when typed, because it starts agents that use tokens.
+
+### Dependencies and security
+
+[Dependabot](.github/dependabot.yml) watches the npm lockfile and the GitHub Actions the workflows use. Security updates open a pull request as soon as an advisory affects either, and version updates arrive weekly, grouped into one pull request per ecosystem and held back until a release is seven days old, so a compromised release that is withdrawn quickly never reaches the project. Each of those pull requests runs the full gate. The workflows pin every action to a full commit SHA, so a moved tag cannot change what runs, and each job is given only the permissions it uses, with publishing to Pages limited to the deploy job. Secret scanning and push protection are switched on for the repository.
+
+### The Claude Code configuration
+
+The set-up is also an example of the Claude Code configuration the exam covers.
+
+| Piece | What it shows | Exam task |
+|---|---|---|
+| [write-tests](.claude/skills/write-tests/SKILL.md) and [review-code](.claude/skills/review-code/SKILL.md) skills | Conventions and steps, each step ending on a check that says when it is done | 3.2 |
+| The [/review-all](.claude/skills/review-all/SKILL.md) command | A slash command that only a person can start, taking an argument, which coordinates reviewers running in parallel and merges their reports | 3.2, 1.2, 1.3 |
+| [test-writer](.claude/agents/test-writer.md), [test-reviewer](.claude/agents/test-reviewer.md) and [code-reviewer](.claude/agents/code-reviewer.md) subagents | Writing kept apart from independent review, each agent briefed with only what it needs | 1.2, 4.6 |
+| The reviewers' tool lists | Reviewers read and run commands but cannot edit, so they report and the author fixes | 2.3 |
+| The review checklist and its rule that every finding carries evidence | Explicit criteria that keep false positives out of a review | 4.1 |
+| [.claude/CLAUDE.md](.claude/CLAUDE.md) | Points every future session at the commands, rules, skills and agents | 3.1 |
+| [.github/workflows/test.yml](.github/workflows/test.yml) | The same gate in CI on every pull request | 3.6, and the Claude Code for Continuous Integration scenario |
+
+To try the testing pair, ask Claude Code to use the test-writer agent for a change, then the test-reviewer agent to check its work.
 
 ## Hosting
 
 The app is published in two places, and both are built from the same `dist/` folder that `make build` produces.
 
-The public demo at https://vfarah-if.github.io/CCARF/ is hosted on GitHub Pages. On every push to `main`, the workflow in [.github/workflows/pages.yml](.github/workflows/pages.yml) runs the Tests workflow, then `make build`, and publishes `dist/` only when both succeed, so a change that breaks a test, drops coverage under 90% or fails the bank's validation never reaches the site. You can also run the workflow by hand from the repository's Actions tab. Anyone with the link can use the demo, and each visitor's history is saved in their own browser's local storage, so nothing is shared between visitors.
+The public demo at https://vfarah-if.github.io/CCARF/ is hosted on GitHub Pages. On every push to `main`, the workflow in [.github/workflows/pages.yml](.github/workflows/pages.yml) runs the Tests workflow, then `make build`, and publishes `dist/` only when both succeed, so a change that fails the linter, breaks a test, drops coverage under 90% or fails the bank's validation never reaches the site. You can also run the workflow by hand from the repository's Actions tab. Anyone with the link can use the demo, and each visitor's history is saved in their own browser's local storage, so nothing is shared between visitors.
 
 The second copy is a private Claude artifact, which can be installed as a desktop app from Claude and which saves your history to your Claude account as well as to the browser. It is republished from Claude Code (run `make publish`, which runs `make check` first and then shows the steps). Because the artifact is private to its owner, the links in this README point to the GitHub Pages demo.
 
@@ -143,7 +174,9 @@ The second copy is a private Claude artifact, which can be installed as a deskto
 |---|---|
 | `exam/<year>/` | Blueprint (`exam.json`), questions per task, sources and change log |
 | `app/` | The web app (plain HTML, CSS and JavaScript, no build tools) |
-| `.github/workflows/` | The GitHub Actions workflows, one running the tests on every pull request and one that tests, builds and publishes the live demo to GitHub Pages |
+| `.github/workflows/` | The GitHub Actions workflows, one running the lint and tests on every pull request and one that tests, builds and publishes the live demo to GitHub Pages |
+| `.github/dependabot.yml` | Dependabot's weekly updates for the npm lockfile and the pinned actions |
+| `package.json`, `package-lock.json`, `biome.jsonc` | Biome, the linter and formatter, pinned as the one development dependency, and its settings |
 | `Makefile`, `make.ps1` | The commands, as a Makefile for macOS and Linux and a PowerShell script for Windows |
 | `scripts/` | Build, validation, statistics, import, picker and new-edition scripts |
 | `tests/` | Unit tests, with shared fixtures in `tests/helpers/` and the browser tests and their DevTools Protocol client in `tests/e2e/` |
@@ -154,8 +187,8 @@ The second copy is a private Claude artifact, which can be installed as a deskto
 | `docs/LABS-01/` | The hands-on labs guide (`LABS-01.md`), with prerequisites, a map of labs to domains and extra exercises, and the PowerPoint summary of the video course that accompanies the labs |
 | `docs/mindmap/` | The mind map, with its PlantUML source (`ccar-f-mindmap.puml`), the rendered SVG and the generated Mermaid copy |
 | `labs/` | The lab repositories you clone and work in, which git ignores |
-| `.claude/skills/` | Claude Code skills for the terminal exam, writing questions, writing tests and the yearly refresh |
-| `.claude/agents/` | Claude Code subagents that write tests and independently review them |
+| `.claude/skills/` | Claude Code skills for the terminal exam, writing questions, writing tests, reviewing code (with the `/review-all` command) and the yearly refresh |
+| `.claude/agents/` | Claude Code subagents that write tests, independently review them, and review a change before it merges |
 
 ## Disclaimer
 

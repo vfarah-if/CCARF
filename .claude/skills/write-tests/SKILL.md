@@ -28,7 +28,7 @@ Logic that `app.js` needs belongs in `app/lib/` as a plain function, which a uni
 2. **Find the seam.** Give each behaviour a row of the table above. Logic found inside `app.js` moves to `app/lib/`, with `app.js` calling it and behaving exactly as before. Done when every behaviour has a test file.
 3. **Write the tests** to the conventions below, one `test()` per behaviour, each named as a plain sentence about what the user or caller gets.
 4. **See each test go red.** Break the behaviour on purpose (invert a condition, return early), run that one test with `node --test --test-name-pattern "<name>" <file>`, watch it fail for the right reason, then restore the code exactly. Done when every new test has been red and `git diff` shows only the intended change.
-5. **Run the gate.** Done when `make check` passes, the coverage report shows no new uncovered lines in the files you touched, and `make test` still finishes in a few seconds.
+5. **Run the gate.** Run `make format` so Biome lays out the new tests, then `make check`. Done when `make check` passes, the coverage report shows no new uncovered lines in the files you touched, and `make test` still finishes in a few seconds.
 
 ## Reviewer steps
 
