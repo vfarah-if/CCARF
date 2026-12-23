@@ -63,11 +63,20 @@ button.danger { background: var(--red); border-color: var(--red); color: #fff }
 button:disabled { opacity: .45; cursor: not-allowed }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, label.opt:focus-within { outline: 3px solid var(--green); outline-offset: 2px }
 select, input[type=search], input[type=number] { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink) }
+select { appearance: none; -webkit-appearance: none; padding-right: 40px; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 21px) 50%, calc(100% - 15px) 50%; background-size: 6px 6px; background-repeat: no-repeat }
+select:hover { border-color: var(--muted) }
+.filters { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.filters .span-all { grid-column: 1 / -1 }
+.filters .chip { border-radius: 8px; padding-inline: 12px }
+@media (max-width: 760px) { .filters { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+@media (max-width: 460px) { .filters { grid-template-columns: minmax(0, 1fr) } }
 fieldset { border: 0; padding: 0; margin: 0 }
 .chips { display: flex; flex-wrap: wrap; gap: 8px }
-.chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; font-size: 15px }
+.chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 22px; cursor: pointer; font-size: 15px; line-height: 1.35 }
 .chip:has(input:checked) { border-color: var(--green); background: var(--mist); color: var(--green-ink); font-weight: 600 }
-.chip input { accent-color: var(--green) }
+.chip input { accent-color: var(--green); flex: none; margin: 0 }
 
 /* Hero band */
 .hero { background: var(--green); color: #0b0b10 }

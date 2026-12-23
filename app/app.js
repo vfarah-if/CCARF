@@ -646,8 +646,8 @@ import { isMulti, answerList, chosenList, isAnswered, isCorrect, toggleChoice, s
       <section class="band"><div class="narrow">
         <h1>Question bank</h1>
         <p class="muted">Every question with its answer and the reasoning behind each option. Use it to learn a topic, then test yourself without looking.</p>
-        <form id="bank-form" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))">
-          <input id="f-q" type="search" placeholder="Search words, e.g. tool_choice or stop_reason" value="${esc(v.q)}" aria-label="Search" style="grid-column:1/-1">
+        <form id="bank-form" class="filters">
+          <input id="f-q" class="span-all" type="search" placeholder="Search words, e.g. tool_choice or stop_reason" value="${esc(v.q)}" aria-label="Search">
           <select id="f-domain" aria-label="Domain">${opt('', 'All domains', v.domain)}${S.bp.domains.map((d) => opt(d.id, `D${d.id} ${d.short}`, v.domain)).join('')}</select>
           <select id="f-task" aria-label="Task">${opt('', 'All tasks', v.task)}${S.bp.tasks.filter((t) => !v.domain || t.domain === Number(v.domain)).map((t) => opt(t.id, `${t.id} ${t.title}`, v.task)).join('')}</select>
           <select id="f-scenario" aria-label="Scenario">${opt('', 'All scenarios', v.scenario)}${S.bp.scenarios.map((s) => opt(s.id, s.name, v.scenario)).join('')}</select>
