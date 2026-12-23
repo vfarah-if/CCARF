@@ -1,13 +1,14 @@
 // The command-line scripts, run as `node scripts/<name>` would run them. Fixture
 // editions live in a temporary folder that EXAM_DIR points at, so nothing under
 // exam/ is read or changed unless a test says so.
-import { test } from 'node:test';
+
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { test } from 'node:test';
 import { loadQuestions } from '../scripts/lib/bank.mjs';
-import { tempExam, runScript, single, multi } from './helpers/fixtures.mjs';
+import { multi, runScript, single, tempExam } from './helpers/fixtures.mjs';
 
 const fixture = (t, questions) => {
   const ex = tempExam({ questions });
@@ -16,20 +17,20 @@ const fixture = (t, questions) => {
 };
 
 test('validate passes a clean bank and names the edition', (t) => {
-  const { EXAM_DIR } = fixture(t, { '1.1': [single(), multi()] });
+  const { EXAM_DIR } = fixture(t, { 1.1: [single(), multi()] });
   const r = runScript('validate.mjs', ['2026'], { EXAM_DIR });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /✓ exam\/2026: 2 questions, 0 error\(s\), 0 warning\(s\) \(1 multiple-response\); correct option longest in 0%/);
 });
 
 test('validate fails on errors, and on warnings only with --strict', (t) => {
-  const { EXAM_DIR } = fixture(t, { '1.1': [single({ scenario: 2 }), single({ id: 'claude-1.1-003', stem: 'Another stem entirely', domain: 4 })] });
+  const { EXAM_DIR } = fixture(t, { 1.1: [single({ scenario: 2 }), single({ id: 'claude-1.1-003', stem: 'Another stem entirely', domain: 4 })] });
   const r = runScript('validate.mjs', [], { EXAM_DIR });
   assert.equal(r.status, 1);
   assert.match(r.stdout, /^! 1\.1\.json claude-1\.1-001: scenario 2 is not listed for task 1\.1$/m);
   assert.match(r.stdout, /^✗ 1\.1\.json claude-1\.1-003: domain 4 does not match task 1\.1 \(domain 1\)$/m);
 
-  const warnOnly = fixture(t, { '1.1': [single({ scenario: 2 })] });
+  const warnOnly = fixture(t, { 1.1: [single({ scenario: 2 })] });
   assert.equal(runScript('validate.mjs', [], warnOnly).status, 0);
   const strict = runScript('validate.mjs', ['--strict'], warnOnly);
   assert.equal(strict.status, 1);
@@ -37,7 +38,7 @@ test('validate fails on errors, and on warnings only with --strict', (t) => {
 });
 
 test('validate reports a broken file and stops', (t) => {
-  const { EXAM_DIR } = fixture(t, { '1.1': '[{ broken' });
+  const { EXAM_DIR } = fixture(t, { 1.1: '[{ broken' });
   const r = runScript('validate.mjs', [], { EXAM_DIR });
   assert.equal(r.status, 1);
   assert.match(r.stderr, /✗ 1\.1\.json: invalid JSON/);
@@ -52,7 +53,7 @@ test('scripts explain an unknown edition or an empty exam folder', (t) => {
 });
 
 test('stats prints coverage by domain, scenario and task', (t) => {
-  const { EXAM_DIR } = fixture(t, { '1.1': [single(), multi({ reviewed: '2026-12-01' })] });
+  const { EXAM_DIR } = fixture(t, { 1.1: [single(), multi({ reviewed: '2026-12-01' })] });
   const r = runScript('stats.mjs', [], { EXAM_DIR });
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /^exam\/2026: 2 questions/);
@@ -62,7 +63,7 @@ test('stats prints coverage by domain, scenario and task', (t) => {
 });
 
 test('gaps lists what each task still needs, as text or JSON', (t) => {
-  const { EXAM_DIR } = fixture(t, { '1.1': [single()] });
+  const { EXAM_DIR } = fixture(t, { 1.1: [single()] });
   const text = runScript('stats.mjs', ['--gaps'], { EXAM_DIR });
   assert.equal(text.status, 0, text.stderr);
   assert.match(text.stdout, /^ {2}1\.1 {3}17 {3}S\d×\d+/m);
@@ -110,7 +111,7 @@ test('pick filters by domain, task, scenario and question type', () => {
 });
 
 test('a new edition carries every question forward, marked for review', (t) => {
-  const { EXAM_DIR, dir } = fixture(t, { '1.1': [single({ reviewed: '2026-11-01' }), multi()] });
+  const { EXAM_DIR, dir } = fixture(t, { 1.1: [single({ reviewed: '2026-11-01' }), multi()] });
   const r = runScript('new-edition.mjs', ['2027'], { EXAM_DIR });
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /Created exam\/2027 from 2026: 2 questions carried forward/);
@@ -118,7 +119,13 @@ test('a new edition carries every question forward, marked for review', (t) => {
   assert.equal(bp.edition, '2027');
   assert.match(bp.guideVersion, /^UPDATE ME from the 2027 exam guide \(copied from 2026\)$/);
   const carried = JSON.parse(readFileSync(join(dir, '2027', 'questions', '1.1.json'), 'utf8'));
-  assert.deepEqual(carried.map((q) => [q.reviewed, q.carriedFrom]), [[null, '2026'], [null, '2026']]);
+  assert.deepEqual(
+    carried.map((q) => [q.reviewed, q.carriedFrom]),
+    [
+      [null, '2026'],
+      [null, '2026'],
+    ],
+  );
   assert.match(readFileSync(join(dir, '2027', 'CHANGES.md'), 'utf8'), /Carried forward 2 questions from 2026/);
   assert.ok(existsSync(join(dir, '2027', 'sources', 'README.md')));
 

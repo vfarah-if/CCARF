@@ -1,7 +1,7 @@
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { gridState, reviewStatus, REVIEW_FILTERS, matchesReview, firstIndex, keyToOption, buildAttempt, restoreState } from '../app/lib/session.js';
-import { single, multi } from './helpers/fixtures.mjs';
+import { test } from 'node:test';
+import { buildAttempt, firstIndex, gridState, keyToOption, matchesReview, REVIEW_FILTERS, restoreState, reviewStatus } from '../app/lib/session.js';
+import { multi, single } from './helpers/fixtures.mjs';
 
 const s = single();
 const m = multi();

@@ -1,13 +1,14 @@
 // Builds the site into a temporary folder and checks what the app will fetch.
 // Also guards the rule that keeps GitHub Pages working, that every path in app/
 // is relative, because the demo is served under /CCARF/ rather than at the root.
-import { test, before, after } from 'node:test';
+
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, readdirSync, writeFileSync, existsSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, extname } from 'node:path';
+import { extname, join } from 'node:path';
+import { after, before, test } from 'node:test';
 import { buildSite } from '../scripts/build.mjs';
-import { loadQuestions, loadBlueprint } from '../scripts/lib/bank.mjs';
+import { loadBlueprint, loadQuestions } from '../scripts/lib/bank.mjs';
 import { ROOT } from './helpers/fixtures.mjs';
 
 let out;
@@ -31,7 +32,10 @@ test('the build writes the blueprint, the bank, the study guide and build detail
   const questions = JSON.parse(read('data/questions.json'));
   assert.equal(questions.length, loadQuestions('2026').length);
   assert.equal(built.questions, questions.length);
-  assert.ok(questions.every((q) => !('_file' in q)), 'the file name is internal');
+  assert.ok(
+    questions.every((q) => !('_file' in q)),
+    'the file name is internal',
+  );
   const keys = questions.map((q) => [q.task, q.id]);
   const sorted = [...keys].sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true }) || a[1].localeCompare(b[1], 'en', { numeric: true }));
   assert.deepEqual(keys, sorted, 'ordered by task, then id');

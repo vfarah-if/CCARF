@@ -33,8 +33,7 @@ export function fmtDur(ms) {
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
 }
 
-export const fmtDate = (t) =>
-  new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+export const fmtDate = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 export const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
@@ -42,7 +41,12 @@ export const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 export const joinAnd = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
 // Correct letters as the candidate saw them (order) or as stored (no order).
-export const answerLetters = (q, order) => joinAnd(answerList(q).map((ci) => LETTERS[order ? order.indexOf(ci) : ci]).sort());
+export const answerLetters = (q, order) =>
+  joinAnd(
+    answerList(q)
+      .map((ci) => LETTERS[order ? order.indexOf(ci) : ci])
+      .sort(),
+  );
 
 // The question stem, with "Select two." added to a multiple-response item.
 export const stemHtml = (q) => `${paras(q.stem)}${isMulti(q) ? `<p class="select-n"><strong>${selectLabel(q)}</strong></p>` : ''}`;

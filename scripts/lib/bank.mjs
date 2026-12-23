@@ -1,6 +1,6 @@
 // Shared helpers for reading and writing an exam edition on disk.
-import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
-import { join, dirname, resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -55,11 +55,16 @@ export function loadQuestions(ed) {
 
 export function writeTaskFile(ed, task, questions) {
   const path = join(questionsDir(ed), `${task}.json`);
-  writeFileSync(path, JSON.stringify(questions, null, 2) + '\n');
+  writeFileSync(path, `${JSON.stringify(questions, null, 2)}\n`);
   return path;
 }
 
-export const normalise = (s) => String(s).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+export const normalise = (s) =>
+  String(s)
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 export function shingles(s, n = 3) {
   const w = normalise(s).split(' ');

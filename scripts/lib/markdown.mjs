@@ -5,13 +5,18 @@
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export const slug = (s) =>
-  s.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+  s
+    .toLowerCase()
+    .replace(/<[^>]+>/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 60);
 
 function inline(text) {
   const codes = [];
   let s = esc(text).replace(/`([^`]+)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`);
   s = s
-    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, label, href) => {
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, label, href) => {
       const url = href.replace(/&amp;/g, '&');
       if (/^https:\/\//.test(url)) return `<a href="${esc(url)}" target="_blank" rel="noopener">${label}</a>`;
       if (/^#[a-z0-9-]+$/.test(url)) return `<a href="${url}">${label}</a>`;
@@ -19,6 +24,7 @@ function inline(text) {
     })
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: NUL marks where each code span goes back; escaped Markdown never contains it.
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`);
 }
 
@@ -86,7 +92,11 @@ export function renderMarkdown(src) {
     if (l.startsWith('|')) {
       const rows = [];
       for (; i < lines.length && lines[i].startsWith('|'); i++) rows.push(lines[i]);
-      const cells = (r) => r.replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      const cells = (r) =>
+        r
+          .replace(/^\||\|$/g, '')
+          .split('|')
+          .map((c) => c.trim());
       const head = cells(rows[0]);
       const body = rows.slice(/^\|[\s:|-]+\|$/.test(rows[1] || '') ? 2 : 1).map(cells);
       out.push(

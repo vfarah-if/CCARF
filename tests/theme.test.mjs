@@ -1,10 +1,11 @@
 // theme.js is a plain script that runs as soon as it loads, so each test runs
 // it in a fresh vm context with just the browser objects it touches.
-import { test } from 'node:test';
+
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { test } from 'node:test';
+import vm from 'node:vm';
 import { ROOT } from './helpers/fixtures.mjs';
 
 const FILE = join(ROOT, 'app', 'theme.js');
@@ -21,13 +22,13 @@ function loadTheme({ saved, systemDark = false, blocked = false, button = true }
     setAttribute(k, v) {
       this.attrs[k] = v;
     },
-    addEventListener(type, fn) {
+    addEventListener(_type, fn) {
       this.onclick = fn;
     },
   };
   const media = {
     matches: systemDark,
-    addEventListener(type, fn) {
+    addEventListener(_type, fn) {
       media.onchange = fn;
     },
   };

@@ -1,7 +1,7 @@
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { gaps } from '../scripts/stats.mjs';
-import { blueprint, single, multi } from './helpers/fixtures.mjs';
+import { blueprint, multi, single } from './helpers/fixtures.mjs';
 
 const bp = blueprint();
 const sum = (o) => Object.values(o).reduce((s, n) => s + n, 0);

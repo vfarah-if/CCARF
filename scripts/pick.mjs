@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 // Draws questions for the terminal exam skill, shuffled exactly as the web app does,
 // and prints them as JSON with letters already mapped to the displayed order.
 //
@@ -9,11 +10,11 @@
 //   node scripts/pick.mjs --kind multi        only multiple-response items (or single)
 //   node scripts/pick.mjs --seed 42           repeatable draw
 
-import { resolveEdition, loadBlueprint, loadQuestions } from './lib/bank.mjs';
-import { buildExam, buildPractice } from '../app/lib/select.js';
+import { answerList, isMulti } from '../app/lib/question.js';
 import { seeded } from '../app/lib/random.js';
+import { buildExam, buildPractice } from '../app/lib/select.js';
 import { LETTERS, relabel } from '../app/lib/text.js';
-import { isMulti, answerList } from '../app/lib/question.js';
+import { loadBlueprint, loadQuestions, resolveEdition } from './lib/bank.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(`--${name}`);
@@ -60,12 +61,12 @@ const questions = items.map((item, i) => {
     select: answerList(q).length,
     stem: q.stem,
     options: Object.fromEntries(shown.map((text, pos) => [LETTERS[pos], text])),
-    answer: answerList(q).map((ci) => LETTERS[item.order.indexOf(ci)]).sort(),
+    answer: answerList(q)
+      .map((ci) => LETTERS[item.order.indexOf(ci)])
+      .sort(),
     explanation: relabel(q.explanation, item.order),
     whyWrong: Object.fromEntries(
-      item.order
-        .map((canonical, pos) => [LETTERS[pos], relabel(q.rationale?.[canonical] || '', item.order)])
-        .filter(([, text]) => text),
+      item.order.map((canonical, pos) => [LETTERS[pos], relabel(q.rationale?.[canonical] || '', item.order)]).filter(([, text]) => text),
     ),
   };
 });

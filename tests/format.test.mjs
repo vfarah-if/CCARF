@@ -1,7 +1,7 @@
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { esc, rich, paras, fmtClock, fmtDur, fmtDate, plural, joinAnd, answerLetters, stemHtml } from '../app/lib/format.js';
-import { single, multi } from './helpers/fixtures.mjs';
+import { test } from 'node:test';
+import { answerLetters, esc, fmtClock, fmtDate, fmtDur, joinAnd, paras, plural, rich, stemHtml } from '../app/lib/format.js';
+import { multi, single } from './helpers/fixtures.mjs';
 
 test('escaping covers every character that could open markup', () => {
   assert.equal(esc(`<a href="x" onclick='y'>&</a>`), '&lt;a href=&quot;x&quot; onclick=&#39;y&#39;&gt;&amp;&lt;/a&gt;');

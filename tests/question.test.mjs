@@ -1,9 +1,9 @@
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { answerList, chosenList, selectCount, countWord, isCorrect, isAnswered, toggleChoice } from '../app/lib/question.js';
-import { displayLetter, relabel, RAW_LETTER_REF, LETTERS } from '../app/lib/text.js';
-import { seeded, shuffle, optionOrder } from '../app/lib/random.js';
-import { single, multi } from './helpers/fixtures.mjs';
+import { test } from 'node:test';
+import { answerList, chosenList, countWord, isAnswered, isCorrect, selectCount, toggleChoice } from '../app/lib/question.js';
+import { optionOrder, seeded, shuffle } from '../app/lib/random.js';
+import { displayLetter, LETTERS, RAW_LETTER_REF, relabel } from '../app/lib/text.js';
+import { multi, single } from './helpers/fixtures.mjs';
 
 test('choices and answers read as lists whatever their shape', () => {
   assert.deepEqual(chosenList(undefined), []);
@@ -53,7 +53,10 @@ test('the seeded source is repeatable and stays in [0, 1)', () => {
   const a = seeded(9);
   const b = seeded(9);
   const xs = Array.from({ length: 200 }, () => a());
-  assert.deepEqual(xs.slice(0, 5), Array.from({ length: 5 }, () => b()));
+  assert.deepEqual(
+    xs.slice(0, 5),
+    Array.from({ length: 5 }, () => b()),
+  );
   assert.ok(xs.every((x) => x >= 0 && x < 1));
 });
 

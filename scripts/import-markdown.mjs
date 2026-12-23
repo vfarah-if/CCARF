@@ -2,9 +2,9 @@
 // One-off import of the Legris practice exam (Claude Certification Exam.md)
 // into per-task JSON files. Existing entries are kept, so reviewer fixes
 // survive a re-run; pass --force to overwrite imported questions.
-import { readFileSync, existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ROOT, resolveEdition, loadBlueprint, questionsDir, writeTaskFile } from './lib/bank.mjs';
+import { loadBlueprint, questionsDir, ROOT, resolveEdition, writeTaskFile } from './lib/bank.mjs';
 
 const SOURCE = join(ROOT, 'docs', 'Claude Certification Exam.md');
 const force = process.argv.includes('--force');
@@ -25,8 +25,9 @@ const scenarioOf = new Map(Object.entries(SCENARIO).flatMap(([s, qs]) => qs.map(
 // "Option B", "Options B and C", "(A)" become "Option {B}", "Options {B} and {C}", "({A})".
 function placeholderise(text) {
   return text
-    .replace(/\b(Options?)\s+([A-D](?:(?:\s*,\s*(?:and\s+|or\s+)?|\s+and\s+|\s+or\s+)[A-D]\b)*)/g, (_, word, list) =>
-      `${word} ${list.replace(/\b([A-D])\b/g, '{$1}')}`,
+    .replace(
+      /\b(Options?)\s+([A-D](?:(?:\s*,\s*(?:and\s+|or\s+)?|\s+and\s+|\s+or\s+)[A-D]\b)*)/g,
+      (_, word, list) => `${word} ${list.replace(/\b([A-D])\b/g, '{$1}')}`,
     )
     .replace(/\(([A-D])\)(?!\w)/g, '({$1})');
 }
@@ -78,7 +79,10 @@ for (let i = 0; i < md.length; i++) {
     domain: t.domain,
     task,
     scenario: scenarioOf.get(num),
-    stem: stem.join('\n').replace(/\n{3,}/g, '\n\n').trim(),
+    stem: stem
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim(),
     options,
     answer,
     explanation: placeholderise(expl.join(' ').replace(/\s+/g, ' ').trim()),

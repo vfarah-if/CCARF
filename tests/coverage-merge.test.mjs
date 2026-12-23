@@ -1,8 +1,9 @@
 // The browser tests merge Chrome's coverage snapshots before Node reads them.
 // A merge that over-counts would make the coverage gate meaningless, so these
 // tests pin down that it never reports a block as run unless a run reached it.
-import { test } from 'node:test';
+
 import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { mergeScripts } from './e2e/chrome.mjs';
 
 // A function over offsets 0-100 holding two blocks: 10-20 and 30-40.
@@ -45,7 +46,16 @@ test('runs that all lack block detail add up their call counts', () => {
 });
 
 test('neighbouring pieces with the same count join, and blocks matching the function are dropped', () => {
-  const ranges = merged(script('a.js', fn(4, [[10, 20, 0], [20, 30, 0], [50, 60, 4]])));
+  const ranges = merged(
+    script(
+      'a.js',
+      fn(4, [
+        [10, 20, 0],
+        [20, 30, 0],
+        [50, 60, 4],
+      ]),
+    ),
+  );
   assert.deepEqual(ranges, [
     { startOffset: 0, endOffset: 100, count: 4 },
     { startOffset: 10, endOffset: 30, count: 0 },
@@ -55,7 +65,13 @@ test('neighbouring pieces with the same count join, and blocks matching the func
 test('scripts stay apart and functions are listed outer first', () => {
   const inner = { functionName: 'g', isBlockCoverage: true, ranges: [{ startOffset: 50, endOffset: 60, count: 1 }] };
   const result = mergeScripts([script('a.js', inner, fn(1)), script('b.js', fn(7))]);
-  assert.deepEqual(result.map((s) => s.url), ['a.js', 'b.js']);
-  assert.deepEqual(result[0].functions.map((f) => f.functionName), ['f', 'g']);
+  assert.deepEqual(
+    result.map((s) => s.url),
+    ['a.js', 'b.js'],
+  );
+  assert.deepEqual(
+    result[0].functions.map((f) => f.functionName),
+    ['f', 'g'],
+  );
   assert.equal(result[1].functions[0].ranges[0].count, 7);
 });

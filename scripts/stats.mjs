@@ -2,7 +2,7 @@
 // Coverage report for an edition. --gaps lists what is still needed per task
 // and scenario (the work list for writing new questions); --json prints it as JSON.
 import { pathToFileURL } from 'node:url';
-import { resolveEdition, loadBlueprint, loadQuestions } from './lib/bank.mjs';
+import { loadBlueprint, loadQuestions, resolveEdition } from './lib/bank.mjs';
 
 const isMulti = (q) => Array.isArray(q.answer);
 
@@ -61,7 +61,11 @@ function printGaps(bp, bank, edition, json) {
     const { need, byScenario } = g[t.id];
     sum += need;
     if (need)
-      console.log(`  ${t.id}  ${lpad(need, 3)}   ${Object.entries(byScenario).map(([s, n]) => `S${s}×${n}`).join('  ')}   ${t.title}`);
+      console.log(
+        `  ${t.id}  ${lpad(need, 3)}   ${Object.entries(byScenario)
+          .map(([s, n]) => `S${s}×${n}`)
+          .join('  ')}   ${t.title}`,
+      );
   }
   console.log(`\n  ${sum} in total`);
   const multi = bp.tasks.filter((t) => g[t.id].multiNeed);
@@ -82,7 +86,9 @@ function printStats(bp, bank, edition) {
   for (const d of bp.domains) {
     const have = count((q) => q.domain === d.id);
     const target = bp.tasks.filter((t) => t.domain === d.id).reduce((s, t) => s + t.target, 0);
-    console.log(`  ${pad(`D${d.id} ${d.name}`, 40)}${lpad(have, 4)}${lpad(target, 8)}${lpad(Math.round((100 * have) / bank.length || 0) + '%', 7)}${lpad(d.weight + '%', 8)}`);
+    console.log(
+      `  ${pad(`D${d.id} ${d.name}`, 40)}${lpad(have, 4)}${lpad(target, 8)}${lpad(`${Math.round((100 * have) / bank.length || 0)}%`, 7)}${lpad(`${d.weight}%`, 8)}`,
+    );
   }
 
   console.log('\nScenario                                  have  target  15-question blocks');

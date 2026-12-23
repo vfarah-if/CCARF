@@ -6,15 +6,16 @@
 //
 // Chrome is found automatically (or set CHROME_PATH). Without it these tests are
 // skipped locally and fail in CI, where CI=true.
-import { describe, test, before, after } from 'node:test';
+
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { after, before, describe, test } from 'node:test';
 import { buildSite } from '../../scripts/build.mjs';
 import { createStaticServer } from '../../scripts/serve.mjs';
-import { findChrome, launchChrome, openPage, saveCoverage } from './chrome.mjs';
 import { ROOT } from '../helpers/fixtures.mjs';
+import { findChrome, launchChrome, openPage, saveCoverage } from './chrome.mjs';
 
 const CHROME = findChrome();
 const REQUIRED = process.env.CI === 'true';
@@ -24,7 +25,7 @@ const FONTS = ['*fonts.googleapis.com*', '*fonts.gstatic.com*'];
 // Small helpers installed in every page before the app loads. The tests call
 // them through page.eval(), so each step reads like what a candidate does.
 function pageHelpers() {
-  const t = (window.__t = {
+  const t = {
     $(sel) {
       const el = document.querySelector(sel);
       if (!el) throw new Error(`Nothing matches ${sel}`);
@@ -63,7 +64,8 @@ function pageHelpers() {
       const sel = `input[name=opt][value="${pos}"]`;
       t.set(sel, !t.$(sel).checked);
     },
-  });
+  };
+  window.__t = t;
 }
 
 // A fake Claude host with the artifact database, the viewer's id, the desktop
@@ -274,7 +276,11 @@ describe('the app in a browser', { skip }, () => {
     await s.until(() => __t.has('input[name=review-filter]'));
     assert.equal(await s.text('.hero h1'), 'Not yet a pass: 1 of 10 correct (10%)');
     assert.equal(await s.count('.review article'), 9, 'practice results open on the incorrect answers');
-    for (const [filter, n] of [['all', 10], ['flagged', 1], ['unanswered', 8]]) {
+    for (const [filter, n] of [
+      ['all', 10],
+      ['flagged', 1],
+      ['unanswered', 8],
+    ]) {
       await s.set(`input[name=review-filter][value=${filter}]`);
       assert.equal(await s.count('.review article'), n, filter);
     }
@@ -480,7 +486,10 @@ describe('the app in a browser', { skip }, () => {
 
     await s.set('#f-domain', '2');
     const tasks = await page.eval(() => [...document.querySelectorAll('#f-task option')].map((o) => o.value));
-    assert.ok(tasks.slice(1).every((v) => v.startsWith('2.')), 'tasks follow the chosen domain');
+    assert.ok(
+      tasks.slice(1).every((v) => v.startsWith('2.')),
+      'tasks follow the chosen domain',
+    );
     assert.equal(await page.eval(() => document.activeElement.id), 'f-domain');
     await s.set('#f-task', tasks[1]);
     await s.set('#f-source', 'claude');
@@ -510,7 +519,21 @@ describe('the app in a browser', { skip }, () => {
     const rows = await exported();
     assert.equal(rows.sel, '#bank-list');
     assert.equal(rows.rows.length, questions.filter((q) => Array.isArray(q.answer)).length);
-    assert.deepEqual(Object.keys(rows.rows[0]), ['ID', 'Domain', 'Task', 'Scenario', 'Question', 'Option A', 'Option B', 'Option C', 'Option D', 'Option E', 'Type', 'Answer', 'Explanation']);
+    assert.deepEqual(Object.keys(rows.rows[0]), [
+      'ID',
+      'Domain',
+      'Task',
+      'Scenario',
+      'Question',
+      'Option A',
+      'Option B',
+      'Option C',
+      'Option D',
+      'Option E',
+      'Type',
+      'Answer',
+      'Explanation',
+    ]);
     assert.equal(rows.rows[0].Type, 'Multiple response');
     assert.match(rows.rows[0].Answer, /^[A-E], [A-E]$/);
     await page.eval(() => (location.hash = '#home'));
@@ -577,7 +600,10 @@ describe('the app in a browser', { skip }, () => {
   });
 
   test('a bank that fails to load explains how to run the app', async (t) => {
-    const page = await open(t, '', { intercept: ['*/data/questions.json'], ready: () => document.querySelector('#view h1')?.textContent.includes('did not load') });
+    const page = await open(t, '', {
+      intercept: ['*/data/questions.json'],
+      ready: () => document.querySelector('#view h1')?.textContent.includes('did not load'),
+    });
     assert.match(await steps(page).view(), /The question bank did not load\s*data\/questions\.json: 404\s*Run make serve/);
   });
 

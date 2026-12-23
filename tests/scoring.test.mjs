@@ -1,6 +1,6 @@
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { percent, scaledScore, grade, questionHistory, missedDeck, readiness, domainAccuracy, weakestDomain } from '../app/lib/score.js';
+import { test } from 'node:test';
+import { domainAccuracy, grade, missedDeck, percent, questionHistory, readiness, scaledScore, weakestDomain } from '../app/lib/score.js';
 import { blueprint, single } from './helpers/fixtures.mjs';
 
 const bp = blueprint();
@@ -13,23 +13,35 @@ test('percentages and scaled scores handle an empty session', () => {
 
 test('an item whose question left the bank scores as wrong and unanswered without breaking the tallies', () => {
   const q = single();
-  const g = grade([{ id: 'gone', order: [0, 1, 2, 3], choice: 1 }, { id: q.id, order: [0, 1, 2, 3], choice: 0 }], new Map([[q.id, q]]), bp);
+  const g = grade(
+    [
+      { id: 'gone', order: [0, 1, 2, 3], choice: 1 },
+      { id: q.id, order: [0, 1, 2, 3], choice: 0 },
+    ],
+    new Map([[q.id, q]]),
+    bp,
+  );
   assert.equal(g.correct, 1);
   assert.equal(g.total, 2);
-  assert.deepEqual(g.items.map((i) => i.correct), [false, true]);
+  assert.deepEqual(
+    g.items.map((i) => i.correct),
+    [false, true],
+  );
   assert.equal(g.byDomain[1].total, 1, 'the missing question is not tallied');
   assert.equal(g.passed, false);
 });
 
 test('history orders attempts by finish time and copes with missing fields', () => {
-  const hist = questionHistory([
-    { finishedAt: 5, items: [{ id: 'a', correct: true }] },
-    { items: [{ id: 'a', correct: false }] },
-    { finishedAt: 2 },
-  ]);
+  const hist = questionHistory([{ finishedAt: 5, items: [{ id: 'a', correct: true }] }, { items: [{ id: 'a', correct: false }] }, { finishedAt: 2 }]);
   assert.deepEqual(hist.get('a'), [false, true]);
   // Two rights after a miss clear it; one right is not enough.
-  assert.deepEqual(missedDeck([{ finishedAt: 1, items: [{ id: 'x', correct: false }] }, { finishedAt: 2, items: [{ id: 'x', correct: true }] }]), new Set(['x']));
+  assert.deepEqual(
+    missedDeck([
+      { finishedAt: 1, items: [{ id: 'x', correct: false }] },
+      { finishedAt: 2, items: [{ id: 'x', correct: true }] },
+    ]),
+    new Set(['x']),
+  );
 });
 
 test('readiness ignores practice sessions, short mocks and unknown domains', () => {
@@ -47,7 +59,11 @@ test('readiness ignores practice sessions, short mocks and unknown domains', () 
 
 test('domain accuracy adds up across attempts and skips unknown domains', () => {
   const acc = domainAccuracy(
-    [{ byDomain: { 1: { correct: 2, total: 4 }, 99: { correct: 1, total: 1 } } }, { byDomain: { 1: { correct: 3, total: 4 }, 2: { correct: 1, total: 2 } } }, {}],
+    [
+      { byDomain: { 1: { correct: 2, total: 4 }, 99: { correct: 1, total: 1 } } },
+      { byDomain: { 1: { correct: 3, total: 4 }, 2: { correct: 1, total: 2 } } },
+      {},
+    ],
     bp,
   );
   assert.deepEqual(acc[1], { correct: 5, total: 8 });

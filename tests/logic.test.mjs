@@ -1,11 +1,11 @@
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { seeded, optionOrder } from '../app/lib/random.js';
-import { domainTargets, buildExam, buildPractice } from '../app/lib/select.js';
-import { grade, scaledScore, missedDeck, seenSet, readiness } from '../app/lib/score.js';
-import { relabel, displayLetter } from '../app/lib/text.js';
-import { isMulti, isAnswered, isCorrect, toggleChoice, selectLabel } from '../app/lib/question.js';
+import { test } from 'node:test';
+import { isAnswered, isCorrect, isMulti, selectLabel, toggleChoice } from '../app/lib/question.js';
+import { optionOrder, seeded } from '../app/lib/random.js';
+import { grade, missedDeck, readiness, scaledScore, seenSet } from '../app/lib/score.js';
+import { buildExam, buildPractice, domainTargets } from '../app/lib/select.js';
+import { displayLetter, relabel } from '../app/lib/text.js';
 import { loadQuestions, resolveEdition } from '../scripts/lib/bank.mjs';
 
 const bp = JSON.parse(readFileSync(new URL('../exam/2026/exam.json', import.meta.url)));
@@ -16,8 +16,7 @@ function syntheticBank() {
   for (const s of bp.scenarios)
     for (const d of bp.domains) {
       const task = bp.tasks.find((t) => t.domain === d.id).id;
-      for (let i = 0; i < 6; i++)
-        bank.push({ id: `s${s.id}-d${d.id}-${i}`, scenario: s.id, domain: d.id, task, options: ['a', 'b', 'c', 'd'], answer: i % 4 });
+      for (let i = 0; i < 6; i++) bank.push({ id: `s${s.id}-d${d.id}-${i}`, scenario: s.id, domain: d.id, task, options: ['a', 'b', 'c', 'd'], answer: i % 4 });
     }
   return bank;
 }
@@ -26,7 +25,10 @@ const isPermutation = (order, n) => [...order].sort().join() === [...Array(n).ke
 test('domain targets follow the weights and sum to the exam length', () => {
   const t = domainTargets(bp, 60);
   assert.deepEqual(t, { 1: 16, 2: 11, 3: 12, 4: 12, 5: 9 });
-  assert.equal(Object.values(domainTargets(bp, 37)).reduce((s, v) => s + v, 0), 37);
+  assert.equal(
+    Object.values(domainTargets(bp, 37)).reduce((s, v) => s + v, 0),
+    37,
+  );
 });
 
 test('a mock exam has 60 unique questions from 4 scenarios, 15 each, near the domain weights', () => {
@@ -89,7 +91,10 @@ test('grading maps shuffled choices back to the canonical answer', () => {
   const g = grade(items, byId, bp);
   assert.equal(g.correct, 2);
   assert.equal(g.unanswered, 1);
-  assert.deepEqual(g.items.map((i) => i.correct), [true, true, false, false]);
+  assert.deepEqual(
+    g.items.map((i) => i.correct),
+    [true, true, false, false],
+  );
   assert.equal(g.byDomain[1].total, 4);
 });
 
@@ -144,7 +149,10 @@ test('grading mixes single-answer and multiple-response items', () => {
 
 test('practice can draw one question type only', () => {
   const bank = [...syntheticBank(), multiQ];
-  assert.deepEqual(buildPractice(bank, { kind: 'multi', count: 50, rng: seeded(3) }).items.map((i) => i.id), ['m1']);
+  assert.deepEqual(
+    buildPractice(bank, { kind: 'multi', count: 50, rng: seeded(3) }).items.map((i) => i.id),
+    ['m1'],
+  );
   const single = buildPractice(bank, { kind: 'single', count: 500, rng: seeded(3) }).items;
   assert.equal(single.length, bank.length - 1);
   assert.equal(buildPractice(bank, { count: 500, rng: seeded(3) }).items.length, bank.length);

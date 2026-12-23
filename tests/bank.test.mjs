@@ -1,20 +1,20 @@
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { test } from 'node:test';
 import {
   EXAM_DIR,
   editions,
-  resolveEdition,
+  jaccard,
   loadBlueprint,
   loadQuestionFiles,
   loadQuestions,
-  writeTaskFile,
   normalise,
+  resolveEdition,
   shingles,
-  jaccard,
+  writeTaskFile,
 } from '../scripts/lib/bank.mjs';
-import { tempExam, single } from './helpers/fixtures.mjs';
+import { single, tempExam } from './helpers/fixtures.mjs';
 
 // The loaders join an edition name onto EXAM_DIR, so a relative path reaches a temporary edition.
 const editionIn = (dir) => relative(EXAM_DIR, join(dir, '2026'));
@@ -28,17 +28,26 @@ test('editions are the folders with an exam.json, newest last', () => {
 });
 
 test('question files load in task order and carry their file name', (t) => {
-  const ex = tempExam({ questions: { '1.10': [single({ id: 'b' })], '1.2': [single({ id: 'a' })] } });
+  const ex = tempExam({ questions: { '1.10': [single({ id: 'b' })], 1.2: [single({ id: 'a' })] } });
   t.after(ex.cleanup);
   writeFileSync(join(ex.dir, '2026', 'questions', 'notes.txt'), 'ignored');
   const ed = editionIn(ex.dir);
-  assert.deepEqual(loadQuestionFiles(ed).map((f) => f.file), ['1.2.json', '1.10.json']);
-  assert.deepEqual(loadQuestions(ed).map((q) => [q.id, q._file]), [['a', '1.2.json'], ['b', '1.10.json']]);
+  assert.deepEqual(
+    loadQuestionFiles(ed).map((f) => f.file),
+    ['1.2.json', '1.10.json'],
+  );
+  assert.deepEqual(
+    loadQuestions(ed).map((q) => [q.id, q._file]),
+    [
+      ['a', '1.2.json'],
+      ['b', '1.10.json'],
+    ],
+  );
   assert.equal(loadBlueprint(ed).edition, '2026');
 });
 
 test('a broken question file names itself', (t) => {
-  const ex = tempExam({ questions: { '1.1': '{ not json' } });
+  const ex = tempExam({ questions: { 1.1: '{ not json' } });
   t.after(ex.cleanup);
   assert.throws(() => loadQuestionFiles(editionIn(ex.dir)), /^Error: 1\.1\.json: invalid JSON/);
   writeFileSync(join(ex.dir, '2026', 'questions', '1.1.json'), '{"id": "x"}');

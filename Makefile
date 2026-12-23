@@ -1,5 +1,6 @@
 # CCAR-F practice exam. Run `make` to list the commands.
-# Needs Node 22.8 or later (and Google Chrome for the browser tests); nothing to install.
+# Needs Node 22.8 or later (and Google Chrome for the browser tests). Serving, building
+# and testing install nothing; lint, format and check install Biome from package-lock.json.
 # On Windows, use make.ps1 instead (same commands); keep the two in step.
 
 EDITION ?= $(shell ls -1 exam | sort | tail -1)
@@ -16,8 +17,14 @@ COVERAGE_MIN ?= 90
 COVERAGE = --experimental-test-coverage --test-coverage-include='app/**' --test-coverage-include='scripts/**' \
 	--test-coverage-lines=$(COVERAGE_MIN) --test-coverage-branches=$(COVERAGE_MIN) --test-coverage-functions=$(COVERAGE_MIN)
 
+# Biome, the linter and formatter, is the one dev dependency, pinned in package-lock.json.
+# npm writes node_modules/.package-lock.json on every install, so it is newer than the
+# lockfile until the lockfile changes. --ignore-scripts keeps package install scripts from running.
+BIOME = $(NODE) node_modules/@biomejs/biome/bin/biome
+DEPS = node_modules/.package-lock.json
+
 .DEFAULT_GOAL := help
-.PHONY: help serve build validate check stats gaps test test-e2e test-all coverage import mindmap new-edition publish clean
+.PHONY: help serve build validate check lint format stats gaps test test-e2e test-all coverage import mindmap new-edition publish clean
 
 help: ## List the commands
 	@printf "CCAR-F practice exam (edition $(EDITION))\n\n"
@@ -33,8 +40,17 @@ build: validate ## Assemble dist/ (app, question bank, study guide) for EDITION
 validate: ## Check the question bank; errors fail, warnings advise
 	@$(RUN) scripts/validate.mjs
 
-check: coverage ## Every test with the coverage gate, plus strict validation; must pass before publishing
+check: lint coverage ## Lint, every test with the coverage gate, then strict validation; must pass before publishing
 	@$(RUN) scripts/validate.mjs --strict
+
+lint: $(DEPS) ## Lint and check formatting with Biome; changes nothing, fails on any problem
+	@$(BIOME) ci .
+
+format: $(DEPS) ## Format the code and apply Biome's safe fixes
+	@$(BIOME) check --write .
+
+$(DEPS): package-lock.json
+	npm ci --ignore-scripts --no-audit --no-fund
 
 stats: ## Coverage per domain, task and scenario, and unique mocks available
 	@$(RUN) scripts/stats.mjs

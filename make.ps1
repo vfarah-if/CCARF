@@ -4,8 +4,10 @@
 
 .DESCRIPTION
     Runs the same commands as `make` does on macOS and Linux. Run it with no
-    arguments to list them. Needs Node.js 22.8 or later; nothing to install.
-    The browser tests also need Google Chrome.
+    arguments to list them. Needs Node.js 22.8 or later, and Google Chrome for
+    the browser tests. Serving, building and testing install nothing; lint,
+    format and check install Biome, the linter and formatter, with npm from
+    package-lock.json.
     Works in Windows PowerShell 5.1 and PowerShell 7. Keep it in step with
     the Makefile when a target is added or changed.
 
@@ -25,7 +27,7 @@
 param(
     # The command to run. Press Tab after .\make.ps1 to cycle through them.
     [Parameter(Position = 0)]
-    [ValidateSet('help', 'serve', 'build', 'validate', 'check', 'stats', 'gaps', 'test', 'test-e2e', 'test-all', 'coverage', 'import', 'mindmap', 'new-edition', 'publish', 'clean')]
+    [ValidateSet('help', 'serve', 'build', 'validate', 'check', 'lint', 'format', 'stats', 'gaps', 'test', 'test-e2e', 'test-all', 'coverage', 'import', 'mindmap', 'new-edition', 'publish', 'clean')]
     [string]$Command = 'help',
 
     # The year for new-edition, for example 2027.
@@ -53,7 +55,9 @@ $Commands = [ordered]@{
     'serve'       = 'Build, then run the app at http://localhost:8080 (-Port 8091 to change)'
     'build'       = 'Assemble dist/ (app, question bank, study guide) for the edition'
     'validate'    = 'Check the question bank; errors fail, warnings advise'
-    'check'       = 'Every test with the coverage gate, plus strict validation; must pass before publishing'
+    'check'       = 'Lint, every test with the coverage gate, then strict validation; must pass before publishing'
+    'lint'        = 'Lint and check formatting with Biome; changes nothing, fails on any problem'
+    'format'      = "Format the code and apply Biome's safe fixes"
     'stats'       = 'Coverage per domain, task and scenario, and unique mocks available'
     'gaps'        = 'Questions still needed, per task and scenario'
     'test'        = 'Unit tests: app logic, storage, theme, build scripts and validator (no browser)'
@@ -139,7 +143,28 @@ function Invoke-Tests([string[]]$Folders, [switch]$Coverage) {
     Invoke-Node @arguments
 }
 
+# Biome is the one dev dependency, pinned in package-lock.json. npm writes
+# node_modules/.package-lock.json on every install, so it is newer than the lockfile
+# until the lockfile changes. --ignore-scripts keeps package install scripts from running.
+function Install-Biome {
+    $installed = Join-Path $PSScriptRoot 'node_modules/.package-lock.json'
+    $lock = Join-Path $PSScriptRoot 'package-lock.json'
+    if ((Test-Path $installed) -and (Get-Item $installed).LastWriteTime -ge (Get-Item $lock).LastWriteTime) { return }
+    if (-not (Get-Command 'npm' -ErrorAction SilentlyContinue)) {
+        Write-Host 'npm was not found. It comes with Node.js; reinstall Node.js 22.8 or later, then open a new terminal.' -ForegroundColor Red
+        exit 1
+    }
+    & npm ci --ignore-scripts --no-audit --no-fund
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+}
+
+function Invoke-Biome {
+    Install-Biome
+    Invoke-Node 'node_modules/@biomejs/biome/bin/biome' @args
+}
+
 function Invoke-Check {
+    Invoke-Biome 'ci' '.'
     Invoke-Tests -Folders 'tests', 'tests/e2e' -Coverage
     Invoke-Validate '--strict'
 }
@@ -162,6 +187,8 @@ try {
         'build' { Invoke-Build }
         'validate' { Invoke-Validate }
         'check' { Invoke-Check }
+        'lint' { Invoke-Biome 'ci' '.' }
+        'format' { Invoke-Biome 'check' '--write' '.' }
         'stats' { Invoke-Node 'scripts/stats.mjs' }
         'gaps' { Invoke-Node 'scripts/stats.mjs' '--gaps' }
         'test' { Invoke-Tests -Folders 'tests' }

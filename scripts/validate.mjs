@@ -3,9 +3,9 @@
 // (pass --strict to fail on them too). validateBank() holds every rule so the
 // tests can check each one without touching the real bank.
 import { pathToFileURL } from 'node:url';
-import { resolveEdition, loadBlueprint, loadQuestions, normalise, shingles, jaccard } from './lib/bank.mjs';
+import { answerList, isMulti } from '../app/lib/question.js';
 import { RAW_LETTER_REF } from '../app/lib/text.js';
-import { isMulti, answerList } from '../app/lib/question.js';
+import { jaccard, loadBlueprint, loadQuestions, normalise, resolveEdition, shingles } from './lib/bank.mjs';
 
 // Multiple-response items: the exam guide says each states how many to select; the option count is our convention.
 const SELECT_IN_STEM = /\b(select|choose|pick)\s+(two|three|2|3)\b/i;
@@ -57,8 +57,7 @@ export function validateBank(bp, bank) {
     if (new Set(q.options.map(normalise)).size !== nOpt) err('options are not distinct');
     if (many) {
       const a = q.answer;
-      if (!a.every((i) => Number.isInteger(i) && i >= 0 && i < nOpt) || new Set(a).size !== a.length)
-        err('answer must be distinct option indices');
+      if (!a.every((i) => Number.isInteger(i) && i >= 0 && i < nOpt) || new Set(a).size !== a.length) err('answer must be distinct option indices');
       else if (a.length !== multi.select) err(`multiple-response answer must list exactly ${multi.select} indices`);
       else if (a.some((v, i) => i && v <= a[i - 1])) err('multiple-response answer must be sorted ascending');
       if (SELECT_IN_STEM.test(q.stem || '')) err('stem states the selection count; the app adds "Select two." itself');
@@ -70,8 +69,7 @@ export function validateBank(bp, bank) {
     if (!rationale || rationale.length !== nOpt) err(`rationale must be an array of ${nOpt} strings`);
     else {
       if ([...correctSet].some((i) => isText(rationale[i]))) err('rationale for a correct option must be empty (use explanation)');
-      if (q.source === 'claude' && rationale.some((r, i) => !correctSet.has(i) && !isText(r)))
-        err('every wrong option needs a rationale');
+      if (q.source === 'claude' && rationale.some((r, i) => !correctSet.has(i) && !isText(r))) err('every wrong option needs a rationale');
     }
 
     for (const [field, text] of [['explanation', q.explanation], ...(rationale || []).map((r, i) => [`rationale[${i}]`, r])]) {
@@ -117,8 +115,7 @@ export function validateBank(bp, bank) {
   }
 
   const longestRate = singles ? longest / singles : 0;
-  if (longestRate > 0.35)
-    warnings.push(`correct option is the longest in ${Math.round(100 * longestRate)}% of questions (aim for 35% or less; chance is 25%)`);
+  if (longestRate > 0.35) warnings.push(`correct option is the longest in ${Math.round(100 * longestRate)}% of questions (aim for 35% or less; chance is 25%)`);
 
   return { errors, warnings, singles, longestRate };
 }

@@ -1,11 +1,11 @@
-import { buildExam, buildPractice, searchBank } from './lib/select.js';
-import { grade, missedDeck, seenSet, readiness, percent, domainAccuracy, weakestDomain } from './lib/score.js';
-import { relabel, LETTERS } from './lib/text.js';
+import { answerLetters, esc, fmtClock, fmtDate, fmtDur, plural, rich, stemHtml } from './lib/format.js';
+import { answerList, chosenList, countWord, isAnswered, isCorrect, isMulti, selectCount, toggleChoice } from './lib/question.js';
 import { optionOrder } from './lib/random.js';
+import { domainAccuracy, grade, missedDeck, percent, readiness, seenSet, weakestDomain } from './lib/score.js';
+import { buildExam, buildPractice, searchBank } from './lib/select.js';
+import { buildAttempt, firstIndex, gridState, keyToOption, matchesReview, REVIEW_FILTERS, restoreState, reviewStatus } from './lib/session.js';
+import { LETTERS, relabel } from './lib/text.js';
 import { createStore } from './store.js';
-import { isMulti, answerList, chosenList, isAnswered, isCorrect, toggleChoice, countWord, selectCount } from './lib/question.js';
-import { esc, rich, fmtClock, fmtDur, fmtDate, plural, answerLetters, stemHtml } from './lib/format.js';
-import { gridState, reviewStatus, REVIEW_FILTERS, matchesReview, firstIndex, keyToOption, buildAttempt, restoreState } from './lib/session.js';
 
 {
   // ---------- helpers ----------
@@ -37,7 +37,17 @@ import { gridState, reviewStatus, REVIEW_FILTERS, matchesReview, firstIndex, key
     result: null,
     reviewFilter: 'all',
     scenarioOpen: true,
-    practice: { domains: [], scenarios: [], tasks: [], count: 20, prefer: 'mixed', kind: 'all', feedback: 'each', timed: false, ...readPref('ccaf.practice', {}) },
+    practice: {
+      domains: [],
+      scenarios: [],
+      tasks: [],
+      count: 20,
+      prefer: 'mixed',
+      kind: 'all',
+      feedback: 'each',
+      timed: false,
+      ...readPref('ccaf.practice', {}),
+    },
     bankView: { domain: '', task: '', scenario: '', source: '', kind: '', q: '', reveal: false, shown: 25 },
     optNote: null,
   };
@@ -92,9 +102,11 @@ import { gridState, reviewStatus, REVIEW_FILTERS, matchesReview, firstIndex, key
         const p = percent(t.correct, t.total);
         return `<div class="bar"><span>D${d.id} ${esc(d.short)}</span>
           <span class="track" aria-hidden="true"><span class="fill ${t.total && p < mark ? 'low' : ''}" style="width:${t.total ? p : 0}%"></span><span class="mark" style="left:${mark}%"></span></span>
-          <span class="num">${t.total ? p + '%' : '–'}</span></div>`;
+          <span class="num">${t.total ? `${p}%` : '–'}</span></div>`;
       })
-      .join('')}</div><p class="small muted">The line marks ${mark}%, roughly the pass mark. ${S.bp.domains.length} domains weighted ${S.bp.domains.map((d) => d.weight + '%').join(' / ')}.</p>`;
+      .join(
+        '',
+      )}</div><p class="small muted">The line marks ${mark}%, roughly the pass mark. ${S.bp.domains.length} domains weighted ${S.bp.domains.map((d) => `${d.weight}%`).join(' / ')}.</p>`;
   }
 
   function readinessHtml() {
@@ -107,7 +119,7 @@ import { gridState, reviewStatus, REVIEW_FILTERS, matchesReview, firstIndex, key
     const missed = missedDeck(attempts()).size;
     return `<ul class="checks">
       <li class="${r.mocks.length === r.streak && atTarget === r.streak ? 'ok' : ''}">Last ${r.streak} mocks at ${r.mockScaled}+ (${atTarget} of ${r.streak} so far)</li>
-      <li class="${r.mocks.length && !weak.length ? 'ok' : ''}">Every domain at ${r.domainPct}%+ across those mocks${weak.length && r.mocks.length ? ` (work on ${weak.map((d) => 'D' + d.id).join(', ')})` : ''}</li>
+      <li class="${r.mocks.length && !weak.length ? 'ok' : ''}">Every domain at ${r.domainPct}%+ across those mocks${weak.length && r.mocks.length ? ` (work on ${weak.map((d) => `D${d.id}`).join(', ')})` : ''}</li>
       <li class="${missed === 0 && attempts().length ? 'ok' : ''}">Missed deck cleared (${plural(missed, 'question')} waiting)</li>
     </ul>
     <p class="small" style="margin-top:10px">${r.ready ? '<strong>You meet the readiness target. Book the exam while it is fresh.</strong>' : 'Meet all three before booking the real exam.'}</p>`;
@@ -116,7 +128,7 @@ import { gridState, reviewStatus, REVIEW_FILTERS, matchesReview, firstIndex, key
   // ---------- navigation ----------
   function markNav(name) {
     for (const a of $$('#nav a')) {
-      if (a.getAttribute('href') === '#' + name) a.setAttribute('aria-current', 'page');
+      if (a.getAttribute('href') === `#${name}`) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     }
   }
@@ -195,7 +207,16 @@ import { gridState, reviewStatus, REVIEW_FILTERS, matchesReview, firstIndex, key
   // ---------- practice setup ----------
   function practicePool(p = S.practice) {
     const list = attempts();
-    return buildPractice(S.questions, { seen: seenSet(list), missed: missedDeck(list), domains: p.domains, tasks: p.tasks, scenarios: p.scenarios, prefer: p.prefer, kind: p.kind, count: 9999 }).items.length;
+    return buildPractice(S.questions, {
+      seen: seenSet(list),
+      missed: missedDeck(list),
+      domains: p.domains,
+      tasks: p.tasks,
+      scenarios: p.scenarios,
+      prefer: p.prefer,
+      kind: p.kind,
+      count: 9999,
+    }).items.length;
   }
 
   function renderPractice() {
@@ -288,7 +309,19 @@ import { gridState, reviewStatus, REVIEW_FILTERS, matchesReview, firstIndex, key
 
   function beginSession({ mode, scenarios, items, limitMs, settings }) {
     const now = Date.now();
-    S.session = { id: newId(), mode, scenarios, items, limitMs, deadline: limitMs ? now + limitMs : null, startedAt: now, settings, index: 0, screen: 'question', updatedAt: now };
+    S.session = {
+      id: newId(),
+      mode,
+      scenarios,
+      items,
+      limitMs,
+      deadline: limitMs ? now + limitMs : null,
+      startedAt: now,
+      settings,
+      index: 0,
+      screen: 'question',
+      updatedAt: now,
+    };
     S.result = null;
     persist();
     route();
@@ -455,7 +488,10 @@ import { gridState, reviewStatus, REVIEW_FILTERS, matchesReview, firstIndex, key
     const un = s.items.filter((i) => !answeredItem(i)).length;
     const part = s.items.filter(partialItem).length;
     const fl = s.items.filter((i) => i.flagged).length;
-    const warn = un || fl ? `<p>You have ${plural(un, 'unanswered question')}${partNote(part)} and ${plural(fl, 'flagged question')}. Unanswered questions count as incorrect, including any where fewer options are selected than the question asks for.</p>` : '<p>Every question is answered.</p>';
+    const warn =
+      un || fl
+        ? `<p>You have ${plural(un, 'unanswered question')}${partNote(part)} and ${plural(fl, 'flagged question')}. Unanswered questions count as incorrect, including any where fewer options are selected than the question asks for.</p>`
+        : '<p>Every question is answered.</p>';
     const ok = await dialog(s.mode === 'exam' ? 'Submit your exam?' : 'Finish this session?', warn, [
       { label: 'Keep working', value: false },
       { label: s.mode === 'exam' ? 'Submit exam' : 'Finish', value: true, kind: 'go' },
@@ -526,17 +562,30 @@ import { gridState, reviewStatus, REVIEW_FILTERS, matchesReview, firstIndex, key
         </div>
       </section>
       <section class="band"><div class="wrap">
-        ${isExam ? `<h2>By scenario</h2><div class="scroll"><table class="stack"><thead><tr><th>Scenario</th><th class="num">Correct</th><th class="num">Score</th></tr></thead><tbody>
-          ${a.scenarios.map((id) => { const t = a.byScenario[id] || { correct: 0, total: 0 }; return `<tr><td>${esc(scenario(id)?.name)}</td><td class="num">${t.correct} / ${t.total}</td><td class="num">${percent(t.correct, t.total)}%</td></tr>`; }).join('')}
-          </tbody></table></div>` : ''}
+        ${
+          isExam
+            ? `<h2>By scenario</h2><div class="scroll"><table class="stack"><thead><tr><th>Scenario</th><th class="num">Correct</th><th class="num">Score</th></tr></thead><tbody>
+          ${a.scenarios
+            .map((id) => {
+              const t = a.byScenario[id] || { correct: 0, total: 0 };
+              return `<tr><td>${esc(scenario(id)?.name)}</td><td class="num">${t.correct} / ${t.total}</td><td class="num">${percent(t.correct, t.total)}%</td></tr>`;
+            })
+            .join('')}
+          </tbody></table></div>`
+            : ''
+        }
         <details style="margin-top:18px"><summary><strong>By task</strong> <span class="muted small">(30 task statements)</span></summary>
           <div class="scroll"><table class="stack"><thead><tr><th>Task</th><th class="num">Correct</th></tr></thead><tbody>
-          ${S.bp.tasks.filter((t) => a.byTask[t.id]?.total).map((t) => `<tr><td>${esc(t.id)} ${esc(t.title)}</td><td class="num">${a.byTask[t.id].correct} / ${a.byTask[t.id].total}</td></tr>`).join('')}
+          ${S.bp.tasks
+            .filter((t) => a.byTask[t.id]?.total)
+            .map((t) => `<tr><td>${esc(t.id)} ${esc(t.title)}</td><td class="num">${a.byTask[t.id].correct} / ${a.byTask[t.id].total}</td></tr>`)
+            .join('')}
           </tbody></table></div></details>
         <h2 style="margin-top:32px">Answer review</h2>
-        <div class="chips" role="group" aria-label="Filter the review">${REVIEW_FILTERS
-          .map((f) => `<label class="chip"><input type="radio" name="review-filter" value="${f}" ${S.reviewFilter === f ? 'checked' : ''}> ${f[0].toUpperCase() + f.slice(1)} (${counts[f]})</label>`)
-          .join('')}</div>
+        <div class="chips" role="group" aria-label="Filter the review">${REVIEW_FILTERS.map(
+          (f) =>
+            `<label class="chip"><input type="radio" name="review-filter" value="${f}" ${S.reviewFilter === f ? 'checked' : ''}> ${f[0].toUpperCase() + f.slice(1)} (${counts[f]})</label>`,
+        ).join('')}</div>
         <div class="review" style="margin-top:18px">${shown.length ? shown.map(({ it, n, q }) => reviewArticle(it, n, q)).join('') : '<p class="muted">Nothing to show for this filter.</p>'}</div>
       </div></section>`;
   }
@@ -583,7 +632,10 @@ import { gridState, reviewStatus, REVIEW_FILTERS, matchesReview, firstIndex, key
         <form id="bank-form" class="filters">
           <input id="f-q" class="span-all" type="search" placeholder="Search, e.g. stop_reason" value="${esc(v.q)}" aria-label="Search">
           <select id="f-domain" aria-label="Domain">${opt('', 'All domains', v.domain)}${S.bp.domains.map((d) => opt(d.id, `D${d.id} ${d.short}`, v.domain)).join('')}</select>
-          <select id="f-task" aria-label="Task">${opt('', 'All tasks', v.task)}${S.bp.tasks.filter((t) => !v.domain || t.domain === Number(v.domain)).map((t) => opt(t.id, `${t.id} ${t.title}`, v.task)).join('')}</select>
+          <select id="f-task" aria-label="Task">${opt('', 'All tasks', v.task)}${S.bp.tasks
+            .filter((t) => !v.domain || t.domain === Number(v.domain))
+            .map((t) => opt(t.id, `${t.id} ${t.title}`, v.task))
+            .join('')}</select>
           <select id="f-scenario" aria-label="Scenario">${opt('', 'All scenarios', v.scenario)}${S.bp.scenarios.map((s) => opt(s.id, s.name, v.scenario)).join('')}</select>
           <select id="f-source" aria-label="Source">${opt('', 'All sources', v.source)}${opt('legris', 'Original practice exam', v.source)}${opt('claude', 'Written with Claude', v.source)}</select>
           <select id="f-kind" aria-label="Question type">${opt('', 'Both question types', v.kind)}${opt('single', 'Single answer', v.kind)}${opt('multi', 'Multiple response', v.kind)}</select>
@@ -621,12 +673,20 @@ import { gridState, reviewStatus, REVIEW_FILTERS, matchesReview, firstIndex, key
             <button type="button" class="ghost" data-act="quick" data-prefer="missed" data-n="${Math.min(40, missed.size)}" ${missed.size ? '' : 'disabled'}>Practise them</button></div>
         </div>
         <h2 style="margin-top:32px">Sessions</h2>
-        ${list.length ? `<div class="scroll"><table class="stack"><thead><tr><th>When</th><th>Session</th><th class="num">Score</th><th>Result</th><th class="num">Correct</th><th class="num">Time</th><th></th></tr></thead><tbody>
-          ${list.map((a) => `<tr><td>${esc(fmtDate(a.finishedAt))}</td><td>${esc(a.label)}</td><td class="num">${a.scaled}</td>
+        ${
+          list.length
+            ? `<div class="scroll"><table class="stack"><thead><tr><th>When</th><th>Session</th><th class="num">Score</th><th>Result</th><th class="num">Correct</th><th class="num">Time</th><th></th></tr></thead><tbody>
+          ${list
+            .map(
+              (a) => `<tr><td>${esc(fmtDate(a.finishedAt))}</td><td>${esc(a.label)}</td><td class="num">${a.scaled}</td>
             <td><span class="pill ${a.passed ? 'pass' : 'fail'}">${a.passed ? 'Pass' : 'Below pass'}</span></td>
             <td class="num">${a.correct} / ${a.total}</td><td class="num">${fmtDur(a.durationMs)}</td>
-            <td><div class="row"><button type="button" class="ghost" data-act="open-attempt" data-id="${esc(a.id)}">Review</button><button type="button" class="ghost" data-act="delete-attempt" data-id="${esc(a.id)}" aria-label="Delete this session">Delete</button></div></td></tr>`).join('')}
-          </tbody></table></div>` : '<p class="muted">Your mock exams and practice sessions will be listed here.</p><button type="button" data-act="start-exam">Start a mock exam</button>'}
+            <td><div class="row"><button type="button" class="ghost" data-act="open-attempt" data-id="${esc(a.id)}">Review</button><button type="button" class="ghost" data-act="delete-attempt" data-id="${esc(a.id)}" aria-label="Delete this session">Delete</button></div></td></tr>`,
+            )
+            .join('')}
+          </tbody></table></div>`
+            : '<p class="muted">Your mock exams and practice sessions will be listed here.</p><button type="button" data-act="start-exam">Start a mock exam</button>'
+        }
       </div></section>`;
   }
 
@@ -670,12 +730,23 @@ import { gridState, reviewStatus, REVIEW_FILTERS, matchesReview, firstIndex, key
       const ok = await dialog(
         'Start a mock exam?',
         `<p>${S.bp.exam.questions} questions from ${S.bp.exam.scenariosPerExam} random scenarios, ${testMinutes || S.bp.exam.minutes} minutes. The clock keeps running if you leave, and the exam submits itself when time runs out. You can move back and forth and flag questions. Answers are revealed only after you submit.</p>`,
-        [{ label: 'Not now', value: false }, { label: 'Start the clock', value: true, kind: 'go' }],
+        [
+          { label: 'Not now', value: false },
+          { label: 'Start the clock', value: true, kind: 'go' },
+        ],
       );
       if (ok) startExam();
     } else if (act === 'quick') {
       const n = Number(b.dataset.n) || 20;
-      const opts = { count: n, prefer: b.dataset.prefer || 'mixed', domains: b.dataset.domain ? [Number(b.dataset.domain)] : [], tasks: [], scenarios: [], feedback: 'each', timed: false };
+      const opts = {
+        count: n,
+        prefer: b.dataset.prefer || 'mixed',
+        domains: b.dataset.domain ? [Number(b.dataset.domain)] : [],
+        tasks: [],
+        scenarios: [],
+        feedback: 'each',
+        timed: false,
+      };
       opts.label = opts.prefer === 'missed' ? 'Missed questions' : opts.domains.length ? `Practice, D${opts.domains[0]}` : `Practice, ${n} questions`;
       startPractice(opts);
     } else if (act === 'home') {
@@ -683,7 +754,10 @@ import { gridState, reviewStatus, REVIEW_FILTERS, matchesReview, firstIndex, key
       location.hash = '#home';
       route();
     } else if (act === 'retry-wrong') {
-      startFromIds(S.result.items.filter((i) => !i.correct).map((i) => i.id), 'Missed in last session');
+      startFromIds(
+        S.result.items.filter((i) => !i.correct).map((i) => i.id),
+        'Missed in last session',
+      );
     } else if (act === 'open-attempt') {
       S.result = attempts().find((a) => a.id === b.dataset.id) || null;
       S.reviewFilter = 'incorrect';
@@ -756,7 +830,15 @@ import { gridState, reviewStatus, REVIEW_FILTERS, matchesReview, firstIndex, key
     } else if (t.closest('#bank-form')) {
       const v = S.bankView;
       const domainChanged = t.id === 'f-domain';
-      Object.assign(v, { domain: $('#f-domain').value, task: domainChanged ? '' : $('#f-task').value, scenario: $('#f-scenario').value, source: $('#f-source').value, kind: $('#f-kind').value, reveal: $('#f-reveal').checked, shown: 25 });
+      Object.assign(v, {
+        domain: $('#f-domain').value,
+        task: domainChanged ? '' : $('#f-task').value,
+        scenario: $('#f-scenario').value,
+        source: $('#f-source').value,
+        kind: $('#f-kind').value,
+        reveal: $('#f-reveal').checked,
+        shown: 25,
+      });
       if (domainChanged) {
         renderBank();
         $('#f-domain').focus();
@@ -795,7 +877,7 @@ import { gridState, reviewStatus, REVIEW_FILTERS, matchesReview, firstIndex, key
 
   document.addEventListener('keydown', (e) => {
     const s = S.session;
-    if (!s || s.screen !== 'question' || !$('#dialog').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (s?.screen !== 'question' || !$('#dialog').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.target.matches('input[type=search], input[type=number], select, textarea')) return;
     const k = e.key.toLowerCase();
     const pos = keyToOption(k, current().order.length);
@@ -830,7 +912,9 @@ import { gridState, reviewStatus, REVIEW_FILTERS, matchesReview, firstIndex, key
         Question: q.stem,
         ...Object.fromEntries(q.options.map((o, i) => [`Option ${LETTERS[i]}`, o])),
         Type: isMulti(q) ? 'Multiple response' : 'Single answer',
-        Answer: answerList(q).map((i) => LETTERS[i]).join(', '),
+        Answer: answerList(q)
+          .map((i) => LETTERS[i])
+          .join(', '),
         Explanation: relabel(q.explanation),
       })),
     );
@@ -890,7 +974,12 @@ import { gridState, reviewStatus, REVIEW_FILTERS, matchesReview, firstIndex, key
 
   async function start(hot = {}) {
     try {
-      const [bp, questions, guide, build] = await Promise.all([load('data/exam.json'), load('data/questions.json'), load('data/guide.json').catch(() => null), load('data/build.json').catch(() => null)]);
+      const [bp, questions, guide, build] = await Promise.all([
+        load('data/exam.json'),
+        load('data/questions.json'),
+        load('data/guide.json').catch(() => null),
+        load('data/build.json').catch(() => null),
+      ]);
       Object.assign(S, { bp, questions, guide, build, byId: new Map(questions.map((q) => [q.id, q])) });
     } catch (err) {
       view.innerHTML = `<section class="band"><div class="narrow"><h1>The question bank did not load</h1><p>${esc(err.message)}</p><p class="muted">Run <code>make serve</code> and open the address it prints; opening index.html directly from disk cannot load the data files.</p></div></section>`;
@@ -921,7 +1010,15 @@ import { gridState, reviewStatus, REVIEW_FILTERS, matchesReview, firstIndex, key
         const resume = await dialog(
           expired ? 'An unfinished exam ran out of time' : 'Resume your unfinished session?',
           `<p>${esc(saved.settings?.label)} started ${esc(fmtDate(saved.startedAt))}, ${saved.items.filter(answeredItem).length} of ${saved.items.length} answered.${expired ? ' It will be scored with the answers given.' : ''}</p>`,
-          expired ? [{ label: 'Discard', value: 'discard' }, { label: 'Score it', value: 'score', kind: 'go' }] : [{ label: 'Discard', value: 'discard' }, { label: 'Resume', value: 'resume', kind: 'go' }],
+          expired
+            ? [
+                { label: 'Discard', value: 'discard' },
+                { label: 'Score it', value: 'score', kind: 'go' },
+              ]
+            : [
+                { label: 'Discard', value: 'discard' },
+                { label: 'Resume', value: 'resume', kind: 'go' },
+              ],
         );
         if (resume === 'resume' || resume === 'score') {
           S.session = saved;

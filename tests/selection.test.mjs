@@ -1,8 +1,8 @@
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { searchBank, buildExam, buildPractice } from '../app/lib/select.js';
+import { test } from 'node:test';
 import { seeded } from '../app/lib/random.js';
-import { blueprint, single, multi } from './helpers/fixtures.mjs';
+import { buildExam, buildPractice, searchBank } from '../app/lib/select.js';
+import { blueprint, multi, single } from './helpers/fixtures.mjs';
 
 const bp = blueprint();
 const bank = [
@@ -36,7 +36,9 @@ test('the bank search needs every word, in any field, ignoring case', () => {
 
 test('a bank too small for a full mock still gives an exam from its largest scenarios', () => {
   // Scenario 1 has 3 questions, scenario 2 has 2, the rest none.
-  const small = [1, 2, 3].map((n) => single({ id: `a${n}`, scenario: 1, stem: `a${n}` })).concat([1, 2].map((n) => single({ id: `b${n}`, scenario: 2, stem: `b${n}` })));
+  const small = [1, 2, 3]
+    .map((n) => single({ id: `a${n}`, scenario: 1, stem: `a${n}` }))
+    .concat([1, 2].map((n) => single({ id: `b${n}`, scenario: 2, stem: `b${n}` })));
   const { scenarios, items } = buildExam(small, bp, { rng: seeded(4) });
   assert.equal(scenarios.length, bp.exam.scenariosPerExam);
   assert.ok(scenarios.includes(1) && scenarios.includes(2));

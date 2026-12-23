@@ -1,11 +1,12 @@
 #!/usr/bin/env node
+
 // Serves dist/ on 127.0.0.1 with caching disabled, so a rebuild shows on the next reload.
 // Usage: node scripts/serve.mjs [port]   (or PORT=8091 node scripts/serve.mjs)
 // createStaticServer() is also what the browser tests use to serve a build.
 
-import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
-import { join, normalize, extname, sep } from 'node:path';
+import { createServer } from 'node:http';
+import { extname, join, normalize, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ROOT } from './lib/bank.mjs';
 
@@ -35,7 +36,7 @@ export function createStaticServer(root) {
       res.writeHead(400).end('Bad request');
       return;
     }
-    const file = normalize(join(root, path.endsWith('/') ? path + 'index.html' : path));
+    const file = normalize(join(root, path.endsWith('/') ? `${path}index.html` : path));
     if (file !== root && !file.startsWith(root + sep)) {
       res.writeHead(403).end('Forbidden');
       return;

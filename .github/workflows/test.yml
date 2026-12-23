@@ -1,7 +1,11 @@
-# Runs every test with the coverage gate, then strict validation of the question
-# bank, which is the same `make check` that guards publishing the Claude artifact. It runs
-# on its own for every pull request, and the Pages deployment calls it before it
-# builds, so a change is checked before it is merged and again before it is published.
+# Runs `make check`, the gate that also guards publishing the Claude artifact: Biome
+# lints the code and checks its formatting, every test runs with the coverage gate, then
+# the question bank gets strict validation. It runs on its own for every pull request,
+# Dependabot's included, and the Pages deployment calls it before it builds, so a change
+# is checked before it is merged and again before it is published.
+#
+# Every action is pinned to a full commit SHA, so a moved tag cannot change what runs;
+# Dependabot (.github/dependabot.yml) proposes new pins as new releases come out.
 name: Tests
 
 on:
@@ -22,15 +26,19 @@ jobs:
         # The oldest Node release the project supports, and the newest.
         node: ['22', '26']
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
+          # Caches npm's download cache, keyed on package-lock.json, for Biome.
+          cache: npm
       # GitHub's Ubuntu runners come with Chrome, which the browser tests drive.
       # CI=true is set on every runner, so a missing Chrome fails the run instead of skipping the tests.
       - name: Show the tool versions
         run: node --version && google-chrome --version
-      - name: Unit and browser tests, coverage gate (90%) and strict validation
+      # make installs Biome with `npm ci --ignore-scripts` before linting. Lint problems
+      # show as annotations on the pull request's changed lines.
+      - name: Lint, unit and browser tests, coverage gate (90%) and strict validation
         shell: bash
         run: make check 2>&1 | tee check.log
       - name: Add the coverage report to the run summary

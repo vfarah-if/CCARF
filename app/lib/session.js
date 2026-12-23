@@ -1,6 +1,6 @@
 // Decisions the page makes during a session and on the results screen, kept
 // free of the DOM so the tests cover them. app.js renders what these return.
-import { isAnswered, isCorrect, chosenList } from './question.js';
+import { chosenList, isAnswered, isCorrect } from './question.js';
 
 // What the question navigator shows for one item. With feedback showing it is
 // right or wrong; otherwise answered, partial (a multiple-response item with

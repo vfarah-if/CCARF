@@ -1,6 +1,7 @@
 // Question selection for exam and practice sessions.
-import { shuffle, optionOrder } from './random.js';
+
 import { isMulti } from './question.js';
+import { optionOrder, shuffle } from './random.js';
 
 // Largest-remainder split of n questions across domains by weight.
 export function domainTargets(blueprint, n) {
@@ -33,7 +34,11 @@ export function buildExam(bank, blueprint, { rng = Math.random, seen = new Set()
   const byScenario = groupBy(bank, 'scenario');
   const size = (id) => (byScenario.get(id) || []).length;
   let pool = blueprint.scenarios.map((s) => s.id).filter((id) => size(id) >= per);
-  if (pool.length < k) pool = blueprint.scenarios.map((s) => s.id).sort((a, b) => size(b) - size(a)).slice(0, k);
+  if (pool.length < k)
+    pool = blueprint.scenarios
+      .map((s) => s.id)
+      .sort((a, b) => size(b) - size(a))
+      .slice(0, k);
   const chosen = (scenarios || shuffle(pool, rng).slice(0, k)).slice().sort((a, b) => a - b);
 
   const targets = domainTargets(blueprint, chosen.length * per);
@@ -73,9 +78,12 @@ export function buildPractice(
   const ofKind = (q) => kind === 'all' || (kind === 'multi') === isMulti(q);
   let pool = bank.filter((q) => has(domains, q.domain) && has(tasks, q.task) && has(scenarios, q.scenario) && ofKind(q));
   if (prefer === 'missed') pool = pool.filter((q) => missed.has(q.id));
-  const weight = (q) =>
-    (prefer !== 'unseen' && missed.has(q.id) ? 50 : 0) + (seen.has(q.id) ? 0 : 20) + rng() * 10;
-  const ranked = pool.map((q) => [q, weight(q)]).sort((a, b) => b[1] - a[1]).slice(0, count).map(([q]) => q);
+  const weight = (q) => (prefer !== 'unseen' && missed.has(q.id) ? 50 : 0) + (seen.has(q.id) ? 0 : 20) + rng() * 10;
+  const ranked = pool
+    .map((q) => [q, weight(q)])
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, count)
+    .map(([q]) => q);
   return { items: shuffle(ranked, rng).map((q) => toItem(q, rng)) };
 }
 

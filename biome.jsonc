@@ -1,0 +1,32 @@
+// Biome lints and formats the JavaScript, and lints the CSS. `make lint` runs
+// `biome ci`, which changes nothing and fails on any error or unformatted file;
+// `make format` applies the safe fixes and the formatting.
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    // The question bank and documents are content, checked by `make validate`.
+    "includes": ["app/**", "scripts/**", "tests/**", "*.json", "*.jsonc", "!app/**/*.html"]
+  },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 160 },
+  "javascript": {
+    "formatter": { "quoteStyle": "single", "semicolons": "always", "trailingCommas": "all", "arrowParentheses": "always" }
+  },
+  "css": {
+    // The stylesheet keeps one rule per line so the whole design reads on a few
+    // screens; the formatter would spread it over four times as many lines.
+    "formatter": { "enabled": false }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "style": {
+        // Rules are grouped by component, and a component's selectors never
+        // compete with another's, so their order carries no risk here.
+        "noDescendingSpecificity": "off"
+      }
+    }
+  },
+  "assist": { "enabled": true }
+}

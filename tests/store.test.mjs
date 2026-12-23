@@ -1,8 +1,9 @@
 // The store runs in the browser, so these tests give it the two things it
 // reaches for, localStorage and window.claude for the artifact database, as
 // small in-memory fakes defined below.
-import { test, afterEach } from 'node:test';
+
 import assert from 'node:assert/strict';
+import { afterEach, test } from 'node:test';
 import { createStore } from '../app/store.js';
 
 const ATTEMPTS = 'ccaf.attempts.v1';
@@ -92,7 +93,14 @@ test('without Claude, attempts are kept in this browser', async () => {
   await store.saveAttempt({ id: 'a', score: 1 });
   await store.saveAttempt({ id: 'b', score: 5 });
   await store.saveAttempt({ id: 'a', score: 2 });
-  assert.deepEqual(store.attempts(), [{ id: 'b', score: 5 }, { id: 'a', score: 2 }], 'saving the same id replaces it');
+  assert.deepEqual(
+    store.attempts(),
+    [
+      { id: 'b', score: 5 },
+      { id: 'a', score: 2 },
+    ],
+    'saving the same id replaces it',
+  );
   assert.deepEqual(storage.read(ATTEMPTS), store.attempts());
   assert.deepEqual(createStore().attempts(), store.attempts(), 'a new page load reads them back');
   await store.deleteAttempt('a');

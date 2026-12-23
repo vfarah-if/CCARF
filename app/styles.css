@@ -42,6 +42,7 @@ pre code { border: 0; background: none; padding: 0 }
 .spread { justify-content: space-between }
 .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)) }
 .loading { color: var(--muted) }
+/* biome-ignore lint/complexity/noImportantStyles: the hidden attribute must win over any display a component sets */
 [hidden] { display: none !important }
 
 /* Header */
@@ -146,8 +147,10 @@ label.opt input { position: absolute; opacity: 0; pointer-events: none }
 .letter { width: 2em; height: 2em; border-radius: 50%; border: 1.5px solid var(--muted); display: grid; place-items: center; font-weight: 700; font-family: var(--head) }
 .opts.multi .letter { border-radius: 6px }
 label.opt:has(input:checked) .letter { background: var(--green); border-color: var(--green); color: #0b0b10 }
+/* biome-ignore lint/complexity/noImportantStyles: the revealed answer colour must win over the hover and selected borders */
 .opt.right { border-color: var(--green) !important; background: var(--mist) }
 .opt.right .letter { background: var(--green); border-color: var(--green); color: #0b0b10 }
+/* biome-ignore lint/complexity/noImportantStyles: the revealed answer colour must win over the hover and selected borders */
 .opt.wrong { border-color: var(--red) !important; background: var(--red-bg) }
 .opt.wrong .letter { background: var(--red); border-color: var(--red); color: #fff }
 .opt .why { display: block; font-size: 14px; color: var(--muted); margin-top: 4px }

@@ -2,7 +2,7 @@
 // Scaffolds exam/<year>/ from the newest edition. Questions are carried
 // forward with their review stamp cleared, so each one is re-checked against
 // the new exam guide before it counts as current.
-import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { EXAM_DIR, editions, loadBlueprint, loadQuestionFiles } from './lib/bank.mjs';
 
@@ -23,14 +23,14 @@ mkdirSync(join(dir, 'sources'), { recursive: true });
 
 writeFileSync(
   join(dir, 'exam.json'),
-  JSON.stringify({ ...bp, edition: year, guideVersion: `UPDATE ME from the ${year} exam guide (copied from ${prev})` }, null, 2) + '\n',
+  `${JSON.stringify({ ...bp, edition: year, guideVersion: `UPDATE ME from the ${year} exam guide (copied from ${prev})` }, null, 2)}\n`,
 );
 
 let carried = 0;
 for (const { file, questions } of loadQuestionFiles(prev)) {
   const next = questions.map((q) => ({ ...q, reviewed: null, carriedFrom: prev }));
   carried += next.length;
-  writeFileSync(join(dir, 'questions', file), JSON.stringify(next, null, 2) + '\n');
+  writeFileSync(join(dir, 'questions', file), `${JSON.stringify(next, null, 2)}\n`);
 }
 
 writeFileSync(

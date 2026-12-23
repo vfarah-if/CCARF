@@ -1,0 +1,12 @@
+{
+  "name": "ccarf",
+  "private": true,
+  "description": "Unofficial practice kit for the Claude Certified Architect (Foundations) exam. Running, building and testing need only Node; this file pins the linter and formatter.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.8"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12"
+  }
+}

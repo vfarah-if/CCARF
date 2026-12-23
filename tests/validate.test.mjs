@@ -1,10 +1,11 @@
 // One test per validation rule. Each starts from a question that passes,
 // changes one field, and checks that exactly the expected message appears.
-import { test } from 'node:test';
+
 import assert from 'node:assert/strict';
-import { validateBank } from '../scripts/validate.mjs';
+import { test } from 'node:test';
 import { loadQuestions } from '../scripts/lib/bank.mjs';
-import { blueprint, single, multi } from './helpers/fixtures.mjs';
+import { validateBank } from '../scripts/validate.mjs';
+import { blueprint, multi, single } from './helpers/fixtures.mjs';
 
 const bp = blueprint();
 const run = (...bank) => validateBank(bp, bank);
@@ -70,7 +71,9 @@ test('a multiple-response answer lists two distinct indices in order, and the ap
   assert.deepEqual(errorsOf(multi({ answer: [0, 7], ...importedMulti })), ['answer must be distinct option indices']);
   assert.deepEqual(errorsOf(multi({ answer: [0, 2, 3], rationale: ['', 'x', '', '', 'y'] })), ['multiple-response answer must list exactly 2 indices']);
   assert.deepEqual(errorsOf(multi({ answer: [2, 0] })), ['multiple-response answer must be sorted ascending']);
-  assert.deepEqual(errorsOf(multi({ stem: 'Which changes keep findings? Select two.' })), ['stem states the selection count; the app adds "Select two." itself']);
+  assert.deepEqual(errorsOf(multi({ stem: 'Which changes keep findings? Select two.' })), [
+    'stem states the selection count; the app adds "Select two." itself',
+  ]);
 });
 
 test('explanations and rationale follow the shape rules', () => {
@@ -104,18 +107,38 @@ test('two questions cannot share a stem', () => {
 });
 
 test('a correct option that is conspicuously the longest is flagged', () => {
-  const options = ['Return the error to the model as a tool result so it can see what failed and adapt', 'Raise the token budget', 'Retry the same call', 'Restart the agent'];
+  const options = [
+    'Return the error to the model as a tool result so it can see what failed and adapt',
+    'Raise the token budget',
+    'Retry the same call',
+    'Restart the agent',
+  ];
   const w = run(single({ options })).warnings;
   assert.equal(w[0], '1.1.json claude-1.1-001: correct option is conspicuously the longest (82 vs mean 19 chars)');
   assert.equal(w[1], 'correct option is the longest in 100% of questions (aim for 35% or less; chance is 25%)');
   // Longest but not by much, so it counts towards the rate without a warning of its own.
-  const mild = run(single({ options: ['Return the error as a tool result now', 'Raise the token budget for the run', 'Retry the same call without change', 'Ask the user to restart the agent'] }));
+  const mild = run(
+    single({
+      options: [
+        'Return the error as a tool result now',
+        'Raise the token budget for the run',
+        'Retry the same call without change',
+        'Ask the user to restart the agent',
+      ],
+    }),
+  );
   assert.equal(mild.longestRate, 1);
   assert.equal(mild.warnings.length, 1);
 });
 
 test('correct multiple-response options that are both the longest are flagged', () => {
-  const options = ['Pass every prior finding in each subagent prompt', 'Lower temperature', 'Store findings in a shared scratchpad file', 'Rename subagents', 'Run them in order'];
+  const options = [
+    'Pass every prior finding in each subagent prompt',
+    'Lower temperature',
+    'Store findings in a shared scratchpad file',
+    'Rename subagents',
+    'Run them in order',
+  ];
   assert.match(warningsOf(multi({ options }))[0], /^correct options are conspicuously the longest/);
 });
 

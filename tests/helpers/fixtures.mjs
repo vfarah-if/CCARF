@@ -1,11 +1,12 @@
 // Shared test fixtures, namely the real blueprint, well-formed questions to vary
 // one field at a time, a throwaway exam folder for the scripts, and a way to run
 // a script as the command line does.
-import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, cpSync, rmSync } from 'node:fs';
+
+import { spawnSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawnSync } from 'node:child_process';
 
 export const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -21,7 +22,12 @@ export function single(over = {}) {
     scenario: 1,
     source: 'claude',
     stem: 'An agent keeps calling a tool that fails with the same error.\n\nWhich change stops the loop?',
-    options: ['Return the error as a tool result', 'Raise the token budget for the run', 'Retry the same call without change', 'Ask the user to restart the agent'],
+    options: [
+      'Return the error as a tool result',
+      'Raise the token budget for the run',
+      'Retry the same call without change',
+      'Ask the user to restart the agent',
+    ],
     answer: 0,
     explanation: 'Returning the error lets the model see it and change course.',
     rationale: ['', 'A bigger budget lets the loop run longer.', 'Retrying repeats the same failure.', 'Restarting loses the work done so far.'],
@@ -40,7 +46,13 @@ export function multi(over = {}) {
     scenario: 3,
     source: 'claude',
     stem: 'A research coordinator loses findings between subagent calls.\n\nWhich changes keep the findings?',
-    options: ['Pass prior findings in each prompt', 'Lower the temperature on each call', 'Store findings in a shared scratchpad', 'Give every subagent the same name', 'Run every subagent one after another'],
+    options: [
+      'Pass prior findings in each prompt',
+      'Lower the temperature on each call',
+      'Store findings in a shared scratchpad',
+      'Give every subagent the same name',
+      'Run every subagent one after another',
+    ],
     answer: [0, 2],
     explanation: 'Subagents share no memory, so findings must be passed in or stored where each can read them.',
     rationale: ['', 'Temperature does not carry state.', '', 'Names do not carry state.', 'Order does not carry state.'],

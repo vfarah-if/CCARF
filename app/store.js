@@ -70,7 +70,7 @@ export function createStore(onChange = () => {}) {
         writeLocal(KEY_ATTEMPTS, []);
       });
       onChange('attempts');
-    } catch (e) {
+    } catch {
       clearTimeout(slow);
       note = 'History is kept in this browser for now.';
       onChange('status');

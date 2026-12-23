@@ -25,7 +25,11 @@ export function grade(items, byId, blueprint) {
     const q = byId.get(item.id);
     const ok = isCorrect(q, item.choice);
     if (ok) correct++;
-    for (const [map, key] of [[byDomain, q?.domain], [byTask, q?.task], [byScenario, q?.scenario]]) {
+    for (const [map, key] of [
+      [byDomain, q?.domain],
+      [byTask, q?.task],
+      [byScenario, q?.scenario],
+    ]) {
       if (map[key]) {
         map[key].total++;
         if (ok) map[key].correct++;

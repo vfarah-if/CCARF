@@ -1,13 +1,13 @@
 #!/usr/bin/env node
+import { execSync } from 'node:child_process';
 // Assembles dist/: the static app, the edition's merged question bank, its
 // blueprint and the rendered study guide. dist/ is what `make serve` serves and
 // what gets published as the Claude artifact. buildSite() takes the output
 // folder so the tests can build into a temporary one.
-import { rmSync, mkdirSync, cpSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { execSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { ROOT, resolveEdition, editionDir, loadQuestions } from './lib/bank.mjs';
+import { editionDir, loadQuestions, ROOT, resolveEdition } from './lib/bank.mjs';
 import { renderMarkdown } from './lib/markdown.mjs';
 
 export const DIST = join(ROOT, 'dist');
@@ -23,7 +23,7 @@ export function buildSite({ edition = resolveEdition(), out = DIST, guidePath = 
     .map(({ _file, ...q }) => q)
     .sort((a, b) => a.task.localeCompare(b.task, 'en', { numeric: true }) || a.id.localeCompare(b.id, 'en', { numeric: true }));
   // One record per line, as the artifact host recommends for large JSON.
-  writeFileSync(join(out, 'data', 'questions.json'), '[\n' + bank.map((q) => JSON.stringify(q)).join(',\n') + '\n]\n');
+  writeFileSync(join(out, 'data', 'questions.json'), `[\n${bank.map((q) => JSON.stringify(q)).join(',\n')}\n]\n`);
 
   const hasGuide = existsSync(guidePath);
   const guide = hasGuide ? renderMarkdown(readFileSync(guidePath, 'utf8')) : { html: '<p>The study guide has not been written yet.</p>', toc: [] };
@@ -31,12 +31,11 @@ export function buildSite({ edition = resolveEdition(), out = DIST, guidePath = 
 
   let commit = null;
   try {
-    commit = execSync('git rev-parse --short HEAD', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+    commit = execSync('git rev-parse --short HEAD', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim();
   } catch {}
-  writeFileSync(
-    join(out, 'data', 'build.json'),
-    JSON.stringify({ edition, questions: bank.length, builtAt: new Date().toISOString(), commit }, null, 2),
-  );
+  writeFileSync(join(out, 'data', 'build.json'), JSON.stringify({ edition, questions: bank.length, builtAt: new Date().toISOString(), commit }, null, 2));
   return { edition, questions: bank.length, guide: hasGuide };
 }
 

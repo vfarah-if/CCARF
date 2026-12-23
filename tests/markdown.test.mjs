@@ -1,5 +1,5 @@
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { renderMarkdown, slug } from '../scripts/lib/markdown.mjs';
 
 const html = (md) => renderMarkdown(md).html;
@@ -22,7 +22,10 @@ test('slugs are short, lower case and free of markup', () => {
 });
 
 test('paragraphs join their lines and inline marks render', () => {
-  assert.equal(html('Some **bold** and *italic*\ntext with `a < b`.'), '<p>Some <strong>bold</strong> and <em>italic</em> text with <code>a &lt; b</code>.</p>');
+  assert.equal(
+    html('Some **bold** and *italic*\ntext with `a < b`.'),
+    '<p>Some <strong>bold</strong> and <em>italic</em> text with <code>a &lt; b</code>.</p>',
+  );
 });
 
 test('all text is escaped, so markup in the guide cannot run', () => {
@@ -49,7 +52,10 @@ test('tables keep their header and skip the divider row', () => {
     html('| Domain | Weight |\n|---|---:|\n| D1 | 27% |'),
     '<div class="scroll"><table class="stack"><thead><tr><th>Domain</th><th>Weight</th></tr></thead><tbody><tr><td>D1</td><td>27%</td></tr></tbody></table></div>',
   );
-  assert.equal(html('| Only | header |'), '<div class="scroll"><table class="stack"><thead><tr><th>Only</th><th>header</th></tr></thead><tbody></tbody></table></div>');
+  assert.equal(
+    html('| Only | header |'),
+    '<div class="scroll"><table class="stack"><thead><tr><th>Only</th><th>header</th></tr></thead><tbody></tbody></table></div>',
+  );
 });
 
 test('quotes join their lines and Windows line endings are handled', () => {
