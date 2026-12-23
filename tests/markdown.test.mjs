@@ -65,4 +65,31 @@ test('quotes join their lines and Windows line endings are handled', () => {
 test('a paragraph stops where a heading, list or table starts', () => {
   assert.equal(html('Text\n## Next'), '<p>Text</p>\n<h2 id="next">Next</h2>');
   assert.equal(html('Text\n- item'), '<p>Text</p>\n<ul><li>item</li></ul>');
+  assert.equal(html('Text\n1. first'), '<p>Text</p>\n<ol><li>first</li></ol>');
+  assert.equal(html('Text\n| A |'), '<p>Text</p>\n<div class="scroll"><table class="stack"><thead><tr><th>A</th></tr></thead><tbody></tbody></table></div>');
+});
+
+test('a paragraph also stops where code or a quote starts, and its lines are trimmed', () => {
+  assert.equal(html('Text\n```\ncode\n```'), '<p>Text</p>\n<pre><code>code</code></pre>');
+  assert.equal(html('Text\n> quoted'), '<p>Text</p>\n<blockquote>quoted</blockquote>');
+  assert.equal(html('  indented\n    lines  '), '<p>indented lines</p>');
+});
+
+test('fenced code keeps its line breaks and ignores a language name', () => {
+  assert.equal(html('```js\nconst a = 1;\nconst b = 2;\n```'), '<pre><code>const a = 1;\nconst b = 2;</code></pre>');
+});
+
+test('only one to four hashes make a heading', () => {
+  assert.equal(html('##### Not a heading'), '<p>##### Not a heading</p>');
+});
+
+test('a list may start indented', () => {
+  assert.equal(html('  - item'), '<ul><li>item</li></ul>');
+});
+
+test('a table without a divider row keeps its second row, and every cell renders inline marks', () => {
+  assert.equal(
+    html('| **Domain** | `weight` |\n| D1 | *27%* |'),
+    '<div class="scroll"><table class="stack"><thead><tr><th><strong>Domain</strong></th><th><code>weight</code></th></tr></thead><tbody><tr><td>D1</td><td><em>27%</em></td></tr></tbody></table></div>',
+  );
 });

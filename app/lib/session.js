@@ -1,6 +1,67 @@
 // Decisions the page makes during a session and on the results screen, kept
 // free of the DOM so the tests cover them. app.js renders what these return.
-import { chosenList, isAnswered, isCorrect } from './question.js';
+import { answerLetters } from './format.js';
+import { answerList, chosenList, countWord, isAnswered, isCorrect, isMulti, selectCount } from './question.js';
+import { LETTERS, relabel } from './text.js';
+
+// Whether a session checks each answer as it goes, which only practice does.
+export const checksEach = (session) => session.mode === 'practice' && session.settings.feedback === 'each';
+
+// What the question screen offers for the item shown. Feedback shows once a
+// practice answer is checked; until then a Check answer button waits for an
+// answer, and Next is the quieter choice.
+export function questionView(session, q, item) {
+  const each = checksEach(session);
+  return {
+    reveal: each && !!item.checked,
+    checkDue: each && !item.checked,
+    canCheck: isAnswered(q, item.choice),
+    first: session.index === 0,
+    last: session.index === session.items.length - 1,
+  };
+}
+
+// How the option in screen position `pos` shows. Before feedback only whether
+// it is chosen; with feedback it is marked right, or wrong when chosen, the
+// candidate's own picks are tagged, and each wrong option gives its rationale.
+export function optionView(q, item, pos, reveal) {
+  const ci = item.order[pos];
+  const right = answerList(q).includes(ci);
+  const chosen = chosenList(item.choice).includes(ci);
+  const mark = right ? 'right' : chosen ? 'wrong' : '';
+  const why = reveal && !right && q.rationale?.[ci];
+  return {
+    letter: LETTERS[pos],
+    text: q.options[ci],
+    chosen,
+    mark: reveal ? mark : '',
+    yours: reveal && chosen,
+    why: why ? relabel(why, item.order) : '',
+  };
+}
+
+// The label read out for the group of options.
+export const optionsLabel = (q) => (isMulti(q) ? `Choose ${countWord(selectCount(q))} answers` : 'Choose one answer');
+
+// The note under a multiple-response item's options: a refusal just made on
+// this item, otherwise how many options are selected. Empty for a single answer.
+export function optionNote(q, item, refusal) {
+  if (refusal?.id === item.id) return refusal.text;
+  return isMulti(q) ? `${chosenList(item.choice).length} of ${selectCount(q)} selected.` : '';
+}
+
+// The feedback on a checked practice answer, with letters as the candidate saw them.
+export function feedback(q, item) {
+  const ok = isCorrect(q, item.choice);
+  const answers = `The ${isMulti(q) ? 'answers are' : 'answer is'} ${answerLetters(q, item.order)}.`;
+  return { ok, heading: ok ? 'Correct.' : `Not quite. ${answers}`, explanation: relabel(q.explanation, item.order) };
+}
+
+// The keyboard hint under a question.
+export function keysHint(q, item) {
+  const n = item.order.length;
+  return `Keys: 1 to ${n} or A to ${LETTERS[n - 1]} ${isMulti(q) ? 'select or clear an option' : 'choose'}, arrows move, F flags.`;
+}
 
 // What the question navigator shows for one item. With feedback showing it is
 // right or wrong; otherwise answered, partial (a multiple-response item with

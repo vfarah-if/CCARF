@@ -27,39 +27,54 @@ function groupBy(list, key) {
 
 const toItem = (q, rng) => ({ id: q.id, order: optionOrder(q.options.length, rng), choice: null, flagged: false });
 
+// The scenarios a mock exam may draw: every one with enough questions for its
+// share, or the k largest when fewer than k have enough.
+function scenarioPool(blueprint, byScenario) {
+  const { scenariosPerExam: k, questionsPerScenario: per } = blueprint.exam;
+  const size = (id) => (byScenario.get(id) || []).length;
+  const ids = blueprint.scenarios.map((s) => s.id);
+  const full = ids.filter((id) => size(id) >= per);
+  return full.length >= k ? full : ids.sort((a, b) => size(b) - size(a)).slice(0, k);
+}
+
+// The unused question that does most to close the gap to the domain targets,
+// preferring one not yet seen; the small random term breaks ties.
+function bestQuestion(questions, { used, seen, targets, counts, rng }) {
+  let best = null;
+  let bestScore = -Infinity;
+  for (const q of questions) {
+    if (used.has(q.id)) continue;
+    const deficit = (targets[q.domain] ?? 0) - (counts[q.domain] ?? 0);
+    const score = deficit * 10 + (seen.has(q.id) ? 0 : 25) + rng() * 5;
+    if (score > bestScore) [best, bestScore] = [q, score];
+  }
+  return best;
+}
+
 // A mock exam: k scenarios drawn at random, `per` questions from each, picked
 // to approach the domain weights and to prefer questions not yet seen.
 export function buildExam(bank, blueprint, { rng = Math.random, seen = new Set(), scenarios } = {}) {
   const { scenariosPerExam: k, questionsPerScenario: per } = blueprint.exam;
   const byScenario = groupBy(bank, 'scenario');
-  const size = (id) => (byScenario.get(id) || []).length;
-  let pool = blueprint.scenarios.map((s) => s.id).filter((id) => size(id) >= per);
-  if (pool.length < k)
-    pool = blueprint.scenarios
-      .map((s) => s.id)
-      .sort((a, b) => size(b) - size(a))
-      .slice(0, k);
-  const chosen = (scenarios || shuffle(pool, rng).slice(0, k)).slice().sort((a, b) => a - b);
-
-  const targets = domainTargets(blueprint, chosen.length * per);
-  const counts = Object.fromEntries(blueprint.domains.map((d) => [d.id, 0]));
+  const chosen = (scenarios || shuffle(scenarioPool(blueprint, byScenario), rng).slice(0, k)).slice().sort((a, b) => a - b);
+  const draw = {
+    used: new Set(),
+    seen,
+    rng,
+    targets: domainTargets(blueprint, chosen.length * per),
+    counts: Object.fromEntries(blueprint.domains.map((d) => [d.id, 0])),
+  };
   const picked = new Map(chosen.map((s) => [s, []]));
-  const used = new Set();
 
+  // Each round gives every scenario one more question, visiting them in a new
+  // random order so that no scenario always chooses first.
   for (let round = 0; round < per; round++) {
     for (const s of shuffle(chosen, rng)) {
-      let best = null;
-      let bestScore = -Infinity;
-      for (const q of byScenario.get(s) || []) {
-        if (used.has(q.id)) continue;
-        const deficit = (targets[q.domain] ?? 0) - (counts[q.domain] ?? 0);
-        const score = deficit * 10 + (seen.has(q.id) ? 0 : 25) + rng() * 5;
-        if (score > bestScore) [best, bestScore] = [q, score];
-      }
+      const best = bestQuestion(byScenario.get(s) || [], draw);
       if (!best) continue;
       picked.get(s).push(best);
-      used.add(best.id);
-      counts[best.domain] = (counts[best.domain] ?? 0) + 1;
+      draw.used.add(best.id);
+      draw.counts[best.domain] = (draw.counts[best.domain] ?? 0) + 1;
     }
   }
 
@@ -92,14 +107,20 @@ export function buildPractice(
 // every word, ignoring case.
 export function searchBank(questions, { domain = '', task = '', scenario = '', source = '', kind = '', query = '' } = {}) {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return questions.filter((q) => {
-    if (domain && q.domain !== Number(domain)) return false;
-    if (task && q.task !== task) return false;
-    if (scenario && q.scenario !== Number(scenario)) return false;
-    if (source && q.source !== source) return false;
-    if (kind && (kind === 'multi') !== isMulti(q)) return false;
-    if (!words.length) return true;
-    const hay = `${q.id} ${q.stem} ${q.options.join(' ')} ${q.explanation}`.toLowerCase();
-    return words.every((w) => hay.includes(w));
-  });
+  // Each filter applies only when its value is set.
+  const filters = [
+    [domain, (q) => q.domain === Number(domain)],
+    [task, (q) => q.task === task],
+    [scenario, (q) => q.scenario === Number(scenario)],
+    [source, (q) => q.source === source],
+    [kind, (q) => (kind === 'multi') === isMulti(q)],
+    [words.length, (q) => hasEveryWord(q, words)],
+  ];
+  const checks = filters.filter(([value]) => value).map(([, check]) => check);
+  return questions.filter((q) => checks.every((check) => check(q)));
+}
+
+function hasEveryWord(q, words) {
+  const hay = `${q.id} ${q.stem} ${q.options.join(' ')} ${q.explanation}`.toLowerCase();
+  return words.every((w) => hay.includes(w));
 }

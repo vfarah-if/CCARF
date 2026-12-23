@@ -118,6 +118,10 @@ test('explanations and rationale follow the shape rules', () => {
   assert.deepEqual(errorsOf(single({ source: 'legris', rationale: ['', '', '', ''] })), [], 'imported questions may leave rationale empty');
 });
 
+test('a missing explanation is reported even when the rationale is also malformed', () => {
+  assert.deepEqual(errorsOf(single({ explanation: '', rationale: null })), ['missing explanation', 'rationale must be an array of 4 strings']);
+});
+
 test('options are never named by a bare letter, because they are shuffled', () => {
   const letter = 'explanation names an option by letter; options are shuffled, so use {A}-style placeholders or no letters';
   assert.deepEqual(errorsOf(single({ explanation: 'Option B fails here.' })), [letter]);
@@ -171,6 +175,15 @@ test('a correct option that is conspicuously the longest is flagged', () => {
   assert.equal(mild.warnings.length, 1);
 });
 
+test('a correct option counts as the longest only when it is longer than every other option', () => {
+  // The correct option ties with a wrong one at 33 characters.
+  const tie = ['Return the error as a tool result', 'Raise the token budgets for a run', 'Retry the call', 'Restart the agent'];
+  assert.deepEqual(run(single({ options: tie })), { errors: [], warnings: [], singles: 1, longestRate: 0 });
+  // A wrong option is the single longest.
+  const wrongLongest = ['Return the error as a tool result', 'Raise the token budget for every single run', 'Retry the call', 'Restart the agent'];
+  assert.deepEqual(run(single({ options: wrongLongest })), { errors: [], warnings: [], singles: 1, longestRate: 0 });
+});
+
 test('correct multiple-response options that are both the longest are flagged', () => {
   const options = [
     'Pass every prior finding in each subagent prompt',
@@ -179,7 +192,19 @@ test('correct multiple-response options that are both the longest are flagged', 
     'Rename subagents',
     'Run them in order',
   ];
-  assert.match(warningsOf(multi({ options }))[0], /^correct options are conspicuously the longest/);
+  assert.deepEqual(warningsOf(multi({ options })), ['correct options are conspicuously the longest (mean 45 vs 17 chars)']);
+});
+
+test('correct multiple-response options that are the longest by less than a quarter are not flagged', () => {
+  // The correct options average 33 characters and the wrong ones 28, so they are longer by under 25%.
+  const options = [
+    'Pass prior findings in each prompt',
+    'Lower the temperature on runs',
+    'Store findings in one scratchpad',
+    'Give each subagent a new tag',
+    'Run every subagent in order',
+  ];
+  assert.deepEqual(warningsOf(multi({ options })), []);
 });
 
 test('near-duplicate stems within a task are flagged', () => {
@@ -205,6 +230,20 @@ test('a question that breaks several rules lists its messages in rule order', ()
     '1.1.json claude-1.1-001: scenario 2 is not listed for task 1.1',
     '1.1.json claude-1.1-001: stem refers to an option by letter',
     '1.1: claude-1.1-009 and claude-1.1-001 look alike (similarity 1.00)',
+  ]);
+});
+
+test('identity, placement, source, stem, options and answer messages come out in that order', () => {
+  const earlier = single({ stem: 'A different question about tools.' });
+  // Repeats the earlier id, and also has the wrong domain and source, a blank stem, repeated options and an answer past the end.
+  const broken = single({ domain: 2, source: 'web', stem: '   ', options: ['Use a hook.', 'use a hook', 'Use a skill', 'Use a rule'], answer: 4 });
+  assert.deepEqual(errorsOf(earlier, broken), [
+    'duplicate id (also in 1.1.json)',
+    'domain 2 does not match task 1.1 (domain 1)',
+    'source must be one of legris, claude',
+    'missing stem',
+    'options are not distinct',
+    'answer must be an option index',
   ]);
 });
 

@@ -71,6 +71,45 @@ test('the same seed gives the same exam, and named scenarios are respected', () 
   assert.deepEqual(buildExam(bank, bp, { rng: seeded(1), scenarios: [6, 2, 4, 1] }).scenarios, [1, 2, 4, 6]);
 });
 
+test('a scenario holding exactly the questions one exam needs can be drawn', () => {
+  const bank = syntheticBank().filter((q) => q.scenario !== 6 || Number(q.id.split('-')[2]) < 3);
+  const { scenarios, items } = buildExam(bank, bp, { rng: seeded(5) });
+  assert.deepEqual(scenarios, [1, 2, 3, 6]);
+  assert.equal(items.filter((i) => i.id.startsWith('s6-')).length, bank.filter((q) => q.scenario === 6).length);
+});
+
+test('domain targets follow the number of scenarios drawn, not the usual four', () => {
+  const bank = syntheticBank();
+  const byId = new Map(bank.map((q) => [q.id, q]));
+  const { items } = buildExam(bank, bp, { rng: seeded(2), scenarios: [3, 1] });
+  const counts = Object.fromEntries(bp.domains.map((d) => [d.id, 0]));
+  for (const i of items) counts[byId.get(i.id).domain]++;
+  assert.deepEqual(counts, domainTargets(bp, 30));
+});
+
+// Pins the whole exam for one seed, so a change to the order of random draws,
+// or to the jitter that breaks ties between equally good questions, fails here.
+test('a fixed seed gives exactly the same questions and option orders', () => {
+  const { scenarios, items } = buildExam(syntheticBank(), bp, { rng: seeded(5) });
+  assert.deepEqual(scenarios, [1, 2, 3, 6]);
+  assert.deepEqual(
+    items.map((i) => i.id),
+    [
+      's1-d5-0 s1-d1-5 s1-d5-2 s1-d1-1 s1-d2-5 s1-d2-1 s1-d4-4 s1-d4-1 s1-d3-5 s1-d2-4 s1-d1-2 s1-d5-5 s1-d1-3 s1-d3-4 s1-d3-2',
+      's2-d2-5 s2-d3-0 s2-d5-1 s2-d1-4 s2-d4-2 s2-d5-4 s2-d1-0 s2-d3-4 s2-d1-5 s2-d5-0 s2-d1-1 s2-d2-4 s2-d4-3 s2-d3-2 s2-d2-1',
+      's3-d3-3 s3-d2-4 s3-d1-0 s3-d2-0 s3-d5-0 s3-d1-3 s3-d4-5 s3-d2-3 s3-d1-2 s3-d3-0 s3-d4-0 s3-d4-3 s3-d4-1 s3-d5-2 s3-d1-1',
+      's6-d2-4 s6-d1-2 s6-d3-2 s6-d1-1 s6-d4-4 s6-d3-3 s6-d3-5 s6-d3-1 s6-d2-0 s6-d1-4 s6-d4-3 s6-d4-5 s6-d1-5 s6-d5-0 s6-d4-2',
+    ]
+      .join(' ')
+      .split(' '),
+  );
+  assert.equal(
+    items.map((i) => i.order.join('')).join(' '),
+    '1302 2031 0321 0132 3210 3021 1302 0132 1320 3210 3012 0213 1230 2031 2013 2310 0321 3102 2301 1023 1203 1230 3102 1032 3021 3210 3210 0312 3210 0132 ' +
+      '1302 2130 1032 0213 3210 1203 1032 2130 0312 3012 3102 1302 2103 0132 2031 1203 0312 1320 1032 1230 1032 2013 0123 0132 3201 3021 1032 1302 1230 2103',
+  );
+});
+
 test('practice filters by domain and serves missed questions first', () => {
   const bank = syntheticBank();
   const d2 = buildPractice(bank, { rng: seeded(5), domains: [2], count: 10 });

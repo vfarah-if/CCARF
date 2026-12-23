@@ -54,67 +54,86 @@ function list(lines, start) {
   return [html + (ordered ? '</ol>' : '</ul>'), i];
 }
 
+// Each block reader takes the lines and the index of the block's first line,
+// and returns the block's HTML and the index of the line after it.
+
+// Code runs to the closing fence, or to the end when there is none; a language name is ignored.
+function readFence(lines, start) {
+  const body = [];
+  let i = start + 1;
+  for (; i < lines.length && !lines[i].startsWith('```'); i++) body.push(lines[i]);
+  return [`<pre><code>${esc(body.join('\n'))}</code></pre>`, i + 1];
+}
+
+const HEADING = /^(#{1,4})\s+(.*)$/;
+
+// Second-level headings also make the table of contents.
+function readHeading(lines, start, toc) {
+  const [, hashes, text] = lines[start].match(HEADING);
+  const level = hashes.length;
+  const id = slug(text);
+  if (level === 2) toc.push({ id, text: text.replace(/[*`]/g, '') });
+  return [`<h${level} id="${id}">${inline(text)}</h${level}>`, start + 1];
+}
+
+const cells = (row) =>
+  row
+    .replace(/^\||\|$/g, '')
+    .split('|')
+    .map((c) => c.trim());
+
+// Rows run while lines start with a bar. The first is the header, and a divider row under it is skipped.
+function readTable(lines, start) {
+  const rows = [];
+  let i = start;
+  for (; i < lines.length && lines[i].startsWith('|'); i++) rows.push(lines[i]);
+  const head = cells(rows[0]);
+  const body = rows.slice(/^\|[\s:|-]+\|$/.test(rows[1] || '') ? 2 : 1).map(cells);
+  const html =
+    `<div class="scroll"><table class="stack"><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>` +
+    body.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('') +
+    '</tbody></table></div>';
+  return [html, i];
+}
+
+function readQuote(lines, start) {
+  const body = [];
+  let i = start;
+  for (; i < lines.length && lines[i].startsWith('>'); i++) body.push(lines[i].replace(/^>\s?/, ''));
+  return [`<blockquote>${inline(body.join(' '))}</blockquote>`, i];
+}
+
+// Every block but the paragraph, each known by its first line, in the order they are tried.
+const BLOCKS = [
+  { starts: (l) => l.startsWith('```'), read: readFence },
+  { starts: (l) => HEADING.test(l), read: readHeading },
+  { starts: (l) => /^\s*([-*]|\d+\.)\s+/.test(l), read: list },
+  { starts: (l) => l.startsWith('|'), read: readTable },
+  { starts: (l) => l.startsWith('>'), read: readQuote },
+];
+
+// A paragraph runs until a blank line or a line that starts another block, and joins its lines.
+function readParagraph(lines, start) {
+  const para = [];
+  let i = start;
+  for (; i < lines.length && lines[i].trim() && !BLOCKS.some((b) => b.starts(lines[i])); i++) para.push(lines[i].trim());
+  return [`<p>${inline(para.join(' '))}</p>`, i];
+}
+
 export function renderMarkdown(src) {
   const lines = src.replace(/\r/g, '').split('\n');
   const out = [];
   const toc = [];
   let i = 0;
   while (i < lines.length) {
-    const l = lines[i];
-    if (!l.trim()) {
+    if (!lines[i].trim()) {
       i++;
       continue;
     }
-    const fence = l.match(/^```(\w*)/);
-    if (fence) {
-      const body = [];
-      for (i++; i < lines.length && !lines[i].startsWith('```'); i++) body.push(lines[i]);
-      i++;
-      out.push(`<pre><code>${esc(body.join('\n'))}</code></pre>`);
-      continue;
-    }
-    const h = l.match(/^(#{1,4})\s+(.*)$/);
-    if (h) {
-      const level = h[1].length;
-      const text = inline(h[2]);
-      const id = slug(h[2]);
-      if (level === 2) toc.push({ id, text: h[2].replace(/[*`]/g, '') });
-      out.push(`<h${level} id="${id}">${text}</h${level}>`);
-      i++;
-      continue;
-    }
-    if (/^\s*([-*]|\d+\.)\s+/.test(l)) {
-      const [html, next] = list(lines, i);
-      out.push(html);
-      i = next;
-      continue;
-    }
-    if (l.startsWith('|')) {
-      const rows = [];
-      for (; i < lines.length && lines[i].startsWith('|'); i++) rows.push(lines[i]);
-      const cells = (r) =>
-        r
-          .replace(/^\||\|$/g, '')
-          .split('|')
-          .map((c) => c.trim());
-      const head = cells(rows[0]);
-      const body = rows.slice(/^\|[\s:|-]+\|$/.test(rows[1] || '') ? 2 : 1).map(cells);
-      out.push(
-        `<div class="scroll"><table class="stack"><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>` +
-          body.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('') +
-          '</tbody></table></div>',
-      );
-      continue;
-    }
-    if (l.startsWith('>')) {
-      const body = [];
-      for (; i < lines.length && lines[i].startsWith('>'); i++) body.push(lines[i].replace(/^>\s?/, ''));
-      out.push(`<blockquote>${inline(body.join(' '))}</blockquote>`);
-      continue;
-    }
-    const para = [];
-    for (; i < lines.length && lines[i].trim() && !/^(#{1,4}\s|```|\||>|\s*([-*]|\d+\.)\s)/.test(lines[i]); i++) para.push(lines[i].trim());
-    out.push(`<p>${inline(para.join(' '))}</p>`);
+    const read = BLOCKS.find((b) => b.starts(lines[i]))?.read ?? readParagraph;
+    const [html, next] = read(lines, i, toc);
+    out.push(html);
+    i = next;
   }
   return { html: out.join('\n'), toc };
 }

@@ -1,9 +1,25 @@
 import { answerLetters, esc, fmtClock, fmtDate, fmtDur, plural, rich, stemHtml } from './lib/format.js';
-import { answerList, chosenList, countWord, isAnswered, isCorrect, isMulti, selectCount, toggleChoice } from './lib/question.js';
+import { answerList, chosenList, countWord, isAnswered, isMulti, selectCount, toggleChoice } from './lib/question.js';
 import { optionOrder } from './lib/random.js';
 import { domainAccuracy, grade, missedDeck, percent, readiness, seenSet, weakestDomain } from './lib/score.js';
 import { buildExam, buildPractice, searchBank } from './lib/select.js';
-import { buildAttempt, firstIndex, gridState, keyToOption, matchesReview, REVIEW_FILTERS, restoreState, reviewStatus } from './lib/session.js';
+import {
+  buildAttempt,
+  checksEach,
+  feedback,
+  firstIndex,
+  gridState,
+  keysHint,
+  keyToOption,
+  matchesReview,
+  optionNote,
+  optionsLabel,
+  optionView,
+  questionView,
+  REVIEW_FILTERS,
+  restoreState,
+  reviewStatus,
+} from './lib/session.js';
 import { LETTERS, relabel } from './lib/text.js';
 import { createStore } from './store.js';
 
@@ -363,19 +379,16 @@ import { createStore } from './store.js';
   const answeredItem = (it) => isAnswered(S.byId.get(it.id), it.choice);
   const partialItem = (it) => !answeredItem(it) && chosenList(it.choice).length > 0;
   const partNote = (n) => (n ? ` (${n} with too few options selected)` : '');
-  const showsFeedback = (item) => S.session.mode === 'practice' && S.session.settings.feedback === 'each' && item.checked;
+  const showsFeedback = (item) => checksEach(S.session) && item.checked;
 
   // static: render as a plain block (answer review), not a form control.
   function optionHtml(q, item, pos, reveal, staticView = false) {
-    const ci = item.order[pos];
-    const right = answerList(q).includes(ci);
-    const chosen = chosenList(item.choice).includes(ci);
-    const cls = reveal ? (right ? 'right' : chosen ? 'wrong' : '') : '';
-    const why = reveal && !right && q.rationale?.[ci] ? `<span class="why">${rich(relabel(q.rationale[ci], item.order))}</span>` : '';
-    const tag = reveal && chosen ? ' <span class="pill">Your answer</span>' : '';
-    const body = `<span class="letter">${LETTERS[pos]}</span><span>${rich(q.options[ci])}${tag}${why}</span>`;
-    if (staticView) return `<div class="opt ${cls}">${body}</div>`;
-    return `<label class="opt ${cls}"><input type="${isMulti(q) ? 'checkbox' : 'radio'}" name="opt" value="${pos}" ${chosen ? 'checked' : ''} ${reveal ? 'disabled' : ''}>${body}</label>`;
+    const o = optionView(q, item, pos, reveal);
+    const tag = o.yours ? ' <span class="pill">Your answer</span>' : '';
+    const why = o.why ? `<span class="why">${rich(o.why)}</span>` : '';
+    const body = `<span class="letter">${o.letter}</span><span>${rich(o.text)}${tag}${why}</span>`;
+    if (staticView) return `<div class="opt ${o.mark}">${body}</div>`;
+    return `<label class="opt ${o.mark}"><input type="${isMulti(q) ? 'checkbox' : 'radio'}" name="opt" value="${pos}" ${o.chosen ? 'checked' : ''} ${reveal ? 'disabled' : ''}>${body}</label>`;
   }
 
   function navGrid(reveal = false) {
@@ -392,6 +405,32 @@ import { createStore } from './store.js';
       <div class="legend"><span>Grey: answered</span>${s.items.some((it) => isMulti(S.byId.get(it.id))) ? '<span>Dashed: incomplete</span>' : ''}<span>White: unanswered</span><span>Dot: flagged</span></div>`;
   }
 
+  function scenarioBox(q) {
+    const sc = scenario(q.scenario);
+    return `<details class="scenario" ${S.scenarioOpen ? 'open' : ''} id="scenario-box"><summary>Scenario: ${esc(sc?.name)}</summary><p style="margin:.6em 0 0">${rich(sc?.text)}</p></details>`;
+  }
+
+  function feedbackHtml(q, item) {
+    const f = feedback(q, item);
+    return `<div class="feedback ${f.ok ? 'ok' : 'no'}" role="status"><strong>${f.heading}</strong>${rich(f.explanation)}</div>`;
+  }
+
+  // Previous, then Check answer while one is due, Review all, and Next or, on the last question, Finish.
+  function controlsHtml(v) {
+    const check = v.checkDue ? `<button type="button" data-act="check" ${v.canCheck ? '' : 'disabled'}>Check answer</button>` : '';
+    const next = v.last
+      ? `<button type="button" class="go" data-act="review">Finish</button>`
+      : `<button type="button" ${v.checkDue ? 'class="ghost"' : ''} data-act="next">Next</button>`;
+    return `<div class="controls">
+            <button type="button" class="ghost" data-act="prev" ${v.first ? 'disabled' : ''}>Previous</button>
+            <div class="row">
+              ${check}
+              <button type="button" class="ghost" data-act="review">Review all</button>
+              ${next}
+            </div>
+          </div>`;
+  }
+
   function renderSession() {
     const s = S.session;
     const answered = s.items.filter(answeredItem).length;
@@ -399,36 +438,24 @@ import { createStore } from './store.js';
     if (s.screen === 'review') return renderReviewScreen();
     const item = current();
     const q = S.byId.get(item.id);
-    const sc = scenario(q.scenario);
-    const reveal = showsFeedback(item);
-    const eachMode = s.mode === 'practice' && s.settings.feedback === 'each';
-    const last = s.index === s.items.length - 1;
-    const ok = isCorrect(q, item.choice);
+    const v = questionView(s, q, item);
     const multi = isMulti(q);
-    const n = item.order.length;
-    const note = S.optNote?.id === item.id ? S.optNote.text : multi ? `${chosenList(item.choice).length} of ${selectCount(q)} selected.` : '';
+    const note = optionNote(q, item, S.optNote);
     S.optNote = null;
     view.innerHTML = `
       <section class="band"><div class="exam">
         <div>
-          <details class="scenario" ${S.scenarioOpen ? 'open' : ''} id="scenario-box"><summary>Scenario: ${esc(sc?.name)}</summary><p style="margin:.6em 0 0">${rich(sc?.text)}</p></details>
+          ${scenarioBox(q)}
           <div class="qhead">
             <span class="qnum">Question ${s.index + 1} <span class="muted">of ${s.items.length}</span></span>
             <button type="button" class="ghost" data-act="flag" aria-pressed="${!!item.flagged}">${item.flagged ? 'Flagged for review' : 'Flag for review'}</button>
           </div>
           <div class="stem">${stemHtml(q)}</div>
-          <fieldset class="opts ${multi ? 'multi' : ''}" aria-label="${multi ? `Choose ${countWord(selectCount(q))} answers` : 'Choose one answer'}">${item.order.map((_, pos) => optionHtml(q, item, pos, reveal)).join('')}</fieldset>
-          ${multi && !reveal ? `<p class="small muted opt-note" role="status">${esc(note)}</p>` : ''}
-          ${reveal ? `<div class="feedback ${ok ? 'ok' : 'no'}" role="status"><strong>${ok ? 'Correct.' : `Not quite. The ${multi ? 'answers are' : 'answer is'} ${answerLetters(q, item.order)}.`}</strong>${rich(relabel(q.explanation, item.order))}</div>` : ''}
-          <div class="controls">
-            <button type="button" class="ghost" data-act="prev" ${s.index === 0 ? 'disabled' : ''}>Previous</button>
-            <div class="row">
-              ${eachMode && !item.checked ? `<button type="button" data-act="check" ${isAnswered(q, item.choice) ? '' : 'disabled'}>Check answer</button>` : ''}
-              <button type="button" class="ghost" data-act="review">Review all</button>
-              ${last ? `<button type="button" class="go" data-act="review">Finish</button>` : `<button type="button" ${eachMode && !item.checked ? 'class="ghost"' : ''} data-act="next">Next</button>`}
-            </div>
-          </div>
-          <p class="small muted" style="margin-top:12px">Keys: 1 to ${n} or A to ${LETTERS[n - 1]} ${multi ? 'select or clear an option' : 'choose'}, arrows move, F flags.</p>
+          <fieldset class="opts ${multi ? 'multi' : ''}" aria-label="${optionsLabel(q)}">${item.order.map((_, pos) => optionHtml(q, item, pos, v.reveal)).join('')}</fieldset>
+          ${multi && !v.reveal ? `<p class="small muted opt-note" role="status">${esc(note)}</p>` : ''}
+          ${v.reveal ? feedbackHtml(q, item) : ''}
+          ${controlsHtml(v)}
+          <p class="small muted" style="margin-top:12px">${keysHint(q, item)}</p>
         </div>
         <aside>
           <h2 class="h3">Questions</h2>

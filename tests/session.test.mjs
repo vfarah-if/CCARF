@@ -1,6 +1,22 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildAttempt, firstIndex, gridState, keyToOption, matchesReview, REVIEW_FILTERS, restoreState, reviewStatus } from '../app/lib/session.js';
+import {
+  buildAttempt,
+  checksEach,
+  feedback,
+  firstIndex,
+  gridState,
+  keysHint,
+  keyToOption,
+  matchesReview,
+  optionNote,
+  optionsLabel,
+  optionView,
+  questionView,
+  REVIEW_FILTERS,
+  restoreState,
+  reviewStatus,
+} from '../app/lib/session.js';
 import { multi, single } from './helpers/fixtures.mjs';
 
 const s = single();
@@ -52,6 +68,88 @@ test('jumping to the first flagged or unanswered item', () => {
   assert.equal(firstIndex(items, 'unanswered', byId), 1, 'one pick of two is not an answer');
   assert.equal(firstIndex(items.slice(0, 1), 'flagged', byId), -1);
   assert.equal(firstIndex(items.slice(0, 1), 'unanswered', byId), -1);
+});
+
+// Shown in reverse, so a letter on screen differs from the letter the question was written with.
+const reversed = (q) => [...q.options.keys()].reverse();
+
+test('only practice set to check each answer checks as it goes', () => {
+  assert.equal(checksEach({ mode: 'practice', settings: { feedback: 'each' } }), true);
+  assert.equal(checksEach({ mode: 'practice', settings: { feedback: 'end' } }), false);
+  assert.equal(checksEach({ mode: 'exam', settings: { feedback: 'each' } }), false);
+});
+
+test('the question screen asks for a check until a practice answer is checked, then shows feedback', () => {
+  const practice = { mode: 'practice', settings: { feedback: 'each' }, index: 0, items: [{}, {}, {}] };
+  assert.deepEqual(questionView(practice, s, { choice: null }), { reveal: false, checkDue: true, canCheck: false, first: true, last: false });
+  assert.deepEqual(questionView({ ...practice, index: 1 }, s, { choice: 2 }), { reveal: false, checkDue: true, canCheck: true, first: false, last: false });
+  assert.deepEqual(questionView({ ...practice, index: 2 }, s, { choice: 2, checked: true }), {
+    reveal: true,
+    checkDue: false,
+    canCheck: true,
+    first: false,
+    last: true,
+  });
+  const exam = { ...practice, mode: 'exam' };
+  assert.deepEqual(questionView(exam, s, { choice: 2, checked: true }), { reveal: false, checkDue: false, canCheck: true, first: true, last: false });
+  assert.equal(questionView(exam, s, { choice: null }).checkDue, false, 'an exam never asks for a check');
+});
+
+test('an option is marked only once feedback shows, and a wrong one gives its rationale in the letters shown', () => {
+  const q = single({ rationale: ['Hidden, because this option is right.', '{A} beats {B}.', 'Retrying repeats the same failure.', ''] });
+  const item = { order: reversed(q), choice: 1 };
+  const view = (reveal) => item.order.map((_, pos) => optionView(q, item, pos, reveal));
+  const opt = (letter, ci, chosen, mark, yours, why) => ({ letter, text: q.options[ci], chosen, mark, yours, why });
+  assert.deepEqual(view(true), [
+    opt('A', 3, false, '', false, ''),
+    opt('B', 2, false, '', false, 'Retrying repeats the same failure.'),
+    opt('C', 1, true, 'wrong', true, 'D beats C.'),
+    opt('D', 0, false, 'right', false, ''),
+  ]);
+  assert.deepEqual(view(false), [
+    opt('A', 3, false, '', false, ''),
+    opt('B', 2, false, '', false, ''),
+    opt('C', 1, true, '', false, ''),
+    opt('D', 0, false, '', false, ''),
+  ]);
+});
+
+test("a multiple-response option picked rightly is marked right and tagged as the candidate's", () => {
+  const item = { order: [...m.options.keys()], choice: [2, 3] };
+  const marks = item.order.map((_, pos) => optionView(m, item, pos, true)).map((o) => [o.mark, o.yours]);
+  assert.deepEqual(marks, [
+    ['right', false],
+    ['', false],
+    ['right', true],
+    ['wrong', true],
+    ['', false],
+  ]);
+});
+
+test('the options say how many answers to choose', () => {
+  assert.equal(optionsLabel(s), 'Choose one answer');
+  assert.equal(optionsLabel(m), 'Choose two answers');
+});
+
+test('a multiple-response item notes a refusal just made on it, otherwise how many are selected', () => {
+  const refusal = { id: m.id, text: 'You can select two.' };
+  assert.equal(optionNote(m, { id: m.id, choice: [0] }, null), '1 of 2 selected.');
+  assert.equal(optionNote(m, { id: m.id, choice: [0, 2] }, refusal), 'You can select two.');
+  assert.equal(optionNote(m, { id: m.id, choice: null }, { ...refusal, id: 'another' }), '0 of 2 selected.');
+  assert.equal(optionNote(s, { id: s.id, choice: 1 }, null), '');
+});
+
+test('feedback on a checked answer names the right letters as the candidate saw them', () => {
+  const q = single({ explanation: '{A} is right, not {B}.' });
+  const item = (choice) => ({ order: reversed(q), choice });
+  assert.deepEqual(feedback(q, item(0)), { ok: true, heading: 'Correct.', explanation: 'D is right, not C.' });
+  assert.deepEqual(feedback(q, item(1)), { ok: false, heading: 'Not quite. The answer is D.', explanation: 'D is right, not C.' });
+  assert.equal(feedback(m, { order: reversed(m), choice: [0] }).heading, 'Not quite. The answers are C and E.');
+});
+
+test('the keyboard hint follows the number of options and the question type', () => {
+  assert.equal(keysHint(s, { order: reversed(s) }), 'Keys: 1 to 4 or A to D choose, arrows move, F flags.');
+  assert.equal(keysHint(m, { order: reversed(m) }), 'Keys: 1 to 5 or A to E select or clear an option, arrows move, F flags.');
 });
 
 test('number and letter keys choose an option the item has', () => {
