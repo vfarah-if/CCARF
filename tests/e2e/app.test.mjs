@@ -42,7 +42,8 @@ function pageHelpers() {
       else el.value = value;
       el.dispatchEvent(new Event(el.type === 'search' ? 'input' : 'change', { bubbles: true }));
     },
-    key: (key, sel) => t.$(sel || 'body').dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })),
+    // Presses a key, with any modifiers given as { metaKey: true } and so on.
+    key: (key, sel, mods) => t.$(sel || 'body').dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...mods })),
     dialog: () => (document.querySelector('#dialog').hidden ? null : { title: t.text('#dialog-title'), body: t.text('#dialog-body') }),
     reply(label) {
       const b = [...document.querySelectorAll('#dialog-actions button')].find((x) => x.textContent === label);
@@ -201,7 +202,7 @@ describe('the app in a browser', { skip }, () => {
   const steps = (page) => ({
     click: (sel) => page.eval((s) => __t.click(s), sel),
     set: (sel, value = true) => page.eval((s, v) => __t.set(s, v), sel, value),
-    key: (k, sel) => page.eval((k, s) => __t.key(k, s), k, sel),
+    key: (k, sel, mods) => page.eval((k, s, m) => __t.key(k, s, m), k, sel, mods),
     text: (sel) => page.eval((s) => __t.text(s), sel),
     count: (sel) => page.eval((s) => __t.count(s), sel),
     has: (sel) => page.eval((s) => __t.has(s), sel),
@@ -247,10 +248,14 @@ describe('the app in a browser', { skip }, () => {
     const s = steps(page);
     assert.match(await s.view(), /Unofficial practice exam for the Claude Certified Architect/);
     assert.match(await s.text('#build-info'), /^Edition 2026, \d+ questions\.$/);
-    assert.equal(await page.eval(() => document.querySelector('#nav a[aria-current]')?.getAttribute('href')), '#home', 'the nav marks the current section');
+    // Before any mock exam there is nothing to judge, so the readiness check names no domain to work on.
+    assert.equal(await s.text('.hero .checks li:nth-child(2)'), 'Every domain at 70%+ across those mocks');
+    const marked = () => page.eval(() => [...document.querySelectorAll('#nav a[aria-current]')].map((a) => a.getAttribute('href')));
+    assert.deepEqual(await marked(), ['#home'], 'the nav marks the current section');
 
     await s.click('#nav a[href="#practice"]');
     await s.until(() => __t.has('#practice-form'));
+    assert.deepEqual(await marked(), ['#practice'], 'the nav moves its mark to the section shown');
     await s.click('#nav a[href="#practice"]');
     assert.equal(await s.text('#view h1'), 'Practice', 'the current section re-renders in place');
 
@@ -364,8 +369,12 @@ describe('the app in a browser', { skip }, () => {
     await s.key(String(p.right[0] + 1));
     assert.match(await s.text('.feedback'), /^Not quite/, 'a checked answer cannot change');
 
-    // A right answer by keyboard.
+    // A right answer by keyboard, after a number key held with Cmd, Ctrl or Alt is left to the browser.
     await s.click('[data-act=next]');
+    for (const mod of ['metaKey', 'ctrlKey', 'altKey']) {
+      assert.equal(await s.key('1', null, { [mod]: true }), true, `a number key with ${mod} keeps its default`);
+      assert.equal(await s.text('#session-label'), 'Practice, 10 questions: 1 of 10 answered', `a number key with ${mod} picks no answer`);
+    }
     p = await s.positions();
     await s.key(String(p.right[0] + 1));
     await s.click('[data-act=check]');
@@ -418,6 +427,7 @@ describe('the app in a browser', { skip }, () => {
 
     // Results, with the review filters.
     await s.until(() => __t.has('input[name=review-filter]'));
+    assert.equal(await s.count('#nav a[aria-current]'), 0, 'no section is marked on the results page');
     assert.equal(await s.text('.hero h1'), 'Not yet a pass: 1 of 10 correct (10%)');
     // Only D1 was practised, so every other domain shows a dash in place of a percentage.
     assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.hero .bar .num')].map((n) => n.textContent)), [
@@ -444,7 +454,10 @@ describe('the app in a browser', { skip }, () => {
     await s.until(() => __t.has('.qhead'));
     assert.equal(await s.text('#session-label'), 'Missed in last session: 0 of 9 answered');
     await s.click('[data-act=quit]');
+    await page.waitFor(() => __t.dialog());
+    await s.key('1');
     await s.reply('Leave without scoring?', 'Keep going');
+    assert.equal(await s.text('#session-label'), 'Missed in last session: 0 of 9 answered', 'a number key pressed over a dialog changes no answer behind it');
     await s.click('[data-act=quit]');
     await page.waitFor(() => __t.dialog());
     await s.click('#dialog');
@@ -496,6 +509,38 @@ describe('the app in a browser', { skip }, () => {
     await page.waitFor(() => __t.has('#practice-form'));
     assert.equal(await page.eval(() => document.querySelector('input[name=count]:checked').value), '20');
     assert.equal(await page.eval(() => document.querySelector('input[name=feedback]:checked').value), 'each');
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('the domain bars fill to each score and mark a domain under the pass line as low', async (t) => {
+    // One practice session on record, with D1 exactly on the 69% line, D2 just under it and the rest not practised.
+    const attempt = {
+      id: 'seeded-1',
+      mode: 'practice',
+      finishedAt: Date.now(),
+      items: [],
+      byDomain: { 1: { correct: 138, total: 200 }, 2: { correct: 136, total: 200 } },
+    };
+    const page = await open(t, '#home', { init: `localStorage.setItem('ccaf.attempts.v1', ${JSON.stringify(JSON.stringify([attempt]))});` });
+    const shown = await page.eval(() => {
+      const box = __t.$('.bars');
+      return {
+        nodes: [...box.childNodes].map((n) => n.className ?? n.textContent),
+        bars: [...box.querySelectorAll('.bar')].map((b) => [
+          b.querySelector('.num').textContent,
+          b.querySelector('.fill').style.width,
+          b.querySelector('.fill').classList.contains('low'),
+        ]),
+      };
+    });
+    assert.deepEqual(shown.nodes, ['bar', 'bar', 'bar', 'bar', 'bar'], 'nothing shows between the bars');
+    assert.deepEqual(shown.bars, [
+      ['69%', '69%', false],
+      ['68%', '68%', true],
+      ['\u2013', '0%', false],
+      ['\u2013', '0%', false],
+      ['\u2013', '0%', false],
+    ]);
     assert.deepEqual(page.errors, []);
   });
 

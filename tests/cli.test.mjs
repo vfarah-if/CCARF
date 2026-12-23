@@ -111,11 +111,16 @@ test('pick filters by domain, task, scenario and question type', () => {
   assert.match(none.stderr, /No questions match those filters/);
 });
 
-test('pick lists the letters of a multiple-response answer in alphabetical order', () => {
+test('pick lists the letters of a multiple-response answer in alphabetical order, as shown after the shuffle', () => {
   // The /cert-exam skill marks a reply correct only when its letters match this list exactly.
   const out = JSON.parse(runScript('pick.mjs', ['--kind', 'multi', '--count', '10', '--seed', '1']).stdout);
+  const byId = new Map(loadQuestions(out.edition).map((q) => [q.id, q]));
   assert.equal(out.questions.length, 10);
-  for (const q of out.questions) assert.deepEqual(q.answer, [...q.answer].sort(), `${q.id}: letters in order`);
+  for (const p of out.questions) {
+    assert.deepEqual(p.answer, [...p.answer].sort(), `${p.id}: letters in order`);
+    const q = byId.get(p.id);
+    assert.deepEqual(new Set(p.answer.map((l) => p.options[l])), new Set(q.answer.map((i) => q.options[i])), `${p.id}: the letters point at the right options`);
+  }
 });
 
 test('a new edition carries every question forward, marked for review', (t) => {
@@ -172,6 +177,8 @@ test('the importer reads all 77 original questions and keeps edited ones on a re
   const all = readdirSync(importedDir).flatMap((f) => JSON.parse(readFileSync(join(importedDir, f), 'utf8')));
   assert.equal(all.length, 77);
   for (const q of all) assert.doesNotMatch(q.explanation, RAW_LETTER_REF, `${q.id}: no option named by a bare letter`);
+  // A letter in brackets keeps its brackets, so the relabelled text reads "Few-shot examples (C) add".
+  assert.match(all.find((q) => q.id === 'legris-002').explanation, /Few-shot examples \(\{A\}\) add/);
 
   writeFileSync(file, JSON.stringify(imported.map((q) => (q.id === 'legris-001' ? { ...q, stem: 'Edited by a reviewer' } : q))));
   assert.match(runScript('import-markdown.mjs', [], { EXAM_DIR }).stdout, /Imported 0 question\(s\), kept 77 existing/);
