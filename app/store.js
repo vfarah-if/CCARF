@@ -23,7 +23,11 @@ function writeLocal(key, value) {
     return false;
   }
 }
-const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]);
+// Resolves with null if the promise takes longer than ms, and clears its timer either way.
+function withTimeout(p, ms) {
+  let timer;
+  return Promise.race([p, new Promise((r) => (timer = setTimeout(() => r(null), ms)))]).finally(() => clearTimeout(timer));
+}
 
 export function createStore(onChange = () => {}) {
   let attempts = readLocal(KEY_ATTEMPTS, []);

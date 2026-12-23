@@ -8,13 +8,14 @@ An unofficial practice kit for the Claude Certified Architect (Foundations) exam
 
 ## Commands
 
-Run `make` to list every target. Node 22 or later is the only requirement and there are no packages to install.
+Run `make` to list every target. Node 22.8 or later is the only requirement, plus Google Chrome for the browser tests, and there are no packages to install.
 
-On Windows, `.\make.ps1 <target>` runs the same targets, with `-Port`, `-Edition` and `-Year` in place of the make variables (the README's "On Windows" section documents it). When a Makefile target is added or changed, make the same change in `make.ps1`, keeping it ASCII-only so Windows PowerShell 5.1 reads it correctly.
+On Windows, `.\make.ps1 <target>` runs the same targets, with `-Port`, `-Edition`, `-Year` and `-CoverageMin` in place of the make variables (the README's "On Windows" section documents it). When a Makefile target is added or changed, make the same change in `make.ps1`, keeping it ASCII-only so Windows PowerShell 5.1 reads it correctly.
 
 - `make serve` builds and serves `dist/` on port 8080 (`make serve PORT=8091` if that port is taken). Append `?minutes=2` to the URL to test the timer and auto-submit.
-- `make test` runs all unit tests; a single test is `node --test --test-name-pattern "missed deck" tests/logic.test.mjs`.
-- `make validate` checks the bank (errors fail, warnings advise); `make check` runs tests plus strict validation and must pass before publishing.
+- `make test` runs the unit tests in `tests/` (no browser); a single test is `node --test --test-name-pattern "missed deck" tests/logic.test.mjs`. `make test-e2e` runs the browser tests in `tests/e2e/` against a temporary build in headless Chrome (set `CHROME_PATH` if it is not found), and `make test-all` runs both.
+- `make coverage` runs both suites with one coverage report and fails when lines, branches or functions fall under 90% (`COVERAGE_MIN` sets the bar).
+- `make validate` checks the bank (errors fail, warnings advise); `make check` runs `make coverage` plus strict validation and must pass before publishing.
 - `make gaps` lists questions still needed per task and scenario; `make stats` prints coverage.
 - `node scripts/pick.mjs --count 10 --domain 2` draws questions as JSON for the terminal skill.
 
@@ -22,7 +23,8 @@ On Windows, `.\make.ps1 <target>` runs the same targets, with `-Port`, `-Edition
 
 - **Editions.** `exam/<year>/` holds `exam.json` (format, domains, weights, 30 tasks with targets and allowed scenarios, 6 scenarios, sourced facts), `questions/<task>.json`, `sources/` and `CHANGES.md`. Scripts use the newest folder unless `EDITION` is set. The official exam guide in `sources/` outranks every other source.
 - **Build.** `scripts/build.mjs` copies `app/` into `dist/` and writes `dist/data/` (blueprint, merged questions, the rendered `STUDY-GUIDE.md`, build info). The app fetches those files by relative path, so `dist/` works both locally and as a multi-file artifact.
-- **Shared logic.** `app/lib/` (selection, scoring, seeded shuffling, letter relabelling) is plain ES modules imported by the browser, by `scripts/pick.mjs` and by `tests/`. Change behaviour there, never in `app.js`, so tests cover it.
+- **Shared logic.** `app/lib/` (selection and bank search, scoring, seeded shuffling, letter relabelling, formatting, and the session and results decisions in `session.js`) is plain ES modules imported by the browser, by `scripts/pick.mjs` and by `tests/`. Change behaviour there, never in `app.js`, so unit tests cover it; `app.js` keeps the DOM wiring, which the browser tests drive.
+- **Tests.** Tests follow `.claude/skills/write-tests/SKILL.md`, which says where each kind of test goes, which fixtures and fakes to use, and how to see a test go red. The `test-writer` and `test-reviewer` subagents in `.claude/agents/` take its writer and reviewer roles; a writer never reviews its own tests. Scripts read editions from `exam/` unless `EXAM_DIR` points elsewhere, which is how the tests run them against temporary fixture editions.
 - **Option shuffling.** Each attempt stores `order[displayPosition] = canonicalIndex`. Explanations and rationale refer to options as `{A}` to `{D}`, or `{E}` on a five-option item (canonical), and `relabel()` rewrites them to the letters the candidate saw. That is why question text must never name an option by a bare letter; `validate.mjs` rejects it.
 - **Question types.** `answer` is an index for a single-answer item and a sorted array for a multiple-response item (5 options, select 2, all or nothing; `exam.multiResponse` and each task's `multiTarget` in the blueprint). Helpers in `app/lib/question.js` decide answered and correct for both, so check types through them rather than comparing `choice` to `answer`.
 - **Storage.** `app/store.js` saves attempts to localStorage and, inside Claude, to the artifact database under the viewer's private path (`data/users/<uid>/profile/attempts/<id>`), uploading local attempts once connected. Outside Claude, `window.claude` is absent and only localStorage is used.
@@ -39,6 +41,6 @@ On Windows, `.\make.ps1 <target>` runs the same targets, with `-Port`, `-Edition
 
 ## Publishing
 
-The GitHub Pages demo publishes itself. `.github/workflows/pages.yml` runs `make check` and `make build` on every push to `main` and deploys `dist/` only when both pass, so there is nothing to do by hand; if a deployment fails, check the workflow run with `gh run list --workflow pages.yml`. Keep every path in `app/` relative, because the site is served under `/CCARF/` rather than at the root of a domain.
+The GitHub Pages demo publishes itself. On every push to `main`, `.github/workflows/pages.yml` first calls `.github/workflows/test.yml`, which runs `make check` on Node 22 and 26, then runs `make build` and deploys `dist/` only when the tests pass, so there is nothing to do by hand. The same Tests workflow runs on every pull request and puts the coverage report in the run summary. If a run fails, check it with `gh run list --workflow pages.yml` or `gh run list --workflow test.yml`. Keep every path in `app/` relative, because the site is served under `/CCARF/` rather than at the root of a domain.
 
 The Claude artifact is published by hand. Run `make check`, then publish every file in `dist/` with the claude-artifacts `publish_files` tool to the existing artifact (republish with its slug and current version; capabilities `db`, `user`, `desktop` and `ui` are already declared). Artifact slug: `cb561c6e-cef1-4550-aad1-fb87b97f5525` (https://claude.ai/artifact/S7K9P6tXFjic4TmjcpsGgL). Get the live version with `get_artifact` before republishing; the database uses default rules, so attempts under `data/users/<id>/` stay private to each viewer.

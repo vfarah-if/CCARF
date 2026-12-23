@@ -4,7 +4,8 @@
 
 .DESCRIPTION
     Runs the same commands as `make` does on macOS and Linux. Run it with no
-    arguments to list them. Needs Node.js 22 or later; nothing to install.
+    arguments to list them. Needs Node.js 22.8 or later; nothing to install.
+    The browser tests also need Google Chrome.
     Works in Windows PowerShell 5.1 and PowerShell 7. Keep it in step with
     the Makefile when a target is added or changed.
 
@@ -24,7 +25,7 @@
 param(
     # The command to run. Press Tab after .\make.ps1 to cycle through them.
     [Parameter(Position = 0)]
-    [ValidateSet('help', 'serve', 'build', 'validate', 'check', 'stats', 'gaps', 'test', 'import', 'mindmap', 'new-edition', 'publish', 'clean')]
+    [ValidateSet('help', 'serve', 'build', 'validate', 'check', 'stats', 'gaps', 'test', 'test-e2e', 'test-all', 'coverage', 'import', 'mindmap', 'new-edition', 'publish', 'clean')]
     [string]$Command = 'help',
 
     # The year for new-edition, for example 2027.
@@ -38,7 +39,10 @@ param(
     [int]$Port = $(if ($env:PORT) { [int]$env:PORT } else { 8080 }),
 
     # The Node.js executable. Defaults to $env:NODE, then node.
-    [string]$Node = $(if ($env:NODE) { $env:NODE } else { 'node' })
+    [string]$Node = $(if ($env:NODE) { $env:NODE } else { 'node' }),
+
+    # The lowest coverage percentage coverage and check accept. Defaults to $env:COVERAGE_MIN, then 90.
+    [int]$CoverageMin = $(if ($env:COVERAGE_MIN) { [int]$env:COVERAGE_MIN } else { 90 })
 )
 
 Set-StrictMode -Version 3.0
@@ -49,14 +53,17 @@ $Commands = [ordered]@{
     'serve'       = 'Build, then run the app at http://localhost:8080 (-Port 8091 to change)'
     'build'       = 'Assemble dist/ (app, question bank, study guide) for the edition'
     'validate'    = 'Check the question bank; errors fail, warnings advise'
-    'check'       = 'Tests plus strict validation (warnings fail too), before publishing'
+    'check'       = 'Every test with the coverage gate, plus strict validation; must pass before publishing'
     'stats'       = 'Coverage per domain, task and scenario, and unique mocks available'
     'gaps'        = 'Questions still needed, per task and scenario'
-    'test'        = 'Unit tests for selection, scoring, option shuffling and the mind map'
+    'test'        = 'Unit tests: app logic, storage, theme, build scripts and validator (no browser)'
+    'test-e2e'    = 'Browser tests: the built app in headless Chrome (set $env:CHROME_PATH if not found)'
+    'test-all'    = 'Unit and browser tests together'
+    'coverage'    = 'Unit and browser tests with a coverage report; fails under -CoverageMin percent (90)'
     'import'      = 'Re-import the community practice exam markdown (keeps edited questions)'
     'mindmap'     = 'Regenerate the Mermaid mind map and its SVG from docs/mindmap/ccar-f-mindmap.puml'
     'new-edition' = "Start next year's bank: .\make.ps1 new-edition -Year 2027"
-    'publish'     = 'Build, then show how to publish dist/ as a Claude artifact'
+    'publish'     = 'Check, build, then show how to publish dist/ as a Claude artifact'
     'clean'       = 'Remove dist/'
 }
 
@@ -78,18 +85,22 @@ function Show-Help {
         Write-Host ('  .\make.ps1 {0,-13} {1}' -f $name, $Commands[$name])
     }
     Write-Host ''
-    Write-Host "Options: -Edition $shown  -Port $Port  -Year <year> (for new-edition)"
+    Write-Host "Options: -Edition $shown  -Port $Port  -Year <year> (for new-edition)  -CoverageMin $CoverageMin"
 }
 
 function Assert-Node {
     if (-not (Get-Command $Node -ErrorAction SilentlyContinue)) {
-        Write-Host 'Node.js was not found. Install Node.js 22 or later from https://nodejs.org, then open a new terminal.' -ForegroundColor Red
+        Write-Host 'Node.js was not found. Install Node.js 22.8 or later from https://nodejs.org, then open a new terminal.' -ForegroundColor Red
         exit 1
     }
+    # 22.8 is the first release whose test runner can enforce a coverage threshold.
     $version = (& $Node --version) -replace '^v', ''
+    $parts = $version -split '\.'
     $major = 0
-    if (-not [int]::TryParse(($version -split '\.')[0], [ref]$major) -or $major -lt 22) {
-        Write-Host "Node.js 22 or later is required, but '$Node' reports version $version." -ForegroundColor Red
+    $minor = 0
+    $known = [int]::TryParse($parts[0], [ref]$major) -and $parts.Count -gt 1 -and [int]::TryParse($parts[1], [ref]$minor)
+    if (-not $known -or $major -lt 22 -or ($major -eq 22 -and $minor -lt 8)) {
+        Write-Host "Node.js 22.8 or later is required, but '$Node' reports version $version." -ForegroundColor Red
         exit 1
     }
 }
@@ -107,9 +118,30 @@ function Invoke-Build {
     Invoke-Node 'scripts/build.mjs'
 }
 
-function Invoke-Test {
-    $files = @(Get-ChildItem -Path 'tests' -Filter '*.test.mjs' | Sort-Object Name | ForEach-Object { $_.FullName })
-    Invoke-Node '--test' $files
+# Unit tests live in tests/, browser tests in tests/e2e/, as in the Makefile.
+function Get-TestFiles([string]$Folder) {
+    return @(Get-ChildItem -Path $Folder -Filter '*.test.mjs' | Sort-Object Name | ForEach-Object { $_.FullName })
+}
+
+function Invoke-Tests([string[]]$Folders, [switch]$Coverage) {
+    $arguments = @('--test')
+    if ($Coverage) {
+        $arguments += @(
+            '--experimental-test-coverage',
+            '--test-coverage-include=app/**',
+            '--test-coverage-include=scripts/**',
+            "--test-coverage-lines=$CoverageMin",
+            "--test-coverage-branches=$CoverageMin",
+            "--test-coverage-functions=$CoverageMin"
+        )
+    }
+    foreach ($folder in $Folders) { $arguments += Get-TestFiles $folder }
+    Invoke-Node @arguments
+}
+
+function Invoke-Check {
+    Invoke-Tests -Folders 'tests', 'tests/e2e' -Coverage
+    Invoke-Validate '--strict'
 }
 
 if (-not $Edition) { $Edition = Get-LatestEdition }
@@ -129,13 +161,13 @@ try {
         }
         'build' { Invoke-Build }
         'validate' { Invoke-Validate }
-        'check' {
-            Invoke-Test
-            Invoke-Validate '--strict'
-        }
+        'check' { Invoke-Check }
         'stats' { Invoke-Node 'scripts/stats.mjs' }
         'gaps' { Invoke-Node 'scripts/stats.mjs' '--gaps' }
-        'test' { Invoke-Test }
+        'test' { Invoke-Tests -Folders 'tests' }
+        'test-e2e' { Invoke-Tests -Folders 'tests/e2e' }
+        'test-all' { Invoke-Tests -Folders 'tests', 'tests/e2e' }
+        'coverage' { Invoke-Tests -Folders 'tests', 'tests/e2e' -Coverage }
         'import' { Invoke-Node 'scripts/import-markdown.mjs' }
         'mindmap' { Invoke-Node 'scripts/mindmap.mjs' }
         'new-edition' {
@@ -146,6 +178,7 @@ try {
             Invoke-Node 'scripts/new-edition.mjs' $Year
         }
         'publish' {
+            Invoke-Check
             Invoke-Build
             Write-Host ''
             Write-Host 'dist/ is ready. In Claude Code, ask:'

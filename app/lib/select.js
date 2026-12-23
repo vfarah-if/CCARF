@@ -78,3 +78,20 @@ export function buildPractice(
   const ranked = pool.map((q) => [q, weight(q)]).sort((a, b) => b[1] - a[1]).slice(0, count).map(([q]) => q);
   return { items: shuffle(ranked, rng).map((q) => toItem(q, rng)) };
 }
+
+// The question bank page. Each filter is a string from a select box, empty for
+// "all"; `query` keeps questions whose id, stem, options or explanation contain
+// every word, ignoring case.
+export function searchBank(questions, { domain = '', task = '', scenario = '', source = '', kind = '', query = '' } = {}) {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return questions.filter((q) => {
+    if (domain && q.domain !== Number(domain)) return false;
+    if (task && q.task !== task) return false;
+    if (scenario && q.scenario !== Number(scenario)) return false;
+    if (source && q.source !== source) return false;
+    if (kind && (kind === 'multi') !== isMulti(q)) return false;
+    if (!words.length) return true;
+    const hay = `${q.id} ${q.stem} ${q.options.join(' ')} ${q.explanation}`.toLowerCase();
+    return words.every((w) => hay.includes(w));
+  });
+}

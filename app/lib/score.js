@@ -48,6 +48,26 @@ export function grade(items, byId, blueprint) {
   };
 }
 
+// Correct and total answers per domain, summed across attempts.
+export function domainAccuracy(attempts, blueprint) {
+  const acc = Object.fromEntries(blueprint.domains.map((d) => [d.id, { correct: 0, total: 0 }]));
+  for (const a of attempts)
+    for (const [id, t] of Object.entries(a.byDomain || {}))
+      if (acc[id]) {
+        acc[id].correct += t.correct;
+        acc[id].total += t.total;
+      }
+  return acc;
+}
+
+// The domain with the lowest accuracy among those with at least `min` answers,
+// the earlier domain on a tie; undefined until one has enough answers.
+export function weakestDomain(acc, blueprint, min = 5) {
+  return blueprint.domains
+    .filter((d) => acc[d.id].total >= min)
+    .sort((a, b) => percent(acc[a.id].correct, acc[a.id].total) - percent(acc[b.id].correct, acc[b.id].total))[0];
+}
+
 // Per-question history across attempts, oldest first.
 export function questionHistory(attempts) {
   const hist = new Map();

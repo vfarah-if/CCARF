@@ -1,10 +1,11 @@
 // Shared helpers for reading and writing an exam edition on disk.
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-export const EXAM_DIR = join(ROOT, 'exam');
+// The tests set EXAM_DIR to a temporary folder of fixture editions; everyone else uses exam/.
+export const EXAM_DIR = process.env.EXAM_DIR ? resolve(process.env.EXAM_DIR) : join(ROOT, 'exam');
 
 export function editions() {
   return readdirSync(EXAM_DIR, { withFileTypes: true })

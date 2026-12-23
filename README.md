@@ -2,8 +2,9 @@
 
 [![Live demo](https://img.shields.io/badge/live%20demo-open%20the%20app-2ea44f)](https://vfarah-if.github.io/CCARF/)
 [![Deploy to GitHub Pages](https://github.com/vfarah-if/CCARF/actions/workflows/pages.yml/badge.svg)](https://github.com/vfarah-if/CCARF/actions/workflows/pages.yml)
+[![Tests](https://github.com/vfarah-if/CCARF/actions/workflows/test.yml/badge.svg)](https://github.com/vfarah-if/CCARF/actions/workflows/test.yml)
 
-You can **[try the app in your browser](https://vfarah-if.github.io/CCARF/)** without installing anything, and your history stays in your own browser. The demo is rebuilt and republished automatically whenever a change reaches the `main` branch and passes the checks.
+You can **[try the app in your browser](https://vfarah-if.github.io/CCARF/)** without installing anything, and your history stays in your own browser. The demo is rebuilt and republished automatically whenever a change reaches the `main` branch and passes its tests.
 
 An unofficial practice kit for the **Claude Certified Architect (Foundations)** certification. It recreates the exam as closely as public information allows, with a large bank of scenario-based questions, full explanations for every answer, a study guide, and everything needed to refresh the bank when the exam guide changes.
 
@@ -11,7 +12,7 @@ An unofficial practice kit for the **Claude Certified Architect (Foundations)** 
 
 ## Start practising
 
-The quickest way to start is the [live demo](https://vfarah-if.github.io/CCARF/), which is the same app as the local version. To run it on your own machine instead, you need [Node.js](https://nodejs.org) 22 or later, and there is nothing else to install.
+The quickest way to start is the [live demo](https://vfarah-if.github.io/CCARF/), which is the same app as the local version. To run it on your own machine instead, you need [Node.js](https://nodejs.org) 22.8 or later, and there is nothing else to install. Running the browser tests also needs Google Chrome.
 
 ```bash
 make serve
@@ -36,6 +37,8 @@ Then open http://localhost:8080 as above. Run `.\make.ps1` on its own to list ev
 | `make` | `.\make.ps1` |
 | `make serve PORT=8091` | `.\make.ps1 serve -Port 8091` |
 | `make check` | `.\make.ps1 check` |
+| `make test-e2e` | `.\make.ps1 test-e2e` |
+| `make coverage COVERAGE_MIN=95` | `.\make.ps1 coverage -CoverageMin 95` |
 | `make gaps` | `.\make.ps1 gaps` |
 | `make build EDITION=2026` | `.\make.ps1 build -Edition 2026` |
 | `make new-edition YEAR=2027` | `.\make.ps1 new-edition -Year 2027` |
@@ -102,13 +105,37 @@ Each exam guide edition lives in its own folder, `exam/<year>/`, so earlier edit
 
 To add questions at any time, run `make gaps` to see where the bank is short, then ask Claude Code to use the generate-questions skill for those tasks. `make validate` checks the format, flags near-duplicates and warns when the correct answer is conspicuously the longest option.
 
+## How it is tested
+
+The project doubles as a worked example of testing a small web app with nothing to install, using only Node's built-in test runner and the Chrome already on most machines. Every behaviour has a test that was seen to fail when the behaviour was broken, and the coverage gate keeps it that way.
+
+| Command | What it runs |
+|---|---|
+| `make test` | Unit tests in Node for the app's logic, its storage and theme, and every script, from the build and the validator to the importer, in about a second |
+| `make test-e2e` | Browser tests that build the app into a temporary folder and use it in headless Chrome as a candidate would, through practice, a timed mock exam that resumes after a reload and runs out of time, the question bank, the history, running inside Claude and failed loads |
+| `make test-all` | Both suites |
+| `make coverage` | Both suites with one coverage report, failing if lines, branches or functions fall under 90% |
+| `make check` | `make coverage` followed by strict validation of the question bank, the gate before anything is merged or published |
+
+A few ideas in the suite are worth borrowing for your own projects.
+
+- **Logic lives behind a seam.** Decisions such as scoring, the bank search and when a saved session can resume are plain functions in `app/lib/`, so unit tests call them directly. The page script, `app/app.js`, only wires them to the DOM, and the browser tests cover that wiring.
+- **Fakes model only what the code touches.** The storage tests give `app/store.js` an in-memory `localStorage` and a small fake of the Claude host, and use Node's mock timers for its delayed saves, so cloud sync is tested without a network.
+- **Browser tests need no packages.** `tests/e2e/chrome.mjs` drives Chrome through the DevTools Protocol over Node's built-in WebSocket, gives each test a fresh browser context, and fails a test on any error the page logs.
+- **Coverage includes the page.** Chrome's coverage of `app/app.js` is merged block by block and written where Node's coverage report collects its data, so the 90% gate measures the whole app rather than only the parts Node can load.
+- **Scripts run against fixtures.** Setting `EXAM_DIR` points every script at a temporary exam folder, so the command-line tests exercise the real scripts without touching the real bank.
+
+The pipeline runs the same gate. [.github/workflows/test.yml](.github/workflows/test.yml) runs `make check` on Node 22 and Node 26 for every pull request and adds the coverage report to the run's summary, and the Pages deployment calls it before building, so the demo only changes when every test passes.
+
+The testing set-up is also an example of the Claude Code configuration the exam covers. The [write-tests skill](.claude/skills/write-tests/SKILL.md) holds the conventions and the steps (task 3.2), the [test-writer](.claude/agents/test-writer.md) and [test-reviewer](.claude/agents/test-reviewer.md) subagents split writing from independent review (task 1.2), [.claude/CLAUDE.md](.claude/CLAUDE.md) points future sessions at all of it (task 3.1), and the workflow above puts the gate in CI (task 3.6 and the Claude Code for Continuous Integration scenario). To try it, ask Claude Code to use the test-writer agent for a change, then the test-reviewer agent to check its work.
+
 ## Hosting
 
 The app is published in two places, and both are built from the same `dist/` folder that `make build` produces.
 
-The public demo at https://vfarah-if.github.io/CCARF/ is hosted on GitHub Pages. The workflow in [.github/workflows/pages.yml](.github/workflows/pages.yml) runs `make check` and `make build` on every push to `main`, and publishes `dist/` only when both succeed, so a change that breaks the tests or the bank's validation never reaches the site. You can also run the workflow by hand from the repository's Actions tab. Anyone with the link can use the demo, and each visitor's history is saved in their own browser's local storage, so nothing is shared between visitors.
+The public demo at https://vfarah-if.github.io/CCARF/ is hosted on GitHub Pages. On every push to `main`, the workflow in [.github/workflows/pages.yml](.github/workflows/pages.yml) runs the Tests workflow, then `make build`, and publishes `dist/` only when both succeed, so a change that breaks a test, drops coverage under 90% or fails the bank's validation never reaches the site. You can also run the workflow by hand from the repository's Actions tab. Anyone with the link can use the demo, and each visitor's history is saved in their own browser's local storage, so nothing is shared between visitors.
 
-The second copy is a private Claude artifact, which can be installed as a desktop app from Claude and which saves your history to your Claude account as well as to the browser. It is republished from Claude Code (run `make publish` for the steps). Because the artifact is private to its owner, the links in this README point to the GitHub Pages demo.
+The second copy is a private Claude artifact, which can be installed as a desktop app from Claude and which saves your history to your Claude account as well as to the browser. It is republished from Claude Code (run `make publish`, which runs `make check` first and then shows the steps). Because the artifact is private to its owner, the links in this README point to the GitHub Pages demo.
 
 ## Repository layout
 
@@ -116,10 +143,10 @@ The second copy is a private Claude artifact, which can be installed as a deskto
 |---|---|
 | `exam/<year>/` | Blueprint (`exam.json`), questions per task, sources and change log |
 | `app/` | The web app (plain HTML, CSS and JavaScript, no build tools) |
-| `.github/workflows/` | The GitHub Actions workflow that checks, builds and publishes the live demo to GitHub Pages |
+| `.github/workflows/` | The GitHub Actions workflows, one running the tests on every pull request and one that tests, builds and publishes the live demo to GitHub Pages |
 | `Makefile`, `make.ps1` | The commands, as a Makefile for macOS and Linux and a PowerShell script for Windows |
 | `scripts/` | Build, validation, statistics, import, picker and new-edition scripts |
-| `tests/` | Unit tests for question selection, scoring and option shuffling |
+| `tests/` | Unit tests, with shared fixtures in `tests/helpers/` and the browser tests and their DevTools Protocol client in `tests/e2e/` |
 | `STUDY-GUIDE.md` | The study guide, also shown in the app |
 | `docs/Exam Guide v1.1.pdf` | The official exam guide, version 1.1 |
 | `docs/Claude Certification Exam.md` | Olivier Legris's original practice exam |
@@ -127,7 +154,8 @@ The second copy is a private Claude artifact, which can be installed as a deskto
 | `docs/LABS-01/` | The hands-on labs guide (`LABS-01.md`), with prerequisites, a map of labs to domains and extra exercises, and the PowerPoint summary of the video course that accompanies the labs |
 | `docs/mindmap/` | The mind map, with its PlantUML source (`ccar-f-mindmap.puml`), the rendered SVG and the generated Mermaid copy |
 | `labs/` | The lab repositories you clone and work in, which git ignores |
-| `.claude/skills/` | Claude Code skills for the terminal exam, writing questions and the yearly refresh |
+| `.claude/skills/` | Claude Code skills for the terminal exam, writing questions, writing tests and the yearly refresh |
+| `.claude/agents/` | Claude Code subagents that write tests and independently review them |
 
 ## Disclaimer
 

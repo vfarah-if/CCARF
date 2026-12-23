@@ -1,35 +1,18 @@
-import { buildExam, buildPractice } from './lib/select.js';
-import { grade, missedDeck, seenSet, readiness, percent } from './lib/score.js';
+import { buildExam, buildPractice, searchBank } from './lib/select.js';
+import { grade, missedDeck, seenSet, readiness, percent, domainAccuracy, weakestDomain } from './lib/score.js';
 import { relabel, LETTERS } from './lib/text.js';
 import { optionOrder } from './lib/random.js';
 import { createStore } from './store.js';
-import { isMulti, answerList, chosenList, isAnswered, isCorrect, toggleChoice, selectLabel, countWord, selectCount } from './lib/question.js';
+import { isMulti, answerList, chosenList, isAnswered, isCorrect, toggleChoice, countWord, selectCount } from './lib/question.js';
+import { esc, rich, fmtClock, fmtDur, fmtDate, plural, answerLetters, stemHtml } from './lib/format.js';
+import { gridState, reviewStatus, REVIEW_FILTERS, matchesReview, firstIndex, keyToOption, buildAttempt, restoreState } from './lib/session.js';
 
 {
   // ---------- helpers ----------
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const view = $('#view');
-  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const rich = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
-  const paras = (s) => String(s ?? '').split(/\n{2,}/).map((p) => `<p>${rich(p).replace(/\n/g, '<br>')}</p>`).join('');
-  const pad = (n) => String(n).padStart(2, '0');
-  const fmtClock = (ms) => {
-    const s = Math.max(0, Math.ceil(ms / 1000));
-    const h = Math.floor(s / 3600);
-    return h ? `${h}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}` : `${Math.floor(s / 60)}:${pad(s % 60)}`;
-  };
-  const fmtDur = (ms) => {
-    const m = Math.max(1, Math.round(ms / 60000));
-    return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
-  };
-  const fmtDate = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-  const joinAnd = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
-  // Correct letters as the candidate saw them (order) or as stored (no order).
-  const answerLetters = (q, order) => joinAnd(answerList(q).map((ci) => LETTERS[order ? order.indexOf(ci) : ci]).sort());
-  const stemHtml = (q) => `${paras(q.stem)}${isMulti(q) ? `<p class="select-n"><strong>${selectLabel(q)}</strong></p>` : ''}`;
   const readPref = (k, d) => {
     try {
       return JSON.parse(localStorage.getItem(k)) ?? d;
@@ -102,17 +85,6 @@ import { isMulti, answerList, chosenList, isAnswered, isCorrect, toggleChoice, s
   const attempts = () => store?.attempts() ?? [];
   const sortedAttempts = () => [...attempts()].sort((a, b) => (b.finishedAt || 0) - (a.finishedAt || 0));
 
-  function domainAccuracy(list = attempts()) {
-    const acc = Object.fromEntries(S.bp.domains.map((d) => [d.id, { correct: 0, total: 0 }]));
-    for (const a of list)
-      for (const [id, t] of Object.entries(a.byDomain || {}))
-        if (acc[id]) {
-          acc[id].correct += t.correct;
-          acc[id].total += t.total;
-        }
-    return acc;
-  }
-
   function bars(acc, { mark = 69 } = {}) {
     return `<div class="bars">${S.bp.domains
       .map((d) => {
@@ -171,10 +143,8 @@ import { isMulti, answerList, chosenList, isAnswered, isCorrect, toggleChoice, s
     const last = list.find((a) => a.mode === 'exam');
     const missed = missedDeck(list);
     const seen = seenSet(list);
-    const acc = domainAccuracy(list);
-    const weakest = S.bp.domains
-      .filter((d) => acc[d.id].total >= 5)
-      .sort((a, b) => percent(acc[a.id].correct, acc[a.id].total) - percent(acc[b.id].correct, acc[b.id].total))[0];
+    const acc = domainAccuracy(list, S.bp);
+    const weakest = weakestDomain(acc, S.bp);
     const ex = S.bp.exam;
     const status = store.status();
     view.innerHTML = `
@@ -382,7 +352,7 @@ import { isMulti, answerList, chosenList, isAnswered, isCorrect, toggleChoice, s
         const q = S.byId.get(it.id);
         const done = isAnswered(q, it.choice);
         const started = chosenList(it.choice).length > 0;
-        const state = reveal || showsFeedback(it) ? (isCorrect(q, it.choice) ? 'right' : started ? 'wrong' : '') : done ? 'answered' : started ? 'partial' : '';
+        const state = gridState(q, it, reveal || showsFeedback(it));
         return `<button type="button" class="${state} ${it.flagged ? 'flagged' : ''} ${i === s.index && s.screen === 'question' ? 'current' : ''}" data-act="jump" data-i="${i}" aria-label="Question ${i + 1}${done ? ', answered' : started ? ', incomplete' : ', unanswered'}${it.flagged ? ', flagged' : ''}">${i + 1}</button>`;
       })
       .join('')}</div>
@@ -497,30 +467,7 @@ import { isMulti, answerList, chosenList, isAnswered, isCorrect, toggleChoice, s
     const s = S.session;
     if (!s) return;
     stopTimer();
-    const g = grade(s.items, S.byId, S.bp);
-    const end = Date.now();
-    const attempt = {
-      id: s.id,
-      mode: s.mode,
-      edition: S.bp.edition,
-      label: s.settings.label,
-      startedAt: s.startedAt,
-      finishedAt: end,
-      durationMs: s.limitMs ? Math.min(end - s.startedAt, s.limitMs) : end - s.startedAt,
-      limitMs: s.limitMs,
-      timedOut,
-      scenarios: s.scenarios,
-      settings: s.settings,
-      items: g.items.map(({ id, order, choice, flagged, correct }) => ({ id, order, choice: choice ?? null, flagged: !!flagged, correct })),
-      correct: g.correct,
-      total: g.total,
-      unanswered: g.unanswered,
-      scaled: g.scaled,
-      passed: g.passed,
-      byDomain: g.byDomain,
-      byTask: g.byTask,
-      byScenario: g.byScenario,
-    };
+    const attempt = buildAttempt(s, grade(s.items, S.byId, S.bp), { edition: S.bp.edition, timedOut });
     S.session = null;
     store.clearCurrent();
     await store.saveAttempt(attempt);
@@ -534,7 +481,12 @@ import { isMulti, answerList, chosenList, isAnswered, isCorrect, toggleChoice, s
   // ---------- results ----------
   function reviewArticle(item, n, q) {
     const sc = scenario(q.scenario);
-    const status = !chosenList(item.choice).length ? '<span class="pill">Unanswered</span>' : !isAnswered(q, item.choice) ? '<span class="pill fail">Incomplete</span>' : item.correct ? '<span class="pill pass">Correct</span>' : '<span class="pill fail">Incorrect</span>';
+    const status = {
+      unanswered: '<span class="pill">Unanswered</span>',
+      incomplete: '<span class="pill fail">Incomplete</span>',
+      correct: '<span class="pill pass">Correct</span>',
+      incorrect: '<span class="pill fail">Incorrect</span>',
+    }[reviewStatus(q, item)];
     return `<article>
       <div class="meta"><span class="pill">Question ${n}</span>${status}${item.flagged ? '<span class="pill flag">Flagged</span>' : ''}
         <span class="pill">D${q.domain} ${esc(domain(q.domain).short)}</span><span class="pill">Task ${esc(q.task)}</span><span class="pill">${esc(sc?.name)}</span></div>
@@ -549,15 +501,8 @@ import { isMulti, answerList, chosenList, isAnswered, isCorrect, toggleChoice, s
     const a = S.result;
     const ex = S.bp.exam;
     const items = a.items.map((it, i) => ({ it, n: i + 1, q: S.byId.get(it.id) })).filter((x) => x.q);
-    const counts = {
-      all: items.length,
-      incorrect: items.filter((x) => !x.it.correct).length,
-      flagged: items.filter((x) => x.it.flagged).length,
-      unanswered: items.filter((x) => !isAnswered(x.q, x.it.choice)).length,
-    };
-    const shown = items.filter(({ it }) =>
-      S.reviewFilter === 'incorrect' ? !it.correct : S.reviewFilter === 'flagged' ? it.flagged : S.reviewFilter === 'unanswered' ? !isAnswered(S.byId.get(it.id), it.choice) : true,
-    );
+    const counts = Object.fromEntries(REVIEW_FILTERS.map((f) => [f, items.filter((x) => matchesReview(f, x.it, x.q)).length]));
+    const shown = items.filter((x) => matchesReview(S.reviewFilter, x.it, x.q));
     const wrongIds = items.filter((x) => !x.it.correct).map((x) => x.it.id);
     const isExam = a.mode === 'exam';
     view.innerHTML = `
@@ -589,7 +534,7 @@ import { isMulti, answerList, chosenList, isAnswered, isCorrect, toggleChoice, s
           ${S.bp.tasks.filter((t) => a.byTask[t.id]?.total).map((t) => `<tr><td>${esc(t.id)} ${esc(t.title)}</td><td class="num">${a.byTask[t.id].correct} / ${a.byTask[t.id].total}</td></tr>`).join('')}
           </tbody></table></div></details>
         <h2 style="margin-top:32px">Answer review</h2>
-        <div class="chips" role="group" aria-label="Filter the review">${['all', 'incorrect', 'flagged', 'unanswered']
+        <div class="chips" role="group" aria-label="Filter the review">${REVIEW_FILTERS
           .map((f) => `<label class="chip"><input type="radio" name="review-filter" value="${f}" ${S.reviewFilter === f ? 'checked' : ''}> ${f[0].toUpperCase() + f.slice(1)} (${counts[f]})</label>`)
           .join('')}</div>
         <div class="review" style="margin-top:18px">${shown.length ? shown.map(({ it, n, q }) => reviewArticle(it, n, q)).join('') : '<p class="muted">Nothing to show for this filter.</p>'}</div>
@@ -597,22 +542,7 @@ import { isMulti, answerList, chosenList, isAnswered, isCorrect, toggleChoice, s
   }
 
   // ---------- question bank ----------
-  function bankFiltered() {
-    const v = S.bankView;
-    const words = v.q.toLowerCase().split(/\s+/).filter(Boolean);
-    return S.questions.filter((q) => {
-      if (v.domain && q.domain !== Number(v.domain)) return false;
-      if (v.task && q.task !== v.task) return false;
-      if (v.scenario && q.scenario !== Number(v.scenario)) return false;
-      if (v.source && q.source !== v.source) return false;
-      if (v.kind && (v.kind === 'multi') !== isMulti(q)) return false;
-      if (words.length) {
-        const hay = `${q.id} ${q.stem} ${q.options.join(' ')} ${q.explanation}`.toLowerCase();
-        if (!words.every((w) => hay.includes(w))) return false;
-      }
-      return true;
-    });
-  }
+  const bankFiltered = () => searchBank(S.questions, { ...S.bankView, query: S.bankView.q });
 
   function bankCard(q) {
     const sc = scenario(q.scenario);
@@ -686,7 +616,7 @@ import { isMulti, answerList, chosenList, isAnswered, isCorrect, toggleChoice, s
         <p class="muted">${status.mode === 'cloud' ? 'Saved privately to your Claude account; nobody else can see it.' : 'Saved in this browser only.'} ${esc(status.note)}</p>
         <div class="grid">
           <div class="card"><h2 class="h3">Ready to book?</h2>${readinessHtml()}</div>
-          <div class="card"><h2 class="h3">Accuracy by domain, all sessions</h2>${list.length ? bars(domainAccuracy(list)) : '<p class="muted">No sessions yet.</p>'}</div>
+          <div class="card"><h2 class="h3">Accuracy by domain, all sessions</h2>${list.length ? bars(domainAccuracy(list, S.bp)) : '<p class="muted">No sessions yet.</p>'}</div>
           <div class="card"><h2 class="h3">Missed deck</h2><p><span class="qnum">${missed.size}</span> <span class="muted">questions</span></p>
             <button type="button" class="ghost" data-act="quick" data-prefer="missed" data-n="${Math.min(40, missed.size)}" ${missed.size ? '' : 'disabled'}>Practise them</button></div>
         </div>
@@ -792,7 +722,7 @@ import { isMulti, answerList, chosenList, isAnswered, isCorrect, toggleChoice, s
         s.screen = 'question';
         renderSession();
       } else if (act === 'first') {
-        const i = s.items.findIndex((it) => (b.dataset.kind === 'flagged' ? it.flagged : !answeredItem(it)));
+        const i = firstIndex(s.items, b.dataset.kind, S.byId);
         if (i >= 0) {
           s.index = i;
           s.screen = 'question';
@@ -868,8 +798,8 @@ import { isMulti, answerList, chosenList, isAnswered, isCorrect, toggleChoice, s
     if (!s || s.screen !== 'question' || !$('#dialog').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.target.matches('input[type=search], input[type=number], select, textarea')) return;
     const k = e.key.toLowerCase();
-    const pos = k.length === 1 ? Math.max('12345'.indexOf(k), 'abcde'.indexOf(k)) : -1;
-    if (pos >= 0 && pos < current().order.length) {
+    const pos = keyToOption(k, current().order.length);
+    if (pos >= 0) {
       e.preventDefault();
       choose(pos);
     } else if ((k === 'arrowright' || k === 'arrowleft') && e.target.name !== 'opt') {
@@ -974,10 +904,10 @@ import { isMulti, answerList, chosenList, isAnswered, isCorrect, toggleChoice, s
     window.claude?.hot?.snapshot?.(() => ({ session: S.session }));
 
     const restored = hot.session || null;
-    if (restored && S.byId.has(restored.items?.[0]?.id)) S.session = restored;
+    if (restoreState(restored, S.byId)) S.session = restored;
     route();
     if (S.session) {
-      if (S.session.deadline && Date.now() >= S.session.deadline) finish(true);
+      if (restoreState(S.session, S.byId) === 'expired') finish(true);
       else startTimer();
     }
     setupDesktop().catch(() => {});
@@ -985,8 +915,9 @@ import { isMulti, answerList, chosenList, isAnswered, isCorrect, toggleChoice, s
     await store.connect().catch(() => {});
     if (!S.session) {
       const saved = await store.loadCurrent();
-      if (saved?.items?.length && S.byId.has(saved.items[0].id)) {
-        const expired = saved.deadline && Date.now() >= saved.deadline;
+      const state = restoreState(saved, S.byId);
+      if (state) {
+        const expired = state === 'expired';
         const resume = await dialog(
           expired ? 'An unfinished exam ran out of time' : 'Resume your unfinished session?',
           `<p>${esc(saved.settings?.label)} started ${esc(fmtDate(saved.startedAt))}, ${saved.items.filter(answeredItem).length} of ${saved.items.length} answered.${expired ? ' It will be scored with the answers given.' : ''}</p>`,
