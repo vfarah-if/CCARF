@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-An unofficial practice kit for the Claude Certified Architect (Foundations) exam (exam code CCAR-F, often called CCA-F). A JSON question bank per exam edition feeds a static web app that recreates the exam (60 questions, 120 minutes, 4 of 6 scenarios, answers revealed at the end), plus practice modes, history and a study guide. It runs locally with `make serve` and is also published as a private Claude artifact that installs as a desktop app.
+An unofficial practice kit for the Claude Certified Architect (Foundations) exam (exam code CCAR-F, often called CCA-F). A JSON question bank per exam edition feeds a static web app that recreates the exam (60 questions, 120 minutes, 4 of 6 scenarios, answers revealed at the end), plus practice modes, history and a study guide. It runs locally with `make serve`, is published as a public demo on GitHub Pages (https://vfarah-if.github.io/CCARF/, linked at the top of the README), and is also published as a private Claude artifact that installs as a desktop app.
 
 ## Commands
 
@@ -39,4 +39,6 @@ On Windows, `.\make.ps1 <target>` runs the same targets, with `-Port`, `-Edition
 
 ## Publishing
 
-`make check`, then publish every file in `dist/` with the claude-artifacts `publish_files` tool to the existing artifact (republish with its slug and current version; capabilities `db`, `user`, `desktop` and `ui` are already declared). Artifact slug: `cb561c6e-cef1-4550-aad1-fb87b97f5525` (https://claude.ai/artifact/S7K9P6tXFjic4TmjcpsGgL). Get the live version with `get_artifact` before republishing; the database uses default rules, so attempts under `data/users/<id>/` stay private to each viewer.
+The GitHub Pages demo publishes itself. `.github/workflows/pages.yml` runs `make check` and `make build` on every push to `main` and deploys `dist/` only when both pass, so there is nothing to do by hand; if a deployment fails, check the workflow run with `gh run list --workflow pages.yml`. Keep every path in `app/` relative, because the site is served under `/CCARF/` rather than at the root of a domain.
+
+The Claude artifact is published by hand. Run `make check`, then publish every file in `dist/` with the claude-artifacts `publish_files` tool to the existing artifact (republish with its slug and current version; capabilities `db`, `user`, `desktop` and `ui` are already declared). Artifact slug: `cb561c6e-cef1-4550-aad1-fb87b97f5525` (https://claude.ai/artifact/S7K9P6tXFjic4TmjcpsGgL). Get the live version with `get_artifact` before republishing; the database uses default rules, so attempts under `data/users/<id>/` stay private to each viewer.

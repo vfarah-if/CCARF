@@ -1,12 +1,17 @@
 # CCAR-F practice exam
 
+[![Live demo](https://img.shields.io/badge/live%20demo-open%20the%20app-2ea44f)](https://vfarah-if.github.io/CCARF/)
+[![Deploy to GitHub Pages](https://github.com/vfarah-if/CCARF/actions/workflows/pages.yml/badge.svg)](https://github.com/vfarah-if/CCARF/actions/workflows/pages.yml)
+
+You can **[try the app in your browser](https://vfarah-if.github.io/CCARF/)** without installing anything, and your history stays in your own browser. The demo is rebuilt and republished automatically whenever a change reaches the `main` branch and passes the checks.
+
 An unofficial practice kit for the **Claude Certified Architect (Foundations)** certification. It recreates the exam as closely as public information allows, with a large bank of scenario-based questions, full explanations for every answer, a study guide, and everything needed to refresh the bank when the exam guide changes.
 
 > The 77 original questions are by [Olivier Legris](https://www.alterhq.com), Claude Ambassador and co-founder of [Alter](https://www.alterhq.com), published as a community practice exam ([docs/Claude Certification Exam.md](docs/Claude%20Certification%20Exam.md), kept unchanged in this repo). The remaining questions were written and independently reviewed with Claude. This project is not affiliated with or endorsed by Anthropic, and it is not part of the Claude Ambassador programme.
 
 ## Start practising
 
-You need [Node.js](https://nodejs.org) 22 or later. There is nothing to install.
+The quickest way to start is the [live demo](https://vfarah-if.github.io/CCARF/), which is the same app as the local version. To run it on your own machine instead, you need [Node.js](https://nodejs.org) 22 or later, and there is nothing else to install.
 
 ```bash
 make serve
@@ -95,12 +100,21 @@ Each exam guide edition lives in its own folder, `exam/<year>/`, so earlier edit
 
 To add questions at any time, run `make gaps` to see where the bank is short, then ask Claude Code to use the generate-questions skill for those tasks. `make validate` checks the format, flags near-duplicates and warns when the correct answer is conspicuously the longest option.
 
+## Hosting
+
+The app is published in two places, and both are built from the same `dist/` folder that `make build` produces.
+
+The public demo at https://vfarah-if.github.io/CCARF/ is hosted on GitHub Pages. The workflow in [.github/workflows/pages.yml](.github/workflows/pages.yml) runs `make check` and `make build` on every push to `main`, and publishes `dist/` only when both succeed, so a change that breaks the tests or the bank's validation never reaches the site. You can also run the workflow by hand from the repository's Actions tab. Anyone with the link can use the demo, and each visitor's history is saved in their own browser's local storage, so nothing is shared between visitors.
+
+The second copy is a private Claude artifact, which can be installed as a desktop app from Claude and which saves your history to your Claude account as well as to the browser. It is republished from Claude Code (run `make publish` for the steps). Because the artifact is private to its owner, the links in this README point to the GitHub Pages demo.
+
 ## Repository layout
 
 | Path | Contents |
 |---|---|
 | `exam/<year>/` | Blueprint (`exam.json`), questions per task, sources and change log |
 | `app/` | The web app (plain HTML, CSS and JavaScript, no build tools) |
+| `.github/workflows/` | The GitHub Actions workflow that checks, builds and publishes the live demo to GitHub Pages |
 | `Makefile`, `make.ps1` | The commands, as a Makefile for macOS and Linux and a PowerShell script for Windows |
 | `scripts/` | Build, validation, statistics, import, picker and new-edition scripts |
 | `tests/` | Unit tests for question selection, scoring and option shuffling |
