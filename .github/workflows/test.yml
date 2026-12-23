@@ -1,0 +1,46 @@
+# Runs every test with the coverage gate, then strict validation of the question
+# bank, which is the same `make check` that guards publishing the Claude artifact. It runs
+# on its own for every pull request, and the Pages deployment calls it before it
+# builds, so a change is checked before it is merged and again before it is published.
+name: Tests
+
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: make check (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest Node release the project supports, and the newest.
+        node: ['22', '26']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      # GitHub's Ubuntu runners come with Chrome, which the browser tests drive.
+      # CI=true is set on every runner, so a missing Chrome fails the run instead of skipping the tests.
+      - name: Show the tool versions
+        run: node --version && google-chrome --version
+      - name: Unit and browser tests, coverage gate (90%) and strict validation
+        shell: bash
+        run: make check 2>&1 | tee check.log
+      - name: Add the coverage report to the run summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "### Coverage on Node ${{ matrix.node }}"
+            echo '```'
+            # Node 22 starts report lines with "# ", later releases with "ℹ ".
+            sed -n '/start of coverage report/,/end of coverage report/p' check.log | sed -E 's/^(ℹ|#) //'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

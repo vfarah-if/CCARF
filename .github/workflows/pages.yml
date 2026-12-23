@@ -1,6 +1,7 @@
 # Builds the practice exam and publishes dist/ to GitHub Pages, which serves the
 # live demo linked at the top of the README. The site is only updated when the
-# tests and strict validation pass, the same gate as publishing the artifact.
+# Tests workflow passes (unit and browser tests, the 90% coverage gate and strict
+# validation), the same gate as publishing the artifact.
 name: Deploy to GitHub Pages
 
 on:
@@ -20,15 +21,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
   build:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: Tests and strict validation
-        run: make check
       - name: Build dist/
         run: make build
       - uses: actions/configure-pages@v6
