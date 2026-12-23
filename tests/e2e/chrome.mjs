@@ -109,7 +109,13 @@ export async function launchChrome(path = findChrome()) {
       const exited = once(proc, 'exit');
       proc.kill();
       await exited;
-      rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      // Chrome's helper processes can outlive it briefly and still write to the profile,
+      // so a folder that cannot be removed is reported rather than failing the tests.
+      try {
+        rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      } catch (err) {
+        console.warn(`Could not remove Chrome's temporary profile: ${err.message}`);
+      }
     },
   };
 }

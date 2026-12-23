@@ -20,6 +20,8 @@ jobs:
   check:
     name: make check (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
+    # A hung test would otherwise hold the Pages queue for GitHub's default of six hours.
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:

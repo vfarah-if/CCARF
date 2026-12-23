@@ -170,10 +170,11 @@ describe('the app in a browser', { skip }, () => {
   });
 
   after(async () => {
+    // The server goes first: if a later step throws while it still listens, Node never exits and the run hangs.
+    server?.close();
     // The other modules in app/ load in Node too, where the unit tests measure them directly.
     saveCoverage(coverage, origin, join(ROOT, 'app'), ['app.js']);
     await chrome?.close();
-    server?.close();
     if (site) rmSync(site, { recursive: true, force: true });
   });
 
