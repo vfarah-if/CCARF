@@ -32,8 +32,10 @@ On Windows, `.\make.ps1 <target>` runs the same targets, with `-Port`, `-Edition
 - Questions follow `.claude/skills/generate-questions/SKILL.md` (schema, style, writer and reviewer roles). A writer never reviews its own questions; reviewers log changes in the edition's `CHANGES.md` and stamp `reviewed`.
 - Questions keep the exam guide's terminology, and explanations name the current product term where it differs (Claude Code's `Task` tool is now `Agent`).
 - UK English throughout. The app is labelled as unofficial practice with no Anthropic or Pearson branding, and the 77 imported questions (`source: "legris"`) stay credited to Olivier Legris.
-- Yearly refresh follows `.claude/skills/new-exam-edition/SKILL.md`; terminal practice uses `/cert-exam`.
-- `labs/` holds third-party lab repositories the user clones and works in; it is gitignored and is not part of the build. `LABS.md` records each lab and its set-up.
+- Yearly refresh follows `.claude/skills/new-exam-edition/SKILL.md`; terminal practice uses the `/cert-exam` skill in `.claude/skills/cert-exam/`. `docs/cert-exam.md` is an earlier standalone version that reads only the original Legris markdown, kept for reference.
+- `docs/` holds the reference documents (the official exam guide PDF and the original Legris exam markdown) and the lab material in `docs/LABS-01/` (labs guide and course summary deck). The README's "Reference documents and study material" section describes each file, so keep it current when `docs/` changes.
+- `labs/` holds third-party lab repositories the user clones and works in; it is gitignored and is not part of the build. `docs/LABS-01/LABS-01.md` records each lab and its set-up.
+- Documents are referenced by path in `scripts/import-markdown.mjs`, `exam/<year>/sources/README.md`, `README.md` and the labs guide's links into `labs/`, so after moving or renaming one, grep the repository for the old path and update every hit.
 
 ## Publishing
 

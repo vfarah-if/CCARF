@@ -2,7 +2,7 @@
 
 An unofficial practice kit for the **Claude Certified Architect (Foundations)** certification. It recreates the exam as closely as public information allows, with a large bank of scenario-based questions, full explanations for every answer, a study guide, and everything needed to refresh the bank when the exam guide changes.
 
-> The 77 original questions are by [Olivier Legris](https://www.alterhq.com), Claude Ambassador and co-founder of [Alter](https://www.alterhq.com), published as a community practice exam (`Claude Certification Exam.md`, kept unchanged in this repo). The remaining questions were written and independently reviewed with Claude. This project is not affiliated with or endorsed by Anthropic, and it is not part of the Claude Ambassador programme.
+> The 77 original questions are by [Olivier Legris](https://www.alterhq.com), Claude Ambassador and co-founder of [Alter](https://www.alterhq.com), published as a community practice exam ([docs/Claude Certification Exam.md](docs/Claude%20Certification%20Exam.md), kept unchanged in this repo). The remaining questions were written and independently reviewed with Claude. This project is not affiliated with or endorsed by Anthropic, and it is not part of the Claude Ambassador programme.
 
 ## Start practising
 
@@ -56,12 +56,15 @@ Most questions have one correct answer from four options. As the exam guide says
 
 From Claude Code in this folder, run `/cert-exam` (or `/cert-exam 30`) for a quick session that asks each question in turn and scores you at the end.
 
-## Hands-on labs and the course summary
+## Reference documents and study material
 
-The `docs/` folder holds study material that sits alongside the app.
+The `docs/` folder holds the reference documents and study material that sit alongside the app, with the material for the hands-on labs kept together in its own subfolder.
 
-- **Hands-on labs.** [docs/LABS-01.md](docs/LABS-01.md) explains how to set up the five labs from the [claude-architect-labs](https://github.com/sverma24/claude-architect-labs) repository, which between them cover all six exam scenarios. It lists the prerequisites, shows which labs practise each domain and adds further exercises. The labs need to be cloned into `labs/`, which git ignores, so your work in them stays out of this repository.
-- **Course summary deck.** [docs/CCAR-F Course Summary LABS-01.pptx](docs/CCAR-F%20Course%20Summary%20LABS-01.pptx) is a 50-slide PowerPoint summary of what Saurav Verma's video course, [Claude Certified Architect (Foundations) Full Course 2026](https://www.youtube.com/watch?v=Fr9Lxc8cotc), teaches. It runs from the foundations through all 30 task statements, with speaker notes on every slide, and leaves out the course's practice questions and lab walkthroughs so that it works as a quick refresher before the exam.
+- **Official exam guide.** [docs/Exam Guide v1.1.pdf](docs/Exam%20Guide%20v1.1.pdf) is version 1.1 of the Claude Certified Architect (Foundations) exam guide, effective November 2026, which is the source the blueprint and every question are checked against. The link to download the latest version is in [exam/2026/sources/README.md](exam/2026/sources/README.md).
+- **Original practice exam.** [docs/Claude Certification Exam.md](docs/Claude%20Certification%20Exam.md) is Olivier Legris's 77-question practice exam, kept unchanged, and is where the `legris` questions in the bank come from.
+- **Original terminal command.** [docs/cert-exam.md](docs/cert-exam.md) is an earlier, standalone version of the `/cert-exam` command that quizzes you on the original practice exam alone. It is kept for reference, and the `/cert-exam` skill in `.claude/skills/` is the one to use, because it draws its questions from the full bank.
+- **Hands-on labs.** [docs/LABS-01/LABS-01.md](docs/LABS-01/LABS-01.md) explains how to set up the five labs from the [claude-architect-labs](https://github.com/sverma24/claude-architect-labs) repository, which between them cover all six exam scenarios. It lists the prerequisites, shows which labs practise each domain and adds further exercises. The labs need to be cloned into `labs/`, which git ignores, so your work in them stays out of this repository.
+- **Course summary deck.** [docs/LABS-01/CCAR-F Course Summary LABS-01.pptx](docs/LABS-01/CCAR-F%20Course%20Summary%20LABS-01.pptx), which sits beside the labs guide, is a 50-slide PowerPoint summary of what Saurav Verma's video course, [Claude Certified Architect (Foundations) Full Course 2026](https://www.youtube.com/watch?v=Fr9Lxc8cotc), teaches. It runs from the foundations through all 30 task statements, with speaker notes on every slide, and leaves out the course's practice questions and lab walkthroughs so that it works as a quick refresher before the exam.
 
 The labs and the video course are the work of Saurav Verma, and like this kit they are independent of Anthropic.
 
@@ -98,11 +101,12 @@ To add questions at any time, run `make gaps` to see where the bank is short, th
 | `scripts/` | Build, validation, statistics, import, picker and new-edition scripts |
 | `tests/` | Unit tests for question selection, scoring and option shuffling |
 | `STUDY-GUIDE.md` | The study guide, also shown in the app |
-| `docs/LABS-01.md` | How to set up the hands-on labs, with prerequisites, a map of labs to domains and extra exercises |
-| `docs/CCAR-F Course Summary LABS-01.pptx` | PowerPoint summary of the video course that accompanies the labs |
+| `docs/Exam Guide v1.1.pdf` | The official exam guide, version 1.1 |
+| `docs/Claude Certification Exam.md` | Olivier Legris's original practice exam |
+| `docs/cert-exam.md` | The earlier standalone terminal command for the original practice exam, kept for reference |
+| `docs/LABS-01/` | The hands-on labs guide (`LABS-01.md`), with prerequisites, a map of labs to domains and extra exercises, and the PowerPoint summary of the video course that accompanies the labs |
 | `labs/` | The lab repositories you clone and work in, which git ignores |
 | `.claude/skills/` | Claude Code skills for the terminal exam, writing questions and the yearly refresh |
-| `Claude Certification Exam.md` | Olivier Legris's original practice exam |
 
 ## Disclaimer
 

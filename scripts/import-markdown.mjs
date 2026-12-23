@@ -6,7 +6,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, resolveEdition, loadBlueprint, questionsDir, writeTaskFile } from './lib/bank.mjs';
 
-const SOURCE = join(ROOT, 'Claude Certification Exam.md');
+const SOURCE = join(ROOT, 'docs', 'Claude Certification Exam.md');
 const force = process.argv.includes('--force');
 const edition = resolveEdition(process.argv.find((a) => /^\d{4}$/.test(a)));
 const blueprint = loadBlueprint(edition);

@@ -12,7 +12,7 @@ Run an interactive practice exam for the Claude Certified Architect – Foundati
 
 ## Step 1: Setup
 
-Read the full exam file: `Claude Certification/Claude Certification Exam.md`
+Read the full exam file: `docs/Claude Certification Exam.md`
 
 Parse all questions from the file. Questions follow this pattern:
 - Start with `**Q[number].**`

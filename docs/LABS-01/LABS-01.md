@@ -101,7 +101,7 @@ The second line is Claude Code's response rather than something you type. Before
 
 #### More exercises
 
-The lab's own [EXERCISES.md](labs/claude-architect-labs/refund-desk/EXERCISES.md) takes this further with five exercises, each of which changes one part of the bot and asks you to predict the result before you run it. Run `./reset.sh` before each exercise so that you start from a clean state. The link only works once you have cloned the lab, because the `labs/` folder is not part of this repository.
+The lab's own [EXERCISES.md](../../labs/claude-architect-labs/refund-desk/EXERCISES.md) takes this further with five exercises, each of which changes one part of the bot and asks you to predict the result before you run it. Run `./reset.sh` before each exercise so that you start from a clean state. The link only works once you have cloned the lab, because the `labs/` folder is not part of this repository.
 
 | Exercise | What it shows |
 |---|---|
@@ -151,7 +151,7 @@ When every agent has reported back, the coordinator passes all of their findings
 
 #### More exercises
 
-The lab's own [EXERCISES.md](labs/claude-architect-labs/research-crew/EXERCISES.md) has three exercises, each of which uses the same `/research` command as above. As with refund-desk, the link only works once you have cloned the lab.
+The lab's own [EXERCISES.md](../../labs/claude-architect-labs/research-crew/EXERCISES.md) has three exercises, each of which uses the same `/research` command as above. As with refund-desk, the link only works once you have cloned the lab.
 
 | Exercise | What it shows |
 |---|---|
@@ -253,7 +253,7 @@ Each pass is also a fresh session that never saw the code being written, and tha
 
 #### More exercises
 
-The lab's own [EXERCISES.md](labs/claude-architect-labs/pr-reviewer/EXERCISES.md) has two exercises, each of which reruns `review.sh` with a different flag. As with the other labs, the link only works once you have cloned the lab.
+The lab's own [EXERCISES.md](../../labs/claude-architect-labs/pr-reviewer/EXERCISES.md) has two exercises, each of which reruns `review.sh` with a different flag. As with the other labs, the link only works once you have cloned the lab.
 
 | Exercise | What it shows |
 |---|---|
@@ -331,7 +331,7 @@ In the exam, a check that someone is waiting on, such as one that blocks a merge
 
 #### More exercises
 
-The lab's own [EXERCISES.md](labs/claude-architect-labs/invoice-extractor/EXERCISES.md) has three exercises. As with the other labs, the link only works once you have cloned the lab.
+The lab's own [EXERCISES.md](../../labs/claude-architect-labs/invoice-extractor/EXERCISES.md) has three exercises. As with the other labs, the link only works once you have cloned the lab.
 
 | Exercise | What it shows |
 |---|---|
