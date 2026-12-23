@@ -142,7 +142,7 @@ To start a review, type `/review-all` in Claude Code. The [command](.claude/skil
 
 ### Dependencies and security
 
-[Dependabot](.github/dependabot.yml) watches the npm lockfile and the GitHub Actions the workflows use. Security updates open a pull request as soon as an advisory affects either, and version updates arrive weekly, grouped into one pull request per ecosystem and held back until a release is seven days old, so a compromised release that is withdrawn quickly is unlikely to reach the project. Each of those pull requests runs the full gate. The workflows pin every action to a full commit SHA, so a moved tag cannot change what runs, and each job is given only the permissions it uses, with publishing to Pages limited to the deploy job. Secret scanning and push protection are switched on for the repository.
+[Dependabot](.github/dependabot.yml) watches the npm lockfile and the GitHub Actions the workflows use. Security updates open a pull request as soon as an advisory affects either, and version updates arrive weekly, grouped into one pull request per ecosystem and held back until a release is seven days old, so a compromised release that is withdrawn quickly is unlikely to reach the project. Each of those pull requests runs the full gate. The workflows pin every action to a full commit SHA, so a moved tag cannot change what runs, and each job is given only the permissions it uses, with publishing to Pages limited to the deploy job. Secret scanning and push protection are switched on for the repository, and [SECURITY.md](SECURITY.md) explains how to report a vulnerability privately and what is in scope.
 
 ### The Claude Code configuration
 
@@ -181,6 +181,7 @@ The second copy is a private Claude artifact, which can be installed as a deskto
 | `scripts/` | Build, validation, statistics, import, picker and new-edition scripts |
 | `tests/` | Unit tests, with shared fixtures in `tests/helpers/` and the browser tests and their DevTools Protocol client in `tests/e2e/` |
 | `STUDY-GUIDE.md` | The study guide, also shown in the app |
+| `SECURITY.md` | The security policy, covering what is supported and in scope and how to report a vulnerability privately |
 | `docs/Exam Guide v1.1.pdf` | The official exam guide, version 1.1 |
 | `docs/Claude Certification Exam.md` | Olivier Legris's original practice exam |
 | `docs/cert-exam.md` | The earlier standalone terminal command for the original practice exam, kept for reference |
