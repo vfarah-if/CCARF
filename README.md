@@ -72,7 +72,7 @@ From Claude Code in this folder, run `/cert-exam` (or `/cert-exam 30`) for a qui
 
 The `docs/` folder holds the reference documents and study material that sit alongside the app, with the hands-on labs material and the mind map each kept together in a subfolder of their own.
 
-- **Official exam guide.** [docs/Exam Guide v1.1.pdf](docs/Exam%20Guide%20v1.1.pdf) is version 1.1 of the Claude Certified Architect (Foundations) exam guide, effective November 2026, which is the source the blueprint and every question are checked against. The link to download the latest version is in [exam/2026/sources/README.md](exam/2026/sources/README.md).
+- **Official exam guide.** [docs/exam guides/Exam Guide v1.1.pdf](docs/exam%20guides/Exam%20Guide%20v1.1.pdf) is version 1.1 of the Claude Certified Architect (Foundations) exam guide, effective November 2026, which is the source the blueprint and every question are checked against. The link to download the latest version is in [exam/2026/sources/README.md](exam/2026/sources/README.md).
 - **Original practice exam.** [docs/Claude Certification Exam.md](docs/Claude%20Certification%20Exam.md) is Olivier Legris's 77-question practice exam, kept unchanged, and is where the `legris` questions in the bank come from.
 - **Original terminal command.** [docs/cert-exam.md](docs/cert-exam.md) is an earlier, standalone version of the `/cert-exam` command that quizzes you on the original practice exam alone. It is kept for reference, and the `/cert-exam` skill in `.claude/skills/` is the one to use, because it draws its questions from the full bank.
 - **Hands-on labs.** [docs/LABS-01/LABS-01.md](docs/LABS-01/LABS-01.md) explains how to set up the five labs from the [claude-architect-labs](https://github.com/sverma24/claude-architect-labs) repository, which between them cover all six exam scenarios. It lists the prerequisites, shows which labs practise each domain and adds further exercises. The labs need to be cloned into `labs/`, which git ignores, so your work in them stays out of this repository.
@@ -183,7 +183,7 @@ The second copy is a private Claude artifact, which can be installed as a deskto
 | `tests/` | Unit tests, with shared fixtures in `tests/helpers/` and the browser tests and their DevTools Protocol client in `tests/e2e/` |
 | `STUDY-GUIDE.md` | The study guide, also shown in the app |
 | `SECURITY.md` | The security policy, covering what is supported and in scope and how to report a vulnerability privately |
-| `docs/Exam Guide v1.1.pdf` | The official exam guide, version 1.1 |
+| `docs/exam guides/Exam Guide v1.1.pdf` | The official exam guide, version 1.1 |
 | `docs/Claude Certification Exam.md` | Olivier Legris's original practice exam |
 | `docs/cert-exam.md` | The earlier standalone terminal command for the original practice exam, kept for reference |
 | `docs/LABS-01/` | The hands-on labs guide (`LABS-01.md`), with prerequisites, a map of labs to domains and extra exercises, and the PowerPoint summary of the video course that accompanies the labs |
