@@ -1,0 +1,94 @@
+@startuml ccarf-container
+' C4 container diagram of the CCAR-F practice kit, covering how it is built, hosted and
+' run, and what it stores in the browser.
+' The C4 library ships with PlantUML, so rendering needs no network access.
+' Regenerate the SVG with   plantuml -tsvg docs/architecture/ccarf-container.puml
+!include <C4/C4_Container>
+
+LAYOUT_TOP_DOWN()
+skinparam noteTextAlignment left
+skinparam nodesep 45
+skinparam ranksep 55
+
+title CCAR-F practice kit, container diagram
+
+Person(maintainer, "Maintainer", "Edits the bank and the app, and publishes the artifact by hand")
+Person(candidate, "Candidate", "Sits mock exams, practises and reviews results")
+
+System_Boundary(repo, "CCARF repository (build time, Node 22.8 or later)") {
+  ContainerDb(exam, "Exam edition", "JSON, exam/<year>/", "Blueprint (exam.json) and one question file per task")
+  Container(source, "Web app source", "HTML, CSS, ES modules, app/", "The page, its shared logic in app/lib/ and STUDY-GUIDE.md beside it")
+  Container(gate, "Quality gate", "make check", "Lint, unit and browser tests, 90% coverage and strict bank validation")
+  Container(build, "Build script", "scripts/build.mjs", "Copies the app, merges the questions and renders the study guide")
+  Container(terminal, "Terminal exam", "/cert-exam skill, scripts/pick.mjs", "Draws questions with the same app/lib/ logic, with no browser")
+  ContainerDb(dist, "Static site", "Files, dist/", "The app plus data/exam.json, questions.json, guide.json and build.json")
+}
+
+System_Boundary(hosting, "Hosting (the same dist/ in each place)") {
+  Container(local, "Local server", "scripts/serve.mjs", "make serve, 127.0.0.1 port 8080, caching disabled")
+  Container(pages, "Public demo", "GitHub Pages", "Deployed by GitHub Actions on every push to main, once the gate passes")
+  Container(artifact, "Private artifact", "Claude", "Can be installed as a desktop app")
+}
+
+System_Boundary(browser, "Candidate's browser") {
+  Container(theme, "Theme script", "theme.js", "Applies the saved theme before the page paints")
+  Container(app, "Page controller", "app.js", "Draws the screens, runs the timer and holds the live session in memory")
+  Container(lib, "Shared logic", "app/lib/", "Selects and shuffles questions, scores answers and builds the attempt record")
+  Container(store, "Attempt store", "store.js", "Decides where the session and the history are saved")
+  ContainerDb(ls, "Browser storage", "localStorage, JSON text", "Four keys, private to this browser and site address")
+}
+
+System_Boundary(claude, "Claude account (artifact only)") {
+  ContainerDb(db, "Artifact database", "JSON documents, data/users/<uid>/", "current holds the session, profile/attempts/<id> holds one finished attempt each")
+}
+
+Rel(maintainer, exam, "Edits")
+Rel(maintainer, source, "Edits")
+Rel(maintainer, terminal, "Practises in")
+Rel(exam, terminal, "Read by")
+Rel(source, terminal, "app/lib/ reused by")
+Rel(exam, build, "Read by")
+Rel(source, build, "Read by")
+Rel(exam, gate, "Checked by")
+Rel(source, gate, "Checked by")
+Rel(build, dist, "Writes")
+Rel(gate, pages, "Must pass before deploying to")
+Rel(gate, artifact, "Run before publishing to")
+Rel(dist, local, "Served by")
+Rel(dist, pages, "Built in CI and deployed to")
+Rel(dist, artifact, "Published by hand to")
+
+Rel(candidate, app, "Answers questions in")
+Rel(local, app, "Page and data/*.json", "HTTP fetch")
+Rel(pages, app, "Page and data/*.json", "HTTPS fetch")
+Rel(artifact, app, "Page and data/*.json", "HTTPS fetch")
+Rel(app, lib, "Calls")
+Rel(app, store, "Saves, resumes and deletes through")
+Rel(app, ls, "ccaf.practice", "read and write")
+Rel(theme, ls, "ccaf.theme", "read and write")
+Rel(store, ls, "ccaf.current.v1 and ccaf.attempts.v1", "read and write")
+Rel(store, db, "Session and attempts, when signed in", "window.claude db")
+
+note bottom of ls
+  <b>What each key holds</b>
+  |= Key |= Contents |= Written |
+  | ccaf.current.v1 | The unfinished session, with question order, choices, flags and deadline | On every change, removed on finish or discard |
+  | ccaf.attempts.v1 | Array of finished attempts with scores | On finish or delete, when not using the database |
+  | ccaf.practice | Last practice settings | When the practice form changes or is submitted |
+  | ccaf.theme | light or dark | When the theme button is pressed |
+
+  No files, cookies, IndexedDB or service worker are used. The question bank is fetched on each load and is never copied into storage.
+end note
+
+note bottom of db
+  <b>When the database is connected</b>
+  1. Attempts held only in the browser are uploaded, and the local copy is emptied once every upload succeeds.
+  2. New attempts are then saved to the database only.
+  3. The unfinished session is saved in the browser at once and in the database after a 1.5 second pause.
+  4. On opening, the newer of the two sessions is offered.
+
+  If the database cannot be reached at opening, everything stays in the browser.
+end note
+
+SHOW_LEGEND()
+@enduml
