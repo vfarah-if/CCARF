@@ -1,8 +1,7 @@
 // The command-line scripts, run as `node scripts/<name>` would run them. Fixture
 // editions live in a temporary folder that EXAM_DIR points at, so nothing under
 // exam/ is read or changed unless a test says so. In the same way CCARF_DIST_DIR points
-// the build and the server at a temporary site, and MINDMAP_SOURCE points the mind
-// map script at a copy of its source, so no test writes into dist/ or docs/.
+// the build and the server at a temporary site, so no test writes into dist/.
 
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
@@ -10,13 +9,12 @@ import { once } from 'node:events';
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { RAW_LETTER_REF } from '../app/lib/text.js';
 import { loadQuestions } from '../scripts/lib/bank.mjs';
 import { isMain } from '../scripts/lib/cli.mjs';
-import { SOURCE, toMermaid } from '../scripts/mindmap.mjs';
 import { multi, ROOT, runScript, single, tempExam } from './helpers/fixtures.mjs';
 
 const fixture = (t, questions) => {
@@ -274,58 +272,6 @@ test('serve serves the build on the port it was given', async (t) => {
   await exited;
 });
 
-// The folders on PATH, less any that hold PlantUML.
-function pathWithoutPlantuml() {
-  const names = ['plantuml', 'plantuml.exe', 'plantuml.bat', 'plantuml.cmd'];
-  return process.env.PATH.split(delimiter).filter((d) => !names.some((n) => existsSync(join(d, n))));
-}
-
-// Runs the mind map script on a copy of its source with PlantUML missing from
-// PATH, or, given a status, with a stand-in for PlantUML that records its
-// arguments and exits with that status ('signal' makes it kill itself).
-function runMindmap(t, status) {
-  const dir = tempDir(t, 'ccarf-mindmap-');
-  const source = join(dir, 'ccar-f-mindmap.puml');
-  cpSync(SOURCE, source);
-  const path = pathWithoutPlantuml();
-  const env = { MINDMAP_SOURCE: source, PATH: path.join(delimiter) };
-  if (status !== undefined) {
-    const standIn = '#!/bin/sh\necho "$@" > "$(dirname "$0")/args.txt"\n[ "$PLANTUML_STATUS" = signal ] && kill -9 $$\nexit "$PLANTUML_STATUS"\n';
-    writeFileSync(join(dir, 'plantuml'), standIn, { mode: 0o755 });
-    Object.assign(env, { PATH: [dir, ...path].join(delimiter), PLANTUML_STATUS: status });
-  }
-  return { dir, source, ...runScript('mindmap.mjs', [], env) };
-}
-
-test('mindmap writes the Mermaid copy, and says PlantUML is needed to redraw the SVG', (t) => {
-  const r = runMindmap(t);
-  assert.equal(r.status, 0);
-  const lines = r.stdout.trimEnd().split('\n');
-  assert.match(lines[0], /^Wrote .*ccar-f-mindmap\.mmd$/);
-  assert.equal(lines[1], 'PlantUML was not found, so the SVG was left as it was. Install PlantUML from https://plantuml.com to regenerate it.');
-  assert.equal(lines.length, 2);
-  assert.equal(readFileSync(join(r.dir, 'ccar-f-mindmap.mmd'), 'utf8'), toMermaid(readFileSync(SOURCE, 'utf8')));
-});
-
-const standInSkip = process.platform === 'win32' ? 'the PlantUML stand-in is a shell script' : false;
-
-test('mindmap asks PlantUML for the SVG, and fails with PlantUML when it fails', { skip: standInSkip }, (t) => {
-  const ok = runMindmap(t, '0');
-  assert.equal(ok.status, 0);
-  assert.match(ok.stdout, /^Wrote .*ccar-f-mindmap\.mmd\nWrote .*ccar-f-mindmap\.svg\n$/);
-  assert.equal(readFileSync(join(ok.dir, 'args.txt'), 'utf8'), `-tsvg ${ok.source}\n`);
-
-  for (const [status, exit] of [
-    ['3', 3],
-    ['signal', 1],
-  ]) {
-    const failed = runMindmap(t, status);
-    assert.equal(failed.status, exit, `PlantUML exiting with ${status}`);
-    assert.match(failed.stdout, /^Wrote .*ccar-f-mindmap\.mmd\n$/);
-    assert.equal(failed.stderr, 'PlantUML could not render the mind map; see its message above.\n');
-  }
-});
-
 test('a count of one question reads in the singular', (t) => {
   const { EXAM_DIR, dir } = fixture(t, { '1.1': [single()] });
   assert.match(runScript('validate.mjs', [], { EXAM_DIR }).stdout, /exam\/2026: 1 question, 0 error\(s\)/);
@@ -346,9 +292,7 @@ test('a script started through a symbolic link runs, and one imported does not',
     unlinkSync(link);
     rmSync(dir, { recursive: true, force: true });
   });
-  const source = join(dir, 'ccar-f-mindmap.puml');
-  cpSync(SOURCE, source);
-  const env = { ...process.env, EDITION: '', EXAM_DIR, CCARF_DIST_DIR: join(dir, 'site'), MINDMAP_SOURCE: source, PATH: pathWithoutPlantuml().join(delimiter) };
+  const env = { ...process.env, EDITION: '', EXAM_DIR, CCARF_DIST_DIR: join(dir, 'site') };
   // The server is given a site that was never built, so it stops at once whatever has run before it.
   const unbuilt = { CCARF_DIST_DIR: join(dir, 'unbuilt') };
   const node = (args, extra = {}) => spawnSync(process.execPath, args, { cwd: ROOT, encoding: 'utf8', env: { ...env, ...extra }, timeout: 60_000 });
@@ -357,7 +301,6 @@ test('a script started through a symbolic link runs, and one imported does not',
     ['stats.mjs', [], 'stdout', /^exam\/2026: 2 questions/],
     ['build.mjs', [], 'stdout', /^Built dist\/ for edition 2026/],
     ['serve.mjs', [], 'stderr', /^dist\/index\.html not found/, unbuilt],
-    ['mindmap.mjs', [], 'stdout', /^Wrote .*ccar-f-mindmap\.mmd/],
     ['validate.mjs', ['--preserve-symlinks-main'], 'stdout', /✓ exam\/2026: 2 questions/],
   ]) {
     assert.match(node([...flags, join(link, 'scripts', script)], extra)[stream], said, `${script} ${flags.join(' ')}`);
@@ -367,7 +310,7 @@ test('a script started through a symbolic link runs, and one imported does not',
   assert.equal(isMain(validate, join(link, 'scripts', 'validate.mjs')), true);
   assert.equal(isMain(validate, join(dir, 'no-such-script.mjs')), false, 'a path that does not exist is not the script');
   // Every script that guards its entry point does nothing when imported: any that ran would print, write or start serving.
-  const guarded = ['validate.mjs', 'stats.mjs', 'build.mjs', 'serve.mjs', 'mindmap.mjs'];
+  const guarded = ['validate.mjs', 'stats.mjs', 'build.mjs', 'serve.mjs'];
   const importAll = `for (const s of ${JSON.stringify(guarded)}) console.log(s, Object.keys(await import('./scripts/' + s)).length > 0);`;
   const imported = node(['--input-type=module', '-e', importAll], unbuilt);
   assert.deepEqual([imported.status, imported.stdout, imported.stderr], [0, guarded.map((s) => `${s} true\n`).join(''), '']);

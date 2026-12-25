@@ -24,7 +24,7 @@ BIOME = $(NODE) node_modules/@biomejs/biome/bin/biome
 DEPS = node_modules/.package-lock.json
 
 .DEFAULT_GOAL := help
-.PHONY: help serve build validate check lint format stats gaps test test-e2e test-all coverage import mindmap new-edition publish clean
+.PHONY: help serve build validate check lint format stats gaps test test-e2e test-all coverage import new-edition publish clean
 
 help: ## List the commands
 	@printf "CCAR-F practice exam (edition $(EDITION))\n\n"
@@ -72,9 +72,6 @@ coverage: ## Unit and browser tests with a coverage report; fails under COVERAGE
 
 import: ## Re-import the community practice exam markdown (keeps edited questions)
 	@$(RUN) scripts/import-markdown.mjs
-
-mindmap: ## Regenerate the Mermaid mind map and its SVG from docs/mindmap/ccar-f-mindmap.puml
-	@$(NODE) scripts/mindmap.mjs
 
 new-edition: ## Start next year's bank: make new-edition YEAR=2027
 	@test -n "$(YEAR)" || { echo "Usage: make new-edition YEAR=2027"; exit 1; }

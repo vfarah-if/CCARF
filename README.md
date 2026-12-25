@@ -43,7 +43,6 @@ Then open http://localhost:8080 as above. Run `.\make.ps1` on its own to list ev
 | `make gaps` | `.\make.ps1 gaps` |
 | `make build EDITION=2026` | `.\make.ps1 build -Edition 2026` |
 | `make new-edition YEAR=2027` | `.\make.ps1 new-edition -Year 2027` |
-| `make mindmap` | `.\make.ps1 mindmap` |
 
 If PowerShell reports that running scripts is disabled on this system, you can allow scripts for your own account once with `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, or run a single command without changing any settings with `powershell -ExecutionPolicy Bypass -File .\make.ps1 serve`. If you downloaded the repository as a ZIP file rather than cloning it, Windows marks the script as coming from the internet, so run `Unblock-File .\make.ps1` once before using it.
 
@@ -77,10 +76,10 @@ The `docs/` folder holds the reference documents and study material that sit alo
 - **Original terminal command.** [docs/cert-exam.md](docs/cert-exam.md) is an earlier, standalone version of the `/cert-exam` command that quizzes you on the original practice exam alone. It is kept for reference, and the `/cert-exam` skill in `.claude/skills/` is the one to use, because it draws its questions from the full bank.
 - **Hands-on labs.** [docs/LABS-01/LABS-01.md](docs/LABS-01/LABS-01.md) explains how to set up the five labs from the [claude-architect-labs](https://github.com/sverma24/claude-architect-labs) repository, which between them cover all six exam scenarios. It lists the prerequisites, shows which labs practise each domain and adds further exercises. The labs need to be cloned into `labs/`, which git ignores, so your work in them stays out of this repository.
 - **Course summary deck.** [docs/LABS-01/CCAR-F Course Summary LABS-01.pptx](docs/LABS-01/CCAR-F%20Course%20Summary%20LABS-01.pptx), which sits beside the labs guide, is a 50-slide PowerPoint summary of what Saurav Verma's video course, [Claude Certified Architect (Foundations) Full Course 2026](https://www.youtube.com/watch?v=Fr9Lxc8cotc), teaches. It runs from the foundations through all 30 task statements, with speaker notes on every slide, and leaves out the course's practice questions and lab walkthroughs so that it works as a quick refresher before the exam.
-- **Mind map.** [docs/mindmap/ccar-f-mindmap.svg](docs/mindmap/ccar-f-mindmap.svg) puts the whole exam on one page, and opens in any browser, where you can zoom into it. The right-hand side holds the five domains, with a condensed version of every task's knowledge and skills from the exam guide. The left-hand side holds the exam format, the six scenarios with the lab that practises each one, the tips for choosing between plausible answers, the points where the guide and current products differ, the exam's scope and this kit. [ccar-f-mindmap.mmd](docs/mindmap/ccar-f-mindmap.mmd) is the same map in Mermaid, for tools that render Mermaid but not PlantUML.
+- **Mind map.** [docs/mindmap/ccar-f-mindmap.svg](docs/mindmap/ccar-f-mindmap.svg) puts the whole exam on one page, and opens in any browser, where you can zoom into it. The right-hand side holds the five domains, with a condensed version of every task's knowledge and skills from the exam guide. The left-hand side holds the exam format, the six scenarios with the lab that practises each one, the tips for choosing between plausible answers, the points where the guide and current products differ, the exam's scope and this kit.
 - **Architecture diagram.** [docs/architecture/ccarf-container.svg](docs/architecture/ccarf-container.svg) shows how the exam bank, build, hosting and web app fit together, and what the app stores in the browser. Its source is [ccarf-container.puml](docs/architecture/ccarf-container.puml), and its header gives the command that regenerates the SVG.
 
-To extend the mind map, edit its source, [docs/mindmap/ccar-f-mindmap.puml](docs/mindmap/ccar-f-mindmap.puml), whose header explains the syntax, and then run `make mindmap` to regenerate the Mermaid copy and the SVG. Regenerating the SVG needs [PlantUML](https://plantuml.com) installed, and `make test` fails if the Mermaid copy no longer matches the source, so the two cannot drift apart.
+To extend the mind map, edit its source, [docs/mindmap/ccar-f-mindmap.puml](docs/mindmap/ccar-f-mindmap.puml), whose header explains the syntax, and then run `plantuml -tsvg docs/mindmap/ccar-f-mindmap.puml` to regenerate the SVG, which needs [PlantUML](https://plantuml.com) installed.
 
 The labs and the video course are the work of Saurav Verma, and like this kit they are independent of Anthropic.
 
@@ -102,7 +101,7 @@ Each exam guide edition lives in its own folder, `exam/<year>/`, so earlier edit
 
 1. Put the new official exam guide in `exam/<year>/sources/`.
 2. Run `make new-edition YEAR=<year>`. This copies the latest blueprint and carries every question forward, marked for review.
-3. In Claude Code, ask it to "run the new-exam-edition skill for <year>". It updates the blueprint from the guide, retires questions for removed tasks, re-verifies the rest, writes questions for new tasks and refreshes the study guide. If any tasks have changed, update their branches in `docs/mindmap/ccar-f-mindmap.puml` and run `make mindmap`.
+3. In Claude Code, ask it to "run the new-exam-edition skill for <year>". It updates the blueprint from the guide, retires questions for removed tasks, re-verifies the rest, writes questions for new tasks and refreshes the study guide. If any tasks have changed, update their branches in `docs/mindmap/ccar-f-mindmap.puml` and regenerate the SVG as described under "Reference documents and study material".
 4. Run `make check` and `make serve`, then take a short mock to confirm everything works.
 
 To add questions at any time, run `make gaps` to see where the bank is short, then ask Claude Code to use the generate-questions skill for those tasks. `make validate` checks the format, flags near-duplicates and warns when the correct answer is conspicuously the longest option.
@@ -127,7 +126,7 @@ A few ideas in the suite are worth borrowing for your own projects.
 - **Fakes model only what the code touches.** The storage tests give `app/store.js` an in-memory `localStorage` and a small fake of the Claude host, and use Node's mock timers for its delayed saves, so cloud sync is tested without a network.
 - **Browser tests need no packages.** `tests/e2e/chrome.mjs` drives Chrome through the DevTools Protocol over Node's built-in WebSocket, gives each test a fresh browser context, and fails a test on any error the page logs.
 - **Coverage includes the page.** Chrome's coverage of `app/app.js` is merged block by block and written where Node's coverage report collects its data, so the 90% gate measures the whole app rather than only the parts Node can load.
-- **Scripts run against fixtures.** Setting `EXAM_DIR` points every script at a temporary exam folder, `CCARF_DIST_DIR` points the build and the server at a temporary site, and `MINDMAP_SOURCE` points the mind map script at a copy of its source, so the command-line tests exercise the real scripts without touching the real bank, `dist/` or `docs/`.
+- **Scripts run against fixtures.** Setting `EXAM_DIR` points every script at a temporary exam folder, and `CCARF_DIST_DIR` points the build and the server at a temporary site, so the command-line tests exercise the real scripts without touching the real bank or `dist/`.
 
 The pipeline runs the same gate. [.github/workflows/test.yml](.github/workflows/test.yml) runs `make check` on Node 22 and Node 26 for every pull request, shows any lint problem as an annotation on the changed line, and adds the coverage report to the run's summary. The Pages deployment calls it before building, so the demo only changes when the code is clean and every test passes.
 
@@ -187,7 +186,7 @@ The second copy is a private Claude artifact, which can be installed as a deskto
 | `docs/Claude Certification Exam.md` | Olivier Legris's original practice exam |
 | `docs/cert-exam.md` | The earlier standalone terminal command for the original practice exam, kept for reference |
 | `docs/LABS-01/` | The hands-on labs guide (`LABS-01.md`), with prerequisites, a map of labs to domains and extra exercises, and the PowerPoint summary of the video course that accompanies the labs |
-| `docs/mindmap/` | The mind map, with its PlantUML source (`ccar-f-mindmap.puml`), the rendered SVG and the generated Mermaid copy |
+| `docs/mindmap/` | The mind map, with its PlantUML source (`ccar-f-mindmap.puml`) and the rendered SVG |
 | `docs/architecture/` | The container diagram, with its PlantUML source (`ccarf-container.puml`) and the rendered SVG |
 | `labs/` | The lab repositories you clone and work in, which git ignores |
 | `.claude/skills/` | Claude Code skills for the terminal exam, writing questions, writing tests, reviewing code (with the `/review-all` command) and the yearly refresh |

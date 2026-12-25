@@ -1,16 +1,14 @@
 @startmindmap ccar-f-mindmap
 ' CCAR-F mind map, covering the exam, its 30 task statements and this study kit.
 '
-' This file is the source. After editing it, run `make mindmap` (or `.\make.ps1 mindmap`
-' on Windows) to regenerate ccar-f-mindmap.mmd for Mermaid and, when PlantUML is
-' installed, ccar-f-mindmap.svg.
+' This file is the source. After editing it, regenerate the SVG with
+'   plantuml -tsvg docs/mindmap/ccar-f-mindmap.puml
 '
 ' How to extend it
 '   - Each line is one node, and the number of asterisks sets its depth.
-'   - Nodes aftecd docsr `left side` are drawn to the left of the root, the rest to the right.
+'   - Nodes after `left side` are drawn to the left of the root, the rest to the right.
 '   - Colour a top-level branch by adding one of the classes in the style block, such as <<d1>>.
 '   - Escape PlantUML markup with a tilde, writing ~-- for -- and ~* for *, and write <U+007E> for a literal tilde.
-'   - Keep double quotes, and angle brackets other than <U+...>, out of node text, so the Mermaid copy renders.
 '   - Task branches follow the "Knowledge of" and "Skills in" lists in exam guide v1.1.
 '     When a new guide changes a task, update its branch here.
 
@@ -404,6 +402,6 @@ left side
 **** make new-edition for a new exam guide
 **** make gaps, then the generate-questions skill
 **** make check before publishing
-**** make mindmap after editing this map
+**** plantuml ~-tsvg after editing this map
 
 @endmindmap

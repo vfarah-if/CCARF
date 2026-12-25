@@ -27,7 +27,7 @@
 param(
     # The command to run. Press Tab after .\make.ps1 to cycle through them.
     [Parameter(Position = 0)]
-    [ValidateSet('help', 'serve', 'build', 'validate', 'check', 'lint', 'format', 'stats', 'gaps', 'test', 'test-e2e', 'test-all', 'coverage', 'import', 'mindmap', 'new-edition', 'publish', 'clean')]
+    [ValidateSet('help', 'serve', 'build', 'validate', 'check', 'lint', 'format', 'stats', 'gaps', 'test', 'test-e2e', 'test-all', 'coverage', 'import', 'new-edition', 'publish', 'clean')]
     [string]$Command = 'help',
 
     # The year for new-edition, for example 2027.
@@ -65,7 +65,6 @@ $Commands = [ordered]@{
     'test-all'    = 'Unit and browser tests together'
     'coverage'    = 'Unit and browser tests with a coverage report; fails under -CoverageMin percent (90)'
     'import'      = 'Re-import the community practice exam markdown (keeps edited questions)'
-    'mindmap'     = 'Regenerate the Mermaid mind map and its SVG from docs/mindmap/ccar-f-mindmap.puml'
     'new-edition' = "Start next year's bank: .\make.ps1 new-edition -Year 2027"
     'publish'     = 'Check, build, then show how to publish dist/ as a Claude artifact'
     'clean'       = 'Remove dist/'
@@ -196,7 +195,6 @@ try {
         'test-all' { Invoke-Tests -Folders 'tests', 'tests/e2e' }
         'coverage' { Invoke-Tests -Folders 'tests', 'tests/e2e' -Coverage }
         'import' { Invoke-Node 'scripts/import-markdown.mjs' }
-        'mindmap' { Invoke-Node 'scripts/mindmap.mjs' }
         'new-edition' {
             if (-not $Year) {
                 Write-Host 'Usage: .\make.ps1 new-edition -Year 2027'
