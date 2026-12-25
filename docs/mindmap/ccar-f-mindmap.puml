@@ -1,8 +1,9 @@
 @startmindmap ccar-f-mindmap
 ' CCAR-F mind map, covering the exam, its 30 task statements and this study kit.
 '
-' This file is the source. After editing it, regenerate the SVG with
+' This file is the source. After editing it, regenerate the SVG and PNG with
 '   plantuml -tsvg docs/mindmap/ccar-f-mindmap.puml
+'   PLANTUML_LIMIT_SIZE=8192 plantuml -tpng docs/mindmap/ccar-f-mindmap.puml
 '
 ' How to extend it
 '   - Each line is one node, and the number of asterisks sets its depth.

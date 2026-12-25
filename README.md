@@ -79,7 +79,7 @@ The `docs/` folder holds the reference documents and study material that sit alo
 - **Mind map.** [docs/mindmap/ccar-f-mindmap.svg](docs/mindmap/ccar-f-mindmap.svg) puts the whole exam on one page, and opens in any browser, where you can zoom into it. The right-hand side holds the five domains, with a condensed version of every task's knowledge and skills from the exam guide. The left-hand side holds the exam format, the six scenarios with the lab that practises each one, the tips for choosing between plausible answers, the points where the guide and current products differ, the exam's scope and this kit.
 - **Architecture diagram.** [docs/architecture/ccarf-container.svg](docs/architecture/ccarf-container.svg) shows how the exam bank, build, hosting and web app fit together, and what the app stores in the browser. Its source is [ccarf-container.puml](docs/architecture/ccarf-container.puml), and its header gives the command that regenerates the SVG.
 
-To extend the mind map, edit its source, [docs/mindmap/ccar-f-mindmap.puml](docs/mindmap/ccar-f-mindmap.puml), whose header explains the syntax, and then run `plantuml -tsvg docs/mindmap/ccar-f-mindmap.puml` to regenerate the SVG, which needs [PlantUML](https://plantuml.com) installed.
+To extend the mind map, edit its source, [docs/mindmap/ccar-f-mindmap.puml](docs/mindmap/ccar-f-mindmap.puml), whose header explains the syntax, and then run `plantuml -tsvg docs/mindmap/ccar-f-mindmap.puml` to regenerate the SVG, which needs [PlantUML](https://plantuml.com) installed. The PNG copy is regenerated with `PLANTUML_LIMIT_SIZE=8192 plantuml -tpng docs/mindmap/ccar-f-mindmap.puml`, where the higher limit stops PlantUML from cutting the image off at 4,096 pixels.
 
 The labs and the video course are the work of Saurav Verma, and like this kit they are independent of Anthropic.
 
@@ -101,7 +101,7 @@ Each exam guide edition lives in its own folder, `exam/<year>/`, so earlier edit
 
 1. Put the new official exam guide in `exam/<year>/sources/`.
 2. Run `make new-edition YEAR=<year>`. This copies the latest blueprint and carries every question forward, marked for review.
-3. In Claude Code, ask it to "run the new-exam-edition skill for <year>". It updates the blueprint from the guide, retires questions for removed tasks, re-verifies the rest, writes questions for new tasks and refreshes the study guide. If any tasks have changed, update their branches in `docs/mindmap/ccar-f-mindmap.puml` and regenerate the SVG as described under "Reference documents and study material".
+3. In Claude Code, ask it to "run the new-exam-edition skill for <year>". It updates the blueprint from the guide, retires questions for removed tasks, re-verifies the rest, writes questions for new tasks and refreshes the study guide. If any tasks have changed, update their branches in `docs/mindmap/ccar-f-mindmap.puml` and regenerate the images as described under "Reference documents and study material".
 4. Run `make check` and `make serve`, then take a short mock to confirm everything works.
 
 To add questions at any time, run `make gaps` to see where the bank is short, then ask Claude Code to use the generate-questions skill for those tasks. `make validate` checks the format, flags near-duplicates and warns when the correct answer is conspicuously the longest option.
@@ -186,7 +186,7 @@ The second copy is a private Claude artifact, which can be installed as a deskto
 | `docs/Claude Certification Exam.md` | Olivier Legris's original practice exam |
 | `docs/cert-exam.md` | The earlier standalone terminal command for the original practice exam, kept for reference |
 | `docs/LABS-01/` | The hands-on labs guide (`LABS-01.md`), with prerequisites, a map of labs to domains and extra exercises, and the PowerPoint summary of the video course that accompanies the labs |
-| `docs/mindmap/` | The mind map, with its PlantUML source (`ccar-f-mindmap.puml`) and the rendered SVG |
+| `docs/mindmap/` | The mind map, with its PlantUML source (`ccar-f-mindmap.puml`) and the rendered SVG and PNG |
 | `docs/architecture/` | The container diagram, with its PlantUML source (`ccarf-container.puml`) and the rendered SVG |
 | `labs/` | The lab repositories you clone and work in, which git ignores |
 | `.claude/skills/` | Claude Code skills for the terminal exam, writing questions, writing tests, reviewing code (with the `/review-all` command) and the yearly refresh |
