@@ -213,3 +213,23 @@ The ideas came from "Exam Practice Questions Set 1, Patterns and Tricks Explaine
 - claude-1.4-017: the stem now states that `close_case` sends the final message, which the explanation's "before anything reaches the customer" depends on. The explanation adds that both tools are custom MCP tools whose hook matchers use the full `mcp__<server>__<tool>` name, and says the agent issues the refund only if it is owed. `PreToolUse` deny with a reason Claude sees, MCP tool matching and `PostToolUse` access to `tool_response` were confirmed (https://code.claude.com/docs/en/agent-sdk/hooks#matchers, https://code.claude.com/docs/en/hooks#posttooluse-input).
 - claude-2.1-017: replaced the strawman distractor ("always beats model-driven selection") with a tempting one that cites removing model variability from the most costly tool, and rewrote its rationale. The exact-phrase distractor's rationale now gives a message that still matches ("please don't refund my order yet"). The explanation no longer assumes weak descriptions caused the misroutes and points to reviewing the descriptions and any keyword rules in the system prompt (https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview).
 - Passed unchanged after checking: claude-1.4-018 (decomposition with a coverage gate on the final reply tool; `PreToolUse` deny and reason confirmed at https://code.claude.com/docs/en/agent-sdk/hooks).
+
+## Exam guide version 1.2 (2026-12-26)
+
+Version 1.2 of the official guide, effective December 2026, was compared word by word with version 1.1. Domains, weights, scenarios, the 30 task titles, the 60 items, the time limit and the pass mark are unchanged.
+
+- Item format: now "Scenario-based multiple-choice items", so `exam.multiResponse` and every `multiTarget` were removed from the blueprint, and all 45 multiple-response questions were retired. Their numbers are not reused, because past sessions still refer to them. Retired: claude-1.1-016, claude-1.1-017, claude-1.2-016, claude-1.2-017, claude-1.3-016, claude-1.3-017, claude-1.4-015, claude-1.4-016, claude-1.5-015, claude-1.5-016, claude-1.6-016, claude-1.7-016, claude-2.1-015, claude-2.1-016, claude-2.2-014, claude-2.2-015, claude-2.3-014, claude-2.3-015, claude-2.4-015, claude-2.5-014, claude-3.1-013, claude-3.1-014, claude-3.2-014, claude-3.2-015, claude-3.3-014, claude-3.4-013, claude-3.5-011, claude-3.6-013, claude-3.6-014, claude-4.1-013, claude-4.2-013, claude-4.3-014, claude-4.3-015, claude-4.4-013, claude-4.4-014, claude-4.5-014, claude-4.5-015, claude-4.6-013, claude-5.1-011, claude-5.1-012, claude-5.2-011, claude-5.3-011, claude-5.4-010, claude-5.5-010, claude-5.6-010.
+- Task 3.1: added permission rules and hooks as enforced configuration, and choosing between them and `CLAUDE.md`. New: claude-3.1-015 to claude-3.1-017.
+- Task 3.6: added `--max-turns`, `--max-budget-usd`, `--system-prompt`, `--append-system-prompt` and `REVIEW.md`. New: claude-3.6-015 to claude-3.6-019.
+- Task 5.1: added sliding windows and the context that tool definitions consume. New: claude-5.1-013 to claude-5.1-016.
+
+## Review: the questions for guide version 1.2 (2026-12-26)
+
+- claude-3.1-015: the explanation says a `Read` deny rule covers Claude's file tools and recognised Bash file commands, and that sandboxing is needed to stop other commands (https://code.claude.com/docs/en/permissions).
+- claude-3.6-009: the explanation adds that `REVIEW.md` applies to code review only, so ordinary local sessions would not load criteria kept there (https://code.claude.com/docs/en/code-review-customize).
+- claude-3.6-016: the turn-limit distractor now adds `--max-turns 50` rather than raising a limit the job never set (https://code.claude.com/docs/en/cli-reference).
+- claude-3.6-017: the stem names Claude's automated Code Review and a protected default branch, on which path exclusions and caps on minor findings depend (https://code.claude.com/docs/en/code-review-customize).
+- claude-3.6-019: corrected the claim that `CLAUDE.md` reaches every CI run, since `--bare` skips it (https://code.claude.com/docs/en/headless).
+- claude-5.1-015: the stem sets `ENABLE_TOOL_SEARCH=false`, because current Agent SDK releases defer tool definitions by default (https://code.claude.com/docs/en/agent-sdk/tool-search).
+- claude-5.1-016: the stem describes a step that calls the Messages API directly, so every definition is sent with each request (https://platform.claude.com/docs/en/build-with-claude/context-windows).
+- Passed unchanged after checking: claude-3.1-012, claude-3.1-016, claude-3.1-017, claude-3.6-007, claude-3.6-015, claude-3.6-018, claude-5.1-013, claude-5.1-014.

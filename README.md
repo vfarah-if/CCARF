@@ -61,7 +61,7 @@ Options are shuffled on every attempt, so you learn the concept and not the posi
 
 The app follows your system's light or dark setting until you choose otherwise with the sun and moon button in the header, which remembers your choice in this browser.
 
-Most questions have one correct answer from four options. As the exam guide says the exam also uses multiple-response items, about one question in ten asks you to select two of five options, scored all or nothing, and the practice screen can drill either type on its own. The five-option, select-two format is this kit's assumption, because the guide does not publish the exact shape.
+Every question has one correct answer from four options, which matches the scenario-based multiple-choice format in version 1.2 of the exam guide. Earlier versions of the guide also listed multiple-response items, so the app can still display them in past sessions, but the bank no longer contains any.
 
 ### In the terminal
 
@@ -71,7 +71,7 @@ From Claude Code in this folder, run `/cert-exam` (or `/cert-exam 30`) for a qui
 
 The `docs/` folder holds the reference documents and study material that sit alongside the app, with the hands-on labs material and the mind map each kept together in a subfolder of their own.
 
-- **Official exam guide.** [docs/exam guides/Exam Guide v1.1.pdf](docs/exam%20guides/Exam%20Guide%20v1.1.pdf) is version 1.1 of the Claude Certified Architect (Foundations) exam guide, effective November 2026, which is the source the blueprint and every question are checked against. The link to download the latest version is in [exam/2026/sources/README.md](exam/2026/sources/README.md).
+- **Official exam guide.** [docs/exam guides/Exam Guide v1.2.pdf](docs/exam%20guides/Exam%20Guide%20v1.2.pdf) is version 1.2 of the Claude Certified Architect (Foundations) exam guide, effective December 2026, which is the source the blueprint and every question are checked against. [Exam Guide v1.2 (changes highlighted).pdf](docs/exam%20guides/Exam%20Guide%20v1.2%20%28changes%20highlighted%29.pdf) is a copy with an added summary page and everything that is new since version 1.1 highlighted, for anyone who has already studied the earlier version. The link to download the latest version is in [exam/2026/sources/README.md](exam/2026/sources/README.md).
 - **Original practice exam.** [docs/Claude Certification Exam.md](docs/Claude%20Certification%20Exam.md) is Olivier Legris's 77-question practice exam, kept unchanged, and is where the `legris` questions in the bank come from.
 - **Original terminal command.** [docs/cert-exam.md](docs/cert-exam.md) is an earlier, standalone version of the `/cert-exam` command that quizzes you on the original practice exam alone. It is kept for reference, and the `/cert-exam` skill in `.claude/skills/` is the one to use, because it draws its questions from the full bank.
 - **Hands-on labs.** [docs/LABS-01/LABS-01.md](docs/LABS-01/LABS-01.md) explains how to set up the five labs from the [claude-architect-labs](https://github.com/sverma24/claude-architect-labs) repository, which between them cover all six exam scenarios. It lists the prerequisites, shows which labs practise each domain and adds further exercises. The labs need to be cloned into `labs/`, which git ignores, so your work in them stays out of this repository.
@@ -182,7 +182,7 @@ The second copy is a private Claude artifact, which can be installed as a deskto
 | `tests/` | Unit tests, with shared fixtures in `tests/helpers/` and the browser tests and their DevTools Protocol client in `tests/e2e/` |
 | `STUDY-GUIDE.md` | The study guide, also shown in the app |
 | `SECURITY.md` | The security policy, covering what is supported and in scope and how to report a vulnerability privately |
-| `docs/exam guides/Exam Guide v1.1.pdf` | The official exam guide, version 1.1 |
+| `docs/exam guides/` | The official exam guide, version 1.2, and a copy with the changes since version 1.1 highlighted |
 | `docs/Claude Certification Exam.md` | Olivier Legris's original practice exam |
 | `docs/cert-exam.md` | The earlier standalone terminal command for the original practice exam, kept for reference |
 | `docs/LABS-01/` | The hands-on labs guide (`LABS-01.md`), with prerequisites, a map of labs to domains and extra exercises, and the PowerPoint summary of the video course that accompanies the labs |

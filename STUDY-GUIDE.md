@@ -2,27 +2,27 @@
 
 A practical plan for passing the Claude Certified Architect (Foundations) exam, written for anyone preparing for it, whether on your own or as a team. It pairs the official exam guide with the practice app in this repository and is labelled throughout so you can tell what Anthropic has published from what candidates and third parties report.
 
-This guide is unofficial and is not affiliated with or endorsed by Anthropic. Facts were last checked on 20 December 2026 against exam guide version 1.1 (effective November 2026). Before you book, confirm the details on the official pages listed under [Resources](#resources), because the programme has changed several times since launch.
+This guide is unofficial and is not affiliated with or endorsed by Anthropic. The exam format and task content were last checked on 26 December 2026 against exam guide version 1.2 (effective December 2026), and the remaining facts on 20 December 2026. Before you book, confirm the details on the official pages listed under [Resources](#resources), because the programme has changed several times since launch.
 
 ## How the exam works
 
 | Item | Detail | Source |
 |---|---|---|
-| Credential and code | Claude Certified Architect (Foundations), exam code CCAR-F. Community material often says CCA-F; it is the same exam | Official exam guide v1.1 |
-| Length | 60 items in 120 minutes, about two minutes per item | Official exam guide v1.1 |
-| Structure | 4 scenarios picked at random from a bank of 6. One candidate reports four blocks of 15, one per scenario | Official exam guide v1.1; candidate report (third-party) |
-| Item format | Multiple-choice and multiple-response items, and each item states how many responses to select. All 12 official sample questions are single answer with four options | Official exam guide v1.1 (see the note below) |
-| Pass mark | Scaled score of 720 on a range of 100 to 1,000, set by a standard-setting study against a fixed standard, not a curve | Official exam guide v1.1 |
-| Score report | Pass or fail, the scaled score, and percent correct per domain. Domain percentages do not decide the result | Official exam guide v1.1 |
-| Delivery | Proctored by Pearson VUE, either online through OnVUE or at a test centre, with a government photo ID whose name matches your registration exactly | Official exam guide v1.1; Pearson VUE programme page |
+| Credential and code | Claude Certified Architect (Foundations), exam code CCAR-F. Community material often says CCA-F; it is the same exam | Official exam guide v1.2 |
+| Length | 60 items in 120 minutes, about two minutes per item | Official exam guide v1.2 |
+| Structure | 4 scenarios picked at random from a bank of 6. One candidate reports four blocks of 15, one per scenario | Official exam guide v1.2; candidate report (third-party) |
+| Item format | Scenario-based multiple-choice items. All 12 official sample questions have four options and one correct answer. Versions 1.0 and 1.1 of the guide also listed multiple-response items, which version 1.2 removed | Official exam guide v1.2 |
+| Pass mark | Scaled score of 720 on a range of 100 to 1,000, set by a standard-setting study against a fixed standard, not a curve | Official exam guide v1.2 |
+| Score report | Pass or fail, the scaled score, and percent correct per domain. Domain percentages do not decide the result | Official exam guide v1.2 |
+| Delivery | Proctored by Pearson VUE, either online through OnVUE or at a test centre, with a government photo ID whose name matches your registration exactly | Official exam guide v1.2; Pearson VUE programme page |
 | Eligibility | Open to people at Claude Partner Network organisations, registering with a company email address. Adding a missing company domain takes about 7 to 10 days | Pearson VUE programme page (official); Partner Academy FAQ (official, read via search summary) |
-| Fee | $125 per attempt (it was $99 before 30 June 2026). Partner discounts apply automatically at checkout | Official exam guide v1.1 |
-| Retakes | Wait 14 days after a first fail, 30 after a second and 90 after a third, with at most four attempts in any 12 months | Official exam guide v1.1 |
-| Validity | 12 months from the award date, renewed by a free, open-book assessment that is not proctored. A lapsed credential means sitting the full exam again | Official exam guide v1.1 |
+| Fee | $125 per attempt (it was $99 before 30 June 2026). Partner discounts apply automatically at checkout | Official exam guide v1.2 |
+| Retakes | Wait 14 days after a first fail, 30 after a second and 90 after a third, with at most four attempts in any 12 months | Official exam guide v1.2 |
+| Validity | 12 months from the award date, renewed by a free, open-book assessment that is not proctored. A lapsed credential means sitting the full exam again | Official exam guide v1.2 |
 | Language | English and Japanese, with no translation tools allowed | Partner Academy FAQ (official, read via search summary) |
 | Practice exam | The official practice exam was retired in the move to Pearson. The 12 sample questions in the exam guide are the only official practice items | Partner Academy FAQ (official, read via search summary) |
 
-**About multiple-response items.** The exam guide says the exam can include items that ask for more than one answer, one passing candidate reports seeing them, and the Partner Academy FAQ (seen only as a search summary) says multiple choice only. This app follows the guide by mixing in multiple-response items, about one in ten, each with five options and the instruction to select two, scored all or nothing with no partial credit. The guide does not publish the exact shape of these items, so the number of options, the number to select and the scoring are this kit's assumptions. On the day, read the instruction on every item for how many responses to select, and check that you have selected exactly that many before moving on.
+**What changed in version 1.2 (December 2026).** The item format is now scenario-based multiple choice only, so this kit no longer includes questions that ask for two answers. The number of items, time limit, pass mark, domains, weights, scenarios and 30 task titles are unchanged. Three tasks gained new knowledge and skills, listed under [New in version 1.2](#new-in-version-12).
 
 **Not confirmed by any official source.** Whether there is a scheduled break (plan for none, because unscheduled breaks are misconduct under the exam policy), the total seat time including check-in, whether any of the 60 items are unscored, and how long the post-exam security review takes before a pass becomes final and the Credly badge is issued.
 
@@ -88,12 +88,12 @@ Work through preparation exercise 2 on a real repository, ideally one you use at
 | 2.3 Tool distribution and tool choice | [Tool use overview](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview), [Defining tools](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools) | Four or five tools per subagent, a scoped cross-role tool for a frequent need, and `tool_choice` set to `"auto"`, `"any"` and a forced tool to see the difference |
 | 2.4 MCP servers | [Claude Code MCP](https://code.claude.com/docs/en/mcp), course [Introduction to Model Context Protocol](https://academy.claude.com/courses/introduction-to-model-context-protocol) | A shared server in `.mcp.json` using `${GITHUB_TOKEN}`, a personal one in `~/.claude.json`, and a resource that exposes a catalogue |
 | 2.5 Built-in tools | [Tools reference](https://code.claude.com/docs/en/tools-reference) | Grep for every caller of a function, Glob for `**/*.test.tsx`, Edit for a unique change and Read plus Write when the anchor text is not unique |
-| 3.1 CLAUDE.md hierarchy | [Memory](https://code.claude.com/docs/en/memory), course [Claude Code in action](https://academy.claude.com/courses/claude-code-in-action) | User, project and subdirectory files, `@` imports per package, a split into `.claude/rules/`, and `/memory` to see what loaded |
+| 3.1 CLAUDE.md hierarchy | [Memory](https://code.claude.com/docs/en/memory), [Permissions](https://code.claude.com/docs/en/permissions), [Hooks guide](https://code.claude.com/docs/en/hooks-guide), course [Claude Code in action](https://academy.claude.com/courses/claude-code-in-action) | User, project and subdirectory files, `@` imports per package, a split into `.claude/rules/`, `/memory` to see what loaded, and one requirement each placed in `CLAUDE.md`, a `deny` permission rule and a hook |
 | 3.2 Commands and skills | [Skills](https://code.claude.com/docs/en/skills), [Commands](https://code.claude.com/docs/en/commands), course [Introduction to agent skills](https://academy.claude.com/courses/introduction-to-agent-skills) | A project command in `.claude/commands/`, and a skill using `context: fork`, `allowed-tools` and `argument-hint` |
 | 3.3 Path-specific rules | [Path-specific rules](https://code.claude.com/docs/en/memory#path-specific-rules) | A rule file with `paths: ["**/*.test.*"]`, confirmed to load only for matching files |
 | 3.4 Plan mode or direct execution | [Permission modes](https://code.claude.com/docs/en/permission-modes), [Common workflows](https://code.claude.com/docs/en/common-workflows), [Subagents](https://code.claude.com/docs/en/sub-agents) | The same three tasks as exercise 2 (a one-file fix, a multi-file migration, a feature with several designs), noting where plan mode and the Explore subagent help |
 | 3.5 Iterative refinement | [Prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices), [Common workflows](https://code.claude.com/docs/en/common-workflows) | Two or three input and output examples for a transformation, tests written first with failures shared back, and the interview pattern before an unfamiliar design |
-| 3.6 CI/CD | [Headless mode](https://code.claude.com/docs/en/headless), [GitHub Actions](https://code.claude.com/docs/en/github-actions) | A CI job running `claude -p` with `--output-format json` and `--json-schema`, reviewed by an instance separate from the one that wrote the code |
+| 3.6 CI/CD | [Headless mode](https://code.claude.com/docs/en/headless), [GitHub Actions](https://code.claude.com/docs/en/github-actions), [CLI reference](https://code.claude.com/docs/en/cli-reference), [Customising code review](https://code.claude.com/docs/en/code-review-customize) | A CI job running `claude -p` with `--output-format json`, `--json-schema`, `--max-turns` and `--max-budget-usd`, a `REVIEW.md` that tunes what review flags, and the output reviewed by an instance separate from the one that wrote the code |
 
 Candidates most often name Claude Code configuration and CI/CD as their weakest areas, usually because of features they rarely use day to day. Try every frontmatter field and flag above at least once. End the week with a full mock.
 
@@ -109,7 +109,7 @@ Work through preparation exercises 3 (extraction pipeline) and 4 (research pipel
 | 4.4 Validation and retry | [Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) | A retry that resends the document, the failed extraction and the specific error, plus `calculated_total` next to `stated_total`, noting which errors a retry cannot fix |
 | 4.5 Batch processing | [Message Batches](https://platform.claude.com/docs/en/build-with-claude/batch-processing) | A batch of 100 documents keyed by `custom_id`, failures resubmitted with chunking, and the submission window worked out for an SLA |
 | 4.6 Multi-pass review | [Prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) | An independent reviewer instance, per-file and integration passes, and a confidence value on every finding |
-| 5.1 Long conversations | [Long context prompting](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#long-context-prompting), course [Claude Platform 101](https://academy.claude.com/courses/claude-platform-101) | A "case facts" block kept outside summarised history, and tool output trimmed to the fields that matter |
+| 5.1 Long conversations | [Long context prompting](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#long-context-prompting), [Context windows](https://platform.claude.com/docs/en/build-with-claude/context-windows), course [Claude Platform 101](https://academy.claude.com/courses/claude-platform-101) | A "case facts" block kept outside summarised history, tool output trimmed to the fields that matter, a sliding window that keeps those facts, and a comparison of token use with and without unused tool definitions |
 | 5.2 Escalation and ambiguity | Official sample question 3 and task statement 5.2 in the exam guide | Escalation criteria with few-shot examples, immediate handover when a customer asks for a human, and a request for more identifiers when a lookup returns several matches |
 | 5.3 Error propagation | [Agent SDK subagents](https://code.claude.com/docs/en/agent-sdk/subagents) | A simulated subagent timeout that returns the failure type, the attempted query and partial results, and a report annotated with coverage gaps |
 | 5.4 Large codebases | [Subagents](https://code.claude.com/docs/en/sub-agents), [Common workflows](https://code.claude.com/docs/en/common-workflows) | A scratchpad file of findings, the Explore subagent for discovery, `/compact` in a long session, and a state manifest for crash recovery |
@@ -165,11 +165,13 @@ The official sample explanations follow a consistent logic, and candidates who p
 ### Domain 3: Claude Code configuration and workflows
 
 - User-level `~/.claude/CLAUDE.md` is not shared with the team; project-level `CLAUDE.md` is. Use `@` imports and `.claude/rules/` to keep instructions modular, and `/memory` to check what loaded.
+- Choose the mechanism by the kind of requirement. A preference goes in `CLAUDE.md`, a prohibition in a `deny` permission rule, and an action that must run every time in a hook.
 - Rules with `paths:` glob patterns load only for matching files, which suits conventions spread across directories, such as test files.
 - Project commands live in `.claude/commands/`, personal ones in `~/.claude/commands/`. Skills in `.claude/skills/` support `context: fork` (isolates verbose output), `allowed-tools` and `argument-hint`. CLAUDE.md is always loaded; skills load on demand.
 - Plan mode suits large, multi-file or architectural changes with several valid approaches; direct execution suits small, well-scoped changes. The Explore subagent keeps verbose discovery out of the main context.
 - Concrete input and output examples beat prose when results are inconsistent; write tests first and share failures; give interacting issues in one message and independent ones one at a time.
 - In CI use `-p`, `--output-format json` and `--json-schema`, give project context through CLAUDE.md, review with an instance separate from the generator, and pass prior findings so re-runs report only new issues.
+- Cap unattended runs with `--max-turns` and `--max-budget-usd`. Use `--append-system-prompt` to extend the default system prompt and `--system-prompt` to replace it. Put instructions for code review only in `REVIEW.md`.
 
 ### Domain 4: prompt engineering and structured output
 
@@ -185,15 +187,29 @@ The official sample explanations follow a consistent logic, and candidates who p
 - Summaries lose numbers, dates and customer expectations, so keep transactional facts in a separate block that is never summarised.
 - Information in the middle of long inputs is easily missed. Put key findings first and use clear section headers.
 - Trim verbose tool output to the relevant fields before it accumulates.
+- A sliding window drops old content by age, so keep essential facts outside it. Tool definitions also use context on every request, so remove tools an agent does not need.
 - Escalate when a customer asks for a human, when policy is silent or ambiguous, or when no progress is possible. Ask for more identifiers when a lookup finds several matches.
 - Errors passed to a coordinator carry the failure type, what was tried, partial results and alternatives. Returning empty results as success, or failing the whole workflow on one error, are both wrong.
 - In long explorations use scratchpad files, subagents for verbose work, phase summaries and `/compact`.
 - An overall accuracy figure can hide weak document types or fields, so validate by segment, calibrate confidence on labelled data and keep sampling high-confidence output.
 - Keep claim-source mappings through synthesis, annotate conflicting figures with their sources, and record dates so differences over time are not mistaken for contradictions.
 
+## New in version 1.2
+
+Version 1.2 of the exam guide added the points below, so older courses, videos and practice sets are unlikely to cover them.
+
+| Task | What was added | What to remember |
+|---|---|---|
+| 3.1 | Permission rules and hooks as enforced configuration | Put a preference in `CLAUDE.md`, a prohibition in a `deny` permission rule, and an action that must run every time in a hook |
+| 3.6 | `--max-turns` and `--max-budget-usd` | They cap the agentic turns and the estimated spend of a non-interactive run, so Claude Code itself stops it. Neither applies to interactive sessions |
+| 3.6 | `--system-prompt` and `--append-system-prompt` | The first replaces the whole default system prompt, including its tool guidance. The second keeps the default and adds to it, which suits most coding jobs |
+| 3.6 | `REVIEW.md` | It holds repository instructions for code review only, such as what to flag and what to skip. General project context stays in `CLAUDE.md` |
+| 5.1 | Sliding windows over history and retrieved results | A window drops the oldest content whatever its importance, so hold key facts and findings in a block outside it |
+| 5.1 | The context that tool definitions use | Every definition counts on every request, even when the tool is not called, so give each agent only the tools it needs. Current Agent SDK releases defer definitions through tool search by default |
+
 ## Where the guide and current products differ
 
-The exam guide has been unchanged in substance since July 2026, and the products have moved on in places. The exam marks answers as the guide teaches them, so learn the guide's version for the exam and the current behaviour for real work. The questions in this app follow the guide and mention the current behaviour in their explanations.
+The products have moved on from the exam guide in places, and version 1.2 left the points below as they were. The exam marks answers as the guide teaches them, so learn the guide's version for the exam and the current behaviour for real work. The questions in this app follow the guide and mention the current behaviour in their explanations.
 
 | The guide teaches | Current documentation says | Source |
 |---|---|---|
@@ -224,7 +240,7 @@ The exam guide has been unchanged in substance since July 2026, and the products
 ### During the exam
 
 - [ ] Read the scenario before its questions, then read every option before choosing.
-- [ ] Check how many responses each item asks for.
+- [ ] Select the single best answer for each item, and read any on-screen instruction in case it asks for something different.
 - [ ] Spend no more than about two minutes on an item at first. Flag it and move on.
 - [ ] Keep 15 to 20 minutes to review flagged items, and make sure every item has an answer.
 
@@ -236,7 +252,7 @@ Your scaled score appears on screen at the end, with a copy in your Pearson acco
 
 ### Official
 
-- [Exam guide v1.1](https://cc.sj-cdn.net/instructor/6nizmqk8tpzpfjvt6qmmav7rh/public/1794946250/Claude_Certified_Architect_-_Foundations_Exam_Guide.pdf), the authoritative reference, with the blueprint, scenarios, preparation exercises and 12 sample questions.
+- [Exam guide v1.2](https://cc.sj-cdn.net/instructor/34hhd92iyp94a0gtbr15cy5jk/public/1796944047/Claude+Certified+Architect+-+Foundations+Exam+Guide+%28v1.2%29.pdf), the authoritative reference, with the blueprint, scenarios, preparation exercises and 12 sample questions.
 - [Pearson VUE programme page](https://www.pearsonvue.com/us/en/anthropic.html) and [OnVUE requirements](https://www.pearsonvue.com/us/en/anthropic/onvue.html) for registration, scheduling and online testing.
 - Partner Academy [certification page](https://anthropic-partners.skilljar.com/claude-certified-architect-foundations-certification), [prep courses](https://anthropic-partners.skilljar.com/page/claude-certified-architect-foundations-prep-courses) and [FAQ](https://anthropic-partners.skilljar.com/page/faq-certifications) (sign-in required). The listed prep courses are AI Fluency, Claude 101, Building with the Claude API, Claude with Amazon Bedrock, Claude on Google Cloud, Introduction to Model Context Protocol and Claude Code in Action.
 - [Anthropic Academy course catalogue](https://academy.claude.com/courses). The most relevant courses are Building with the Claude API (about 9 hours), Claude Code in action, Introduction to subagents, Introduction to agent skills, Introduction to Model Context Protocol and Tool use with the Messages API. No course covers Message Batches, Agent SDK hooks or session forking, so use the documentation for those.
@@ -247,7 +263,7 @@ Your scaled score appears on screen at the end, with a copy in your Pearson acco
 - The community practice exam by [Olivier Legris](https://www.alterhq.com), whose 77 questions are included in this app with credit.
 - Write-ups from candidates who passed, which are useful for pacing and traps: [Very Good Ventures](https://verygood.ventures/blog/passing-the-claude-certified-architect-exam/), [Udacity](https://www.udacity.com/blog/the-claude-certified-architect-exam-explained-by-someone-who-passed-it/) and [Learning Tree](https://www.learningtree.com/blog/my-journey-claude-certified-architect-foundations-certification/). Some promote their authors' own courses.
 - Two videos shared while this guide was written, listed by title and channel only because their content has not been reviewed: [Claude Certified Architect - Foundations Full Course 2026](https://www.youtube.com/watch?v=Fr9Lxc8cotc) by Saurav Verma, and [Zero to Claude Certified Architect - Complete Beginner's Guide, Part 1, Exam Blueprint and Study Plan](https://www.youtube.com/watch?v=QvUzlql-v9I) by The AI Frontier.
-- Paid practice sets exist from several providers. Check that any you use follows the v1.1 blueprint, and avoid anything claiming to contain real exam questions, since using them is misconduct under the exam policy and can void a result.
+- Paid practice sets exist from several providers. Check that any you use follows the v1.2 guide, including its multiple-choice format, and avoid anything claiming to contain real exam questions, since using them is misconduct under the exam policy and can void a result.
 
 ## Using and extending this kit
 

@@ -253,33 +253,5 @@
     ],
     "source": "claude",
     "reviewed": "2026-12-20"
-  },
-  {
-    "id": "claude-5.5-010",
-    "domain": 5,
-    "task": "5.5",
-    "scenario": 6,
-    "stem": "An insurer plans to let its extraction system post medical invoices straight to the claims platform when the model is confident about every field, and to send the rest to a team of six reviewers. The model already outputs a confidence score for each field, and the design team is deciding what the review workflow must include.\n\nWhich two practices should the design include?",
-    "options": [
-      "Use 0.9 as the threshold for every field, since the model's raw confidence already reflects how likely a value is right.",
-      "Audit only the automatically posted invoices whose confidence sat just above the threshold, since errors cluster there.",
-      "Set each field's threshold from a labelled validation set, checking the accuracy achieved above each candidate value.",
-      "Keep reviewing a stratified random sample of automatically posted invoices, to track error rates and catch new errors.",
-      "Stop all human review once overall accuracy on the validation set exceeds 97%, since that is high enough to automate."
-    ],
-    "answer": [
-      2,
-      3
-    ],
-    "explanation": "Raw confidence scores are not reliable on their own, so each field's threshold should be calibrated against a labelled validation set to find the score at which accuracy is acceptable. Once invoices post automatically, a stratified random sample of them measures the real error rate across segments and surfaces new error patterns, such as a changed invoice layout, that confidence scores would miss. Both practices are needed, and each is valuable on its own.",
-    "rationale": [
-      "Uncalibrated model confidence does not map reliably to accuracy, and a single threshold ignores differences between fields.",
-      "Errors that arrive with high confidence, such as those caused by a layout change, never appear near the threshold, so this sample misses them.",
-      "",
-      "",
-      "An aggregate figure can hide poor accuracy on particular invoice types or fields, and with no ongoing measurement new errors would go unnoticed."
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
   }
 ]

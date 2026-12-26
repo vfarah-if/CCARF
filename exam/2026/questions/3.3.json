@@ -324,34 +324,6 @@
     "reviewed": "2026-12-20"
   },
   {
-    "id": "claude-3.3-014",
-    "domain": 3,
-    "task": "3.3",
-    "scenario": 4,
-    "stem": "Your developer productivity team is moving guidance out of a long root `CLAUDE.md` that engineers and your boilerplate agent both load. The team wants to use path-scoped rules in `.claude/rules/` only where they keep guidance out of sessions that do not need it, without losing it anywhere it applies. Five items are on the list.\n\nWhich two items are best moved into path-scoped rules?",
-    "options": [
-      "Storybook conventions for `*.stories.tsx` files, which sit beside components in 40 folders",
-      "A ban on logging access tokens or API keys, which applies to code in every language and folder",
-      "Conventions for SQL migrations, kept in a `db/migrations/` folder in each of the 30 services",
-      "A 300-line release procedure that a release manager follows from start to end twice a month",
-      "The rule that every commit message uses the imperative mood and names its ticket number"
-    ],
-    "answer": [
-      0,
-      2
-    ],
-    "explanation": "Path-scoped rules suit conventions tied to a type of file that is spread across the codebase. A rule with `paths: [\"**/*.stories.tsx\"]` covers story files in all 40 folders, and one with a pattern such as `services/*/db/migrations/**/*.sql` covers the migrations in every service. Each loads only when Claude works with matching files, instead of filling every session.",
-    "rationale": [
-      "",
-      "A security rule that applies everywhere must load in every session, and scoping it to some paths would leave the files outside them unprotected.",
-      "",
-      "A long procedure used occasionally fits a skill invoked when needed, not a rule that loads whenever matching files are touched.",
-      "Commit message conventions are not tied to the files Claude works on, so a path-scoped rule might not be loaded when Claude writes a commit."
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
-  },
-  {
     "id": "claude-3.3-015",
     "domain": 3,
     "task": "3.3",

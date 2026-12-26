@@ -345,33 +345,5 @@
     ],
     "source": "claude",
     "reviewed": "2026-12-20"
-  },
-  {
-    "id": "claude-2.5-014",
-    "domain": 2,
-    "task": "2.5",
-    "scenario": 4,
-    "stem": "Your platform team's Agent SDK agent is preparing an upgrade of the Terraform AWS provider in a 9,000-file monorepo. It must first list every Terraform module, each identified by a file named `main.tf`, and then find which `.tf` files still use the deprecated `aws_s3_bucket_object` resource. The agent has Read, Write, Edit, Bash, Grep and Glob.\n\nWhich two tool uses should the agent make for these steps?",
-    "options": [
-      "Glob with the pattern `**/*aws_s3_bucket_object*` to find the files that use the deprecated resource",
-      "Glob with the pattern `**/main.tf` to list every module's main file, wherever it sits in the tree",
-      "Grep for `aws_s3_bucket_object` limited to `*.tf` files, returning only the paths of matching files",
-      "Read every `.tf` file in the repository in turn and note which of them mention the deprecated resource",
-      "Bash running `find . -name '*.tf' -exec cat {} +` so that the agent can scan all the Terraform code"
-    ],
-    "answer": [
-      1,
-      2
-    ],
-    "explanation": "The two steps need different tools. Finding files by name is a path-matching job, so Glob with `**/main.tf` lists every module's main file at any depth. Finding which files use a resource is a content search, so Grep for `aws_s3_bucket_object` restricted to `.tf` files returns just the paths to work on, without loading file contents into context.",
-    "rationale": [
-      "Glob matches file paths, not file contents, and resource names do not appear in Terraform file names, so this pattern finds nothing useful.",
-      "",
-      "",
-      "Reading thousands of files one by one spends a large share of context on files that never use the resource, when a content search finds the right ones directly.",
-      "Printing every Terraform file into the conversation floods the context, which is exactly the cost a targeted Grep avoids."
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
   }
 ]

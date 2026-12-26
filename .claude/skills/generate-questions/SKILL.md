@@ -40,16 +40,9 @@ Two roles share this skill. A **writer** adds questions for assigned tasks. A **
 - `answer` is the index of the correct option. Spread answers across all four indices.
 - `rationale` has one entry per option: a sentence on why that option is wrong, and an empty string at the answer index.
 
-### Multiple-response items
+### Item format
 
-The exam guide says items may be multiple-response and that each states how many responses to select. `make gaps` lists how many each task needs (`multiTarget` in the blueprint). They differ from the schema above in four ways:
-
-- `options` holds exactly `exam.multiResponse.options` entries (5) and `answer` is a sorted array of exactly `exam.multiResponse.select` indices (2), for example `"answer": [1, 4]`.
-- The stem ends with its question ("Which two changes…?", "Which two statements are true?") and never states the count itself; the app adds "Select two." from the answer.
-- Each correct option must be right on its own, so a candidate cannot score by spotting one answer and guessing the pair. Distractors follow the same rules as single-answer ones, and no option is half-right.
-- `rationale` is empty at both answer indices; the explanation says why each correct option is right, naming them by content.
-
-Ids follow the same sequence as the task's other `claude` questions. Write a multiple-response item where the decision genuinely has two independent parts (two required configuration steps, two valid triggers, two causes), never by bolting a second answer onto a single-answer question.
+Exam guide v1.2 lists scenario-based multiple-choice items only, so every question has four options and one answer. Do not write multiple-response items, even though the app and `scripts/validate.mjs` still accept them for editions whose blueprint sets `exam.multiResponse` and `multiTarget`.
 
 ## Style: the exam's voice
 
@@ -59,7 +52,7 @@ Ids follow the same sequence as the task's other `claude` questions. Write a mul
 - **Parity.** Options share one grammatical form and sit within about 20% of each other's length. The correct option is the longest in at most a third of your questions.
 - **Explanation and rationale** name options by content, never by letter, because the app shuffles option order on every attempt.
 - **Terminology** follows the exam guide. Where the product has since renamed something (Claude Code's `Task` tool is now the `Agent` tool), the question keeps the guide's term and the explanation names the current one.
-- **When the guide and current docs disagree** on behaviour, the exam marks what the guide teaches, so the correct answer is the guide's. Prefer a question that does not hinge on the disputed point; when it does, keep the guide's answer and add one sentence to the explanation on how current releases behave. Known cases in guide v1.1: `allowedTools` must include `"Task"` to spawn subagents; skill `allowed-tools` restricts tools; commands live in `.claude/commands/`; `/memory` shows loaded memory files; path-scoped rules load "when editing" matching files; `fork_session`; the Message Batches API cannot run multi-turn tool calling within one request; `tool_choice` `"any"` and forced selection guarantee a tool call.
+- **When the guide and current docs disagree** on behaviour, the exam marks what the guide teaches, so the correct answer is the guide's. Prefer a question that does not hinge on the disputed point; when it does, keep the guide's answer and add one sentence to the explanation on how current releases behave. Known cases in guide v1.2: `allowedTools` must include `"Task"` to spawn subagents; skill `allowed-tools` restricts tools; commands live in `.claude/commands/`; `/memory` shows loaded memory files; path-scoped rules load "when editing" matching files; `fork_session`; the Message Batches API cannot run multi-turn tool calling within one request; `tool_choice` `"any"` and forced selection guarantee a tool call.
 - UK English. Code identifiers, flags and file paths in backticks, spelled exactly as the product spells them.
 
 ## Reviewer steps

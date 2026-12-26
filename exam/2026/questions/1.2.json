@@ -415,55 +415,5 @@
     ],
     "source": "claude",
     "reviewed": "2026-12-20"
-  },
-  {
-    "id": "claude-1.2-016",
-    "domain": 1,
-    "task": "1.2",
-    "scenario": 3,
-    "stem": "Asked to research \"the economic impact of hosting the Olympic Games\", the coordinator delegates \"venue construction costs for London 2012\", \"venue construction costs for Paris 2024\" and \"venue use after the Games\" to three web search subagents. Each subagent does thorough work, and the report subagent writes up the synthesis as soon as it arrives. Reviewers note that the report says nothing about tourism, employment, housing or public debt.\n\nWhich two changes to the coordinator would most improve coverage?",
-    "options": [
-      "Have each subagent run more searches on its assigned subtopic, so that the venue findings are deeper and fuller.",
-      "Tell the report subagent to add sections on any themes it judges to be missing, drawing on its own knowledge.",
-      "Map the topic's main dimensions, such as venues, tourism, jobs, housing and debt, before assigning subtopics.",
-      "Spawn two more subagents on the same three subtopics, so that they can cross-check each other's venue findings.",
-      "Check the synthesis against the question before reporting, and send targeted searches for any gaps that it finds."
-    ],
-    "answer": [2, 4],
-    "explanation": "The gaps trace back to an overly narrow decomposition, because all three subtopics sit inside venue costs and use, and no subagent was ever asked about tourism, employment, housing or debt. Mapping the topic's main dimensions before delegating prevents this. An iterative refinement loop catches what still slips through, with the coordinator comparing the synthesis against the question, re-delegating targeted searches for the gaps and re-running synthesis before the report is written.",
-    "rationale": [
-      "Deeper research within the same three venue subtopics adds detail where coverage is already good and leaves the missing dimensions untouched.",
-      "Sections written from general knowledge would carry no sources, which defeats the system's purpose of producing cited reports.",
-      "",
-      "Duplicating the same narrow subtopics adds cost and overlap while still leaving tourism, employment, housing and debt unresearched.",
-      ""
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
-  },
-  {
-    "id": "claude-1.2-017",
-    "domain": 1,
-    "task": "1.2",
-    "scenario": 4,
-    "stem": "Your productivity agent is being split into a coordinator and three subagents, `explorer`, `test-runner` and `doc-writer`, because a single context fills up on large monorepos. Engineers' requests range from quick questions about one function to multi-step jobs that need all three subagents.\n\nWhich two design choices fit the coordinator-subagent pattern?",
-    "options": [
-      "The coordinator decides from each request which subagents it needs, so a quick question skips `test-runner`.",
-      "The coordinator re-reads every file that `explorer` cites, so that it can confirm each finding for itself first.",
-      "The coordinator sends every request through `explorer`, `test-runner` and `doc-writer` in turn, as one process.",
-      "The coordinator receives every subagent's result and decides what to do on a failure, such as re-delegating.",
-      "`test-runner` passes its results straight to `doc-writer`, so that the coordinator does not become a bottleneck."
-    ],
-    "answer": [0, 3],
-    "explanation": "In a hub-and-spoke design the coordinator analyses each request and invokes only the subagents it needs, rather than routing everything through the full pipeline. It also receives every subagent's result, which gives one place for observability and for consistent error handling, such as re-delegating a failed task or reporting the gap to the engineer.",
-    "rationale": [
-      "",
-      "Re-reading every cited file pulls the subagent's work back into the coordinator's context, recreating the overflow the split was meant to prevent.",
-      "Running all three subagents on every request adds latency and cost to quick questions that need only one of them, or none.",
-      "",
-      "A direct hand-off between subagents bypasses the coordinator, losing visibility of what was passed and a single place to handle failures."
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
   }
 ]

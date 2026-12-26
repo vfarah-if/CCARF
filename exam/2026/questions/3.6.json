@@ -230,7 +230,7 @@
       "Manual monitoring reacts after the resources are spent and depends on someone noticing, which is the opposite of a hard limit."
     ],
     "source": "claude",
-    "reviewed": "2026-12-20"
+    "reviewed": "2026-12-26"
   },
   {
     "id": "claude-3.6-008",
@@ -268,7 +268,7 @@
       "Store the checklist in a CI secret and inject it through an environment variable, so that only the pipeline can read it."
     ],
     "answer": 2,
-    "explanation": "The repository's `CLAUDE.md` is the mechanism for giving Claude Code project context such as review criteria, and it is loaded by local sessions and by `claude -p` runs in CI alike. Keeping the criteria in one version-controlled file removes the drift between workflow copies and makes local and CI reviews apply the same standards. Current docs recommend `--bare` for scripted runs and say it will become the default for `-p`, and because bare mode skips `CLAUDE.md`, a job that relies on these criteria should either omit `--bare` or pass the file explicitly with `--append-system-prompt-file`.",
+    "explanation": "The repository's `CLAUDE.md` is the mechanism for giving Claude Code project context such as review criteria, and it is loaded by local sessions and by `claude -p` runs in CI alike. Keeping the criteria in one version-controlled file removes the drift between workflow copies and makes local and CI reviews apply the same standards. A `REVIEW.md` file supplies instructions for code review only, so ordinary local sessions would not load criteria kept there. Current docs recommend `--bare` for scripted runs and say it will become the default for `-p`, and because bare mode skips `CLAUDE.md`, a job that relies on these criteria should either omit `--bare` or pass the file explicitly with `--append-system-prompt-file`.",
     "rationale": [
       "Personal files are not version-controlled with the repository, so the copies drift per developer, and CI runners do not have them at all.",
       "Pull request descriptions are written and edited by authors, and a local review run before any pull request exists would still not see the checklist.",
@@ -276,7 +276,7 @@
       "Hiding the criteria in a secret keeps them out of local sessions entirely, which is the opposite of the consistency the team needs."
     ],
     "source": "claude",
-    "reviewed": "2026-12-20"
+    "reviewed": "2026-12-26"
   },
   {
     "id": "claude-3.6-010",
@@ -348,59 +348,118 @@
     "reviewed": "2026-12-20"
   },
   {
-    "id": "claude-3.6-013",
+    "id": "claude-3.6-015",
     "domain": 3,
     "task": "3.6",
     "scenario": 5,
-    "stem": "A new CI step runs `claude \"Review the diff in pr.diff and list each issue\"` and then hands the output to a script that posts inline comments on the pull request. On its first run the step hung until the job timed out. In a manual test the output was prose whose layout changed from run to run, so the script could not find file paths and line numbers in it.\n\nWhich two changes to the command fix these problems?",
+    "stem": "A nightly job runs `claude -p --max-turns 25` to update documentation across a large repository. Every run stays within 25 turns, yet the cost varies from $0.60 to $14 because some turns read very large files. Finance has approved a limit of about $5 for each run.\n\nWhich change most directly controls the cost of each run?",
     "options": [
-      "Add `--verbose`, so that the job log shows each turn and the script can read the findings from it.",
-      "Add `--continue`, so that each run resumes the previous review instead of starting a new session.",
-      "Add `-p`, so that Claude Code runs non-interactively, prints its response and then exits.",
-      "Add `--output-format json` with a `--json-schema` defining `file`, `line` and `comment` fields.",
-      "Add `--dangerously-skip-permissions`, so that the step never stops to wait for a permission prompt."
+      "Lower `--max-turns` to 10 so that every run has fewer opportunities to read large files",
+      "Add an instruction to the prompt telling Claude to stop once it has spent around $5",
+      "Add a 15-minute timeout to the CI job so that the more expensive runs are cut short",
+      "Add `--max-budget-usd` set slightly below $5, keeping `--max-turns` as a second limit"
     ],
-    "answer": [
-      2,
-      3
-    ],
-    "explanation": "Each symptom has its own fix. Without `-p` (or `--print`), Claude Code starts an interactive session and waits for input that never comes, so adding it makes the step run once, print the result and exit. `--output-format json` with `--json-schema` returns findings that validate against the schema in the response's `structured_output` field, giving the posting script fields it can rely on instead of prose it has to parse. `--json-schema` works only in print mode, which is one more reason the final command needs `-p`.",
+    "answer": 3,
+    "explanation": "`--max-budget-usd` makes Claude Code stop a non-interactive run once its estimated spend reaches the amount given, which is the quantity the team needs to control. The documentation notes that spend can pass the cap, so setting it slightly below the approved limit leaves headroom, while `--max-turns` still guards against looping.",
     "rationale": [
-      "Verbose output adds detail to the log but leaves the session interactive and the findings unstructured.",
-      "Resuming the last session neither stops the interactive wait nor structures the output, and it mixes in context from unrelated reviews.",
-      "",
-      "",
-      "Skipping permission prompts does not make the session non-interactive, so it would still wait for input, and it removes a safeguard the job needs."
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
-  },
-  {
-    "id": "claude-3.6-014",
-    "domain": 3,
-    "task": "3.6",
-    "scenario": 5,
-    "stem": "Your CI pipeline runs `claude -p` to review pull requests and to generate tests, and developers also use Claude Code interactively in the same repository. The team is deciding what to put in the repository's `CLAUDE.md` so that CI runs get the project context they need without disturbing everyday sessions or exposing anything sensitive.\n\nWhich two items belong in the repository's `CLAUDE.md`?",
-    "options": [
-      "The token the job uses to post review comments, so that Claude can call the GitHub API directly",
-      "The team's review criteria, such as banned patterns and what counts as a blocking issue",
-      "The list of files changed in each pull request, refreshed by a workflow step on every push",
-      "An instruction to answer only in JSON and never ask questions, since CI cannot reply to them",
-      "The testing standards and the shared fixtures that generated tests should use, with their paths"
-    ],
-    "answer": [
-      1,
-      4
-    ],
-    "explanation": "`CLAUDE.md` is the mechanism for giving CI-invoked Claude Code durable project context, and both correct items are standards that apply whenever Claude reviews code or writes tests, locally or in CI. Review criteria give every review the same definition of a blocking issue, and documented testing standards and fixtures steer test generation towards valuable tests that use the team's shared fixtures.",
-    "rationale": [
-      "`CLAUDE.md` is committed and loaded into the model's context, so a token there would leak through the repository, and it belongs in the CI secret store.",
-      "",
-      "Per-run data belongs in each run's prompt, and committing it would churn the file on every push and mislead local sessions.",
-      "CI-only output rules would change how Claude behaves for developers working interactively, so they belong in the CI invocation, with `--json-schema` for the format.",
+      "Turns vary widely in cost, so a lower turn limit cuts off cheap, useful runs and still permits an expensive one.",
+      "A prompt instruction is not an enforced limit, and Claude would have to track its own spend reliably for it to work.",
+      "Elapsed time is a poor proxy for spend, since a few very large reads can be expensive within minutes.",
       ""
     ],
     "source": "claude",
-    "reviewed": "2026-12-20"
+    "reviewed": "2026-12-26"
+  },
+  {
+    "id": "claude-3.6-016",
+    "domain": 3,
+    "task": "3.6",
+    "scenario": 5,
+    "stem": "To make its output concise, a team changed its CI fix job from `claude -p \"Fix the failing lint rule\"` to the same command with `--system-prompt \"Be concise. Report only the files changed.\"` The reports are now short, but Claude follows its usual coding conventions less closely and uses its tools less carefully than before.\n\nWhat is the most appropriate fix?",
+    "options": [
+      "Add `--max-turns 50` so that Claude has enough turns to work through the codebase carefully",
+      "Pass the text with `--append-system-prompt`, so that it extends the default system prompt",
+      "Move the text into `REVIEW.md`, so that the job loads it as a repository-level instruction",
+      "Add `--output-format json`, so that the length of the report no longer affects the fix itself"
+    ],
+    "answer": 1,
+    "explanation": "`--system-prompt` replaces the whole default system prompt, including its tool guidance and coding conventions, which explains the change in behaviour. `--append-system-prompt` keeps the default prompt and adds the team's instruction, which suits a job where Claude is still acting as a coding assistant.",
+    "rationale": [
+      "A non-interactive run has no turn limit unless one is set, and the flag would not restore the guidance that was removed.",
+      "",
+      "`REVIEW.md` holds instructions for code review only, and this job fixes code rather than reviewing it.",
+      "The output format changes how the result is packaged, while the default system prompt would still be missing."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-26"
+  },
+  {
+    "id": "claude-3.6-017",
+    "domain": 3,
+    "task": "3.6",
+    "scenario": 5,
+    "stem": "Your repository uses Claude's automated Code Review on every pull request, and its default branch is protected. The team wants the reviewer to ignore files under `src/generated/` and to report no more than five minor findings per review. These instructions would be irrelevant in developers' everyday Claude Code sessions, which already load a long project `CLAUDE.md`.\n\nWhere should the instructions go?",
+    "options": [
+      "In a `REVIEW.md` file at the root of the repository, next to the existing project `CLAUDE.md`",
+      "In the project `CLAUDE.md`, under a heading saying the section applies to code review only",
+      "In each developer's `~/.claude/CLAUDE.md`, so that the project file does not grow any longer",
+      "In a `.claude/rules/` file whose `paths` field matches every file under `src/generated/`"
+    ],
+    "answer": 0,
+    "explanation": "`REVIEW.md` holds repository instructions for code review only, so it can tune what the reviewer flags and skips without adding to everyday sessions. Code Review honours path exclusions and caps on minor findings when it reads the root file from a protected branch, as it does here. `CLAUDE.md` remains the place for project context that every task needs.",
+    "rationale": [
+      "",
+      "A heading does not stop the content loading, so every ordinary session would still carry instructions it does not need.",
+      "User-level files stay on each developer's machine, so the automated reviewer would never receive the instructions.",
+      "A path-scoped rule would load when work touches the generated files, and it is a poor place for a limit on findings across a whole review."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-26"
+  },
+  {
+    "id": "claude-3.6-018",
+    "domain": 3,
+    "task": "3.6",
+    "scenario": 5,
+    "stem": "A pipeline step uses `claude -p` to sort incoming customer emails into five categories. It is not a coding task, no one watches the run, and the team has written and tested a complete prompt covering the role, the categories and the safety rules. With `--append-system-prompt`, Claude sometimes comments on the repository instead of the email.\n\nWhich change best addresses this?",
+    "options": [
+      "Keep `--append-system-prompt` and add a line telling Claude to disregard its coding role",
+      "Move the team's prompt into the project `CLAUDE.md`, so that it loads before each email",
+      "Use `--system-prompt` with the team's prompt, so that it replaces the default prompt",
+      "Use `--max-turns 1` with the current flags, so that Claude cannot explore the repository"
+    ],
+    "answer": 2,
+    "explanation": "The default system prompt describes a coding assistant, which is the wrong role for this step. `--system-prompt` replaces it entirely, which is appropriate when the task has a different identity and the team takes responsibility for supplying all the guidance it needs, as it has here.",
+    "rationale": [
+      "The default coding instructions would remain in place and compete with the added line, so the behaviour could still recur.",
+      "`CLAUDE.md` adds project context alongside the default system prompt and would also load in developers' coding sessions.",
+      "",
+      "A turn limit stops further steps but leaves the coding role in place, so the single reply could still discuss the repository."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-26"
+  },
+  {
+    "id": "claude-3.6-019",
+    "domain": 3,
+    "task": "3.6",
+    "scenario": 5,
+    "stem": "To shorten `CLAUDE.md`, a team moved its fixture conventions and list of valuable test criteria into `REVIEW.md`. Automated code review still works well, but the separate CI job that generates tests with `claude -p` has started building data by hand and proposing low-value tests.\n\nWhat is the most likely cause?",
+    "options": [
+      "The `-p` flag stops Claude Code from loading any instruction files stored in the repository",
+      "`REVIEW.md` must be imported by a file in `.claude/rules/` before it applies to a CI job",
+      "The test job has reached its turn limit before it can read the conventions in `REVIEW.md`",
+      "`REVIEW.md` supplies instructions for code review only, so the test job no longer gets them"
+    ],
+    "answer": 3,
+    "explanation": "`REVIEW.md` provides repository instructions for code review, and test generation is a different task. Testing standards, valuable test criteria and available fixtures belong in `CLAUDE.md`, which provides project context to CI-invoked Claude Code.",
+    "rationale": [
+      "Non-interactive runs load the project `CLAUDE.md` unless `--bare` is set, which is how the job received the conventions before the move.",
+      "No such import is required for code review to use `REVIEW.md`, and the rules directory is not what links it to a job.",
+      "Nothing suggests that runs are being cut short, and the problem began when the conventions moved to another file.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-26"
   }
 ]

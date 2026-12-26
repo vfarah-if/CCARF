@@ -394,62 +394,6 @@
     "reviewed": "2026-12-20"
   },
   {
-    "id": "claude-2.1-015",
-    "domain": 2,
-    "task": "2.1",
-    "scenario": 4,
-    "stem": "Your developer productivity agent connects to two MCP servers. The Jira server's `search_issues` tool is described as \"Searches tickets\", and the incident server's `search_incidents` tool is described as \"Searches tickets and incidents\". The system prompt also says \"When an engineer mentions an outage, search tickets first.\" Engineers who ask what caused last month's payment outage get Jira feature requests instead of incident timelines and post-mortems.\n\nWhich two changes would each directly reduce this misrouting?",
-    "options": [
-      "Reorder the tool definitions so that `search_incidents` appears before `search_issues` in the list.",
-      "Replace the keyword instruction about outages with guidance based on what each data source holds.",
-      "Set `tool_choice` to `{\"type\": \"any\"}` so that the agent must call one of the tools on every turn.",
-      "Rewrite both descriptions to state what each source contains and when to use it over the other.",
-      "Add a system prompt line telling the agent to think carefully before it chooses a search tool."
-    ],
-    "answer": [
-      1,
-      3
-    ],
-    "explanation": "The misrouting has two independent causes, and fixing either one reduces it. The keyword instruction ties the word \"outage\" to searching tickets, which pulls the agent towards `search_issues` whatever the descriptions say, so replacing it with guidance about where each kind of information lives removes that pull. The near-identical descriptions give the model nothing to tell the tools apart, so rewriting them to say what each source holds, and when to use one over the other, lets the descriptions do their job as the main selection signal.",
-    "rationale": [
-      "Tool order is not how the model chooses between tools, and with overlapping descriptions and a keyword rule it would still misroute.",
-      "",
-      "The agent is already calling a search tool for these questions, and `any` only forces some tool call without changing which tool is chosen.",
-      "",
-      "A general reminder to be careful gives the model no new information to tell the tools apart, and the keyword rule still points outage questions at tickets."
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
-  },
-  {
-    "id": "claude-2.1-016",
-    "domain": 2,
-    "task": "2.1",
-    "scenario": 6,
-    "stem": "Your extraction pipeline gives Claude a `convert_currency` tool, described only as \"Converts currency\", that converts invoice totals into sterling for the finance ledger. Its `amount` and `currency` parameters are both free-text strings. Logs show that about 12% of calls fail because Claude passes values such as \"€1.234,50\" or \"1,234.50 EUR\" in `amount`, and that Claude also calls the tool on invoices already in sterling, adding a wasted round trip to 60% of documents.\n\nWhich two changes to the tool definition address these problems?",
-    "options": [
-      "Type `amount` as a number and `currency` as an ISO 4217 code, with an example call in the description.",
-      "Retry each failed call automatically with the same arguments until the conversion service accepts it.",
-      "Have the tool strip every character except digits from `amount` before it converts the value given.",
-      "Force `convert_currency` with `tool_choice` on every request so that each total always passes through it.",
-      "State in the description that the tool is only for non-sterling totals and is not needed for GBP ones."
-    ],
-    "answer": [
-      0,
-      4
-    ],
-    "explanation": "Each problem has its own fix in the tool definition. Typing `amount` as a number and `currency` as an ISO 4217 code, with an example call, tells Claude the exact input format, so it stops passing locale-formatted strings with currency symbols. Stating that the tool is only for totals not already in sterling gives Claude the boundary it lacks, so it skips the call for GBP invoices instead of converting them into themselves.",
-    "rationale": [
-      "",
-      "Retrying with identical arguments repeats the same malformed input, so every retry fails in the same way.",
-      "Stripping separators silently changes values, turning \"€1.234,50\" into 123450, so failed calls become wrong ledger entries instead of disappearing.",
-      "Forcing the tool on every request guarantees the wasted call on sterling invoices instead of removing it.",
-      ""
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
-  },
-  {
     "id": "claude-2.1-017",
     "domain": 2,
     "task": "2.1",

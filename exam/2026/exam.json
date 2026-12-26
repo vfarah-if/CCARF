@@ -2,7 +2,7 @@
   "edition": "2026",
   "code": "CCAR-F",
   "title": "Claude Certified Architect (Foundations)",
-  "guideVersion": "Exam guide v1.1, effective November 2026 (blueprint unchanged since v1.0, July 2026)",
+  "guideVersion": "Exam guide v1.2, effective December 2026 (domains, weights, tasks and scenarios unchanged since v1.0, July 2026)",
   "exam": {
     "questions": 60,
     "minutes": 120,
@@ -11,12 +11,7 @@
     "options": 4,
     "scaleMin": 100,
     "scaleMax": 1000,
-    "passScaled": 720,
-    "multiResponse": {
-      "options": 5,
-      "select": 2,
-      "basis": "The guide says items may be multiple-response and state how many to select; five options with two correct, scored all or nothing, is a common certification convention, not an official detail"
-    }
+    "passScaled": 720
   },
   "bank": {
     "targetPerScenario": 75
@@ -63,8 +58,7 @@
         3,
         4
       ],
-      "title": "Design and implement agentic loops for autonomous task execution",
-      "multiTarget": 2
+      "title": "Design and implement agentic loops for autonomous task execution"
     },
     {
       "id": "1.2",
@@ -75,8 +69,7 @@
         1,
         4
       ],
-      "title": "Orchestrate multi-agent systems with coordinator-subagent patterns",
-      "multiTarget": 2
+      "title": "Orchestrate multi-agent systems with coordinator-subagent patterns"
     },
     {
       "id": "1.3",
@@ -87,8 +80,7 @@
         4,
         2
       ],
-      "title": "Configure subagent invocation, context passing, and spawning",
-      "multiTarget": 2
+      "title": "Configure subagent invocation, context passing, and spawning"
     },
     {
       "id": "1.4",
@@ -99,8 +91,7 @@
         6,
         3
       ],
-      "title": "Implement multi-step workflows with enforcement and handoff patterns",
-      "multiTarget": 2
+      "title": "Implement multi-step workflows with enforcement and handoff patterns"
     },
     {
       "id": "1.5",
@@ -111,8 +102,7 @@
         4,
         6
       ],
-      "title": "Apply Agent SDK hooks for tool call interception and data normalisation",
-      "multiTarget": 2
+      "title": "Apply Agent SDK hooks for tool call interception and data normalisation"
     },
     {
       "id": "1.6",
@@ -124,8 +114,7 @@
         5,
         2
       ],
-      "title": "Design task decomposition strategies for complex workflows",
-      "multiTarget": 1
+      "title": "Design task decomposition strategies for complex workflows"
     },
     {
       "id": "1.7",
@@ -136,8 +125,7 @@
         4,
         1
       ],
-      "title": "Manage session state, resumption, and forking",
-      "multiTarget": 1
+      "title": "Manage session state, resumption, and forking"
     },
     {
       "id": "2.1",
@@ -149,8 +137,7 @@
         3,
         6
       ],
-      "title": "Design effective tool interfaces with clear descriptions and boundaries",
-      "multiTarget": 2
+      "title": "Design effective tool interfaces with clear descriptions and boundaries"
     },
     {
       "id": "2.2",
@@ -161,8 +148,7 @@
         3,
         6
       ],
-      "title": "Implement structured error responses for MCP tools",
-      "multiTarget": 2
+      "title": "Implement structured error responses for MCP tools"
     },
     {
       "id": "2.3",
@@ -173,8 +159,7 @@
         6,
         1
       ],
-      "title": "Distribute tools appropriately across agents and configure tool choice",
-      "multiTarget": 2
+      "title": "Distribute tools appropriately across agents and configure tool choice"
     },
     {
       "id": "2.4",
@@ -184,8 +169,7 @@
         4,
         2
       ],
-      "title": "Integrate MCP servers into Claude Code and agent workflows",
-      "multiTarget": 1
+      "title": "Integrate MCP servers into Claude Code and agent workflows"
     },
     {
       "id": "2.5",
@@ -195,8 +179,7 @@
         4,
         2
       ],
-      "title": "Select and apply built-in tools (Read, Write, Edit, Bash, Grep, Glob) effectively",
-      "multiTarget": 1
+      "title": "Select and apply built-in tools (Read, Write, Edit, Bash, Grep, Glob) effectively"
     },
     {
       "id": "3.1",
@@ -207,8 +190,7 @@
         4,
         5
       ],
-      "title": "Configure CLAUDE.md files with appropriate hierarchy, scoping, and modular organisation",
-      "multiTarget": 2
+      "title": "Configure CLAUDE.md files with appropriate hierarchy, scoping, and modular organisation"
     },
     {
       "id": "3.2",
@@ -219,8 +201,7 @@
         5,
         4
       ],
-      "title": "Create and configure custom slash commands and skills",
-      "multiTarget": 2
+      "title": "Create and configure custom slash commands and skills"
     },
     {
       "id": "3.3",
@@ -230,8 +211,7 @@
         2,
         4
       ],
-      "title": "Apply path-specific rules for conditional convention loading",
-      "multiTarget": 1
+      "title": "Apply path-specific rules for conditional convention loading"
     },
     {
       "id": "3.4",
@@ -241,8 +221,7 @@
         2,
         4
       ],
-      "title": "Determine when to use plan mode vs direct execution",
-      "multiTarget": 1
+      "title": "Determine when to use plan mode vs direct execution"
     },
     {
       "id": "3.5",
@@ -253,8 +232,7 @@
         6,
         5
       ],
-      "title": "Apply iterative refinement techniques for progressive improvement",
-      "multiTarget": 1
+      "title": "Apply iterative refinement techniques for progressive improvement"
     },
     {
       "id": "3.6",
@@ -263,8 +241,7 @@
       "scenarios": [
         5
       ],
-      "title": "Integrate Claude Code into CI/CD pipelines",
-      "multiTarget": 2
+      "title": "Integrate Claude Code into CI/CD pipelines"
     },
     {
       "id": "4.1",
@@ -274,8 +251,7 @@
         5,
         6
       ],
-      "title": "Design prompts with explicit criteria to improve precision and reduce false positives",
-      "multiTarget": 1
+      "title": "Design prompts with explicit criteria to improve precision and reduce false positives"
     },
     {
       "id": "4.2",
@@ -286,8 +262,7 @@
         5,
         1
       ],
-      "title": "Apply few-shot prompting to improve output consistency and quality",
-      "multiTarget": 1
+      "title": "Apply few-shot prompting to improve output consistency and quality"
     },
     {
       "id": "4.3",
@@ -297,8 +272,7 @@
         6,
         5
       ],
-      "title": "Enforce structured output using tool use and JSON schemas",
-      "multiTarget": 2
+      "title": "Enforce structured output using tool use and JSON schemas"
     },
     {
       "id": "4.4",
@@ -308,8 +282,7 @@
         6,
         5
       ],
-      "title": "Implement validation, retry, and feedback loops for extraction quality",
-      "multiTarget": 2
+      "title": "Implement validation, retry, and feedback loops for extraction quality"
     },
     {
       "id": "4.5",
@@ -319,8 +292,7 @@
         6,
         5
       ],
-      "title": "Design efficient batch processing strategies",
-      "multiTarget": 2
+      "title": "Design efficient batch processing strategies"
     },
     {
       "id": "4.6",
@@ -332,8 +304,7 @@
         2,
         3
       ],
-      "title": "Design multi-instance and multi-pass review architectures",
-      "multiTarget": 1
+      "title": "Design multi-instance and multi-pass review architectures"
     },
     {
       "id": "5.1",
@@ -344,8 +315,7 @@
         3,
         2
       ],
-      "title": "Manage conversation context to preserve critical information across long interactions",
-      "multiTarget": 2
+      "title": "Manage conversation context to preserve critical information across long interactions"
     },
     {
       "id": "5.2",
@@ -355,8 +325,7 @@
         1,
         6
       ],
-      "title": "Design effective escalation and ambiguity resolution patterns",
-      "multiTarget": 1
+      "title": "Design effective escalation and ambiguity resolution patterns"
     },
     {
       "id": "5.3",
@@ -366,8 +335,7 @@
         3,
         1
       ],
-      "title": "Implement error propagation strategies across multi-agent systems",
-      "multiTarget": 1
+      "title": "Implement error propagation strategies across multi-agent systems"
     },
     {
       "id": "5.4",
@@ -377,8 +345,7 @@
         4,
         2
       ],
-      "title": "Manage context effectively in large codebase exploration",
-      "multiTarget": 1
+      "title": "Manage context effectively in large codebase exploration"
     },
     {
       "id": "5.5",
@@ -389,8 +356,7 @@
         5,
         1
       ],
-      "title": "Design human review workflows and confidence calibration",
-      "multiTarget": 1
+      "title": "Design human review workflows and confidence calibration"
     },
     {
       "id": "5.6",
@@ -400,8 +366,7 @@
         3,
         6
       ],
-      "title": "Preserve information provenance and handle uncertainty in multi-source synthesis",
-      "multiTarget": 1
+      "title": "Preserve information provenance and handle uncertainty in multi-source synthesis"
     }
   ],
   "scenarios": [
@@ -466,38 +431,38 @@
   "facts": [
     {
       "fact": "60 items in 120 minutes, from 4 scenarios drawn at random out of 6",
-      "basis": "official exam guide v1.1",
-      "url": "https://cc.sj-cdn.net/instructor/6nizmqk8tpzpfjvt6qmmav7rh/public/1794946250/Claude_Certified_Architect_-_Foundations_Exam_Guide.pdf"
+      "basis": "official exam guide v1.2",
+      "url": "https://cc.sj-cdn.net/instructor/34hhd92iyp94a0gtbr15cy5jk/public/1796944047/Claude+Certified+Architect+-+Foundations+Exam+Guide+%28v1.2%29.pdf"
     },
     {
-      "fact": "Multiple-choice and multiple-response items, and each item states how many responses to select (all 12 official sample questions are single answer with 4 options)",
-      "basis": "official exam guide v1.1",
-      "url": "https://cc.sj-cdn.net/instructor/6nizmqk8tpzpfjvt6qmmav7rh/public/1794946250/Claude_Certified_Architect_-_Foundations_Exam_Guide.pdf"
+      "fact": "Scenario-based multiple-choice items (all 12 official sample questions are single answer with 4 options)",
+      "basis": "official exam guide v1.2",
+      "url": "https://cc.sj-cdn.net/instructor/34hhd92iyp94a0gtbr15cy5jk/public/1796944047/Claude+Certified+Architect+-+Foundations+Exam+Guide+%28v1.2%29.pdf"
     },
     {
       "fact": "Scaled score from 100 to 1,000 with a pass at 720, set by a standard-setting study against a fixed standard",
-      "basis": "official exam guide v1.1",
-      "url": "https://cc.sj-cdn.net/instructor/6nizmqk8tpzpfjvt6qmmav7rh/public/1794946250/Claude_Certified_Architect_-_Foundations_Exam_Guide.pdf"
+      "basis": "official exam guide v1.2",
+      "url": "https://cc.sj-cdn.net/instructor/34hhd92iyp94a0gtbr15cy5jk/public/1796944047/Claude+Certified+Architect+-+Foundations+Exam+Guide+%28v1.2%29.pdf"
     },
     {
       "fact": "Score report gives pass or fail, the scaled score and percent correct per domain",
-      "basis": "official exam guide v1.1",
-      "url": "https://cc.sj-cdn.net/instructor/6nizmqk8tpzpfjvt6qmmav7rh/public/1794946250/Claude_Certified_Architect_-_Foundations_Exam_Guide.pdf"
+      "basis": "official exam guide v1.2",
+      "url": "https://cc.sj-cdn.net/instructor/34hhd92iyp94a0gtbr15cy5jk/public/1796944047/Claude+Certified+Architect+-+Foundations+Exam+Guide+%28v1.2%29.pdf"
     },
     {
       "fact": "Proctored by Pearson VUE, online through OnVUE or at a test centre, with government photo ID",
-      "basis": "official exam guide v1.1 and Pearson VUE",
+      "basis": "official exam guide v1.2 and Pearson VUE",
       "url": "https://www.pearsonvue.com/us/en/anthropic.html"
     },
     {
       "fact": "Fee of $125 per attempt, with retakes after 14, 30 and 90 days and at most 4 attempts in 12 months",
-      "basis": "official exam guide v1.1",
-      "url": "https://cc.sj-cdn.net/instructor/6nizmqk8tpzpfjvt6qmmav7rh/public/1794946250/Claude_Certified_Architect_-_Foundations_Exam_Guide.pdf"
+      "basis": "official exam guide v1.2",
+      "url": "https://cc.sj-cdn.net/instructor/34hhd92iyp94a0gtbr15cy5jk/public/1796944047/Claude+Certified+Architect+-+Foundations+Exam+Guide+%28v1.2%29.pdf"
     },
     {
       "fact": "Credential valid for 12 months, renewed through a free assessment that is not proctored",
-      "basis": "official exam guide v1.1",
-      "url": "https://cc.sj-cdn.net/instructor/6nizmqk8tpzpfjvt6qmmav7rh/public/1794946250/Claude_Certified_Architect_-_Foundations_Exam_Guide.pdf"
+      "basis": "official exam guide v1.2",
+      "url": "https://cc.sj-cdn.net/instructor/34hhd92iyp94a0gtbr15cy5jk/public/1796944047/Claude+Certified+Architect+-+Foundations+Exam+Guide+%28v1.2%29.pdf"
     },
     {
       "fact": "Open to people at Claude Partner Network organisations, registering with a company email address",
@@ -505,5 +470,5 @@
       "url": "https://www.pearsonvue.com/us/en/anthropic.html"
     }
   ],
-  "guideUrl": "https://cc.sj-cdn.net/instructor/6nizmqk8tpzpfjvt6qmmav7rh/public/1794946250/Claude_Certified_Architect_-_Foundations_Exam_Guide.pdf"
+  "guideUrl": "https://cc.sj-cdn.net/instructor/34hhd92iyp94a0gtbr15cy5jk/public/1796944047/Claude+Certified+Architect+-+Foundations+Exam+Guide+%28v1.2%29.pdf"
 }

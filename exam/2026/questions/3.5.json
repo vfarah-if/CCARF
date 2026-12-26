@@ -348,33 +348,5 @@
     ],
     "source": "claude",
     "reviewed": "2026-12-20"
-  },
-  {
-    "id": "claude-3.5-011",
-    "domain": 3,
-    "task": "3.5",
-    "scenario": 6,
-    "stem": "Your extraction system pulls supplier phone numbers from invoices, and you are using Claude Code to write `normalisePhone`, which turns forms such as \"07700 900123\", \"+44 (0)7700-900123\" and \"447700900123\" into E.164. After two prose explanations, Claude still keeps the \"(0)\" in some outputs, and each change fixes some inputs while silently breaking others. The function must also handle 2 million numbers within the nightly 10-minute load window.\n\nWhich two techniques would each most improve the result?",
-    "options": [
-      "Give Claude three raw numbers with the exact E.164 output expected for each, including a \"(0)\" form.",
-      "Rewrite the requirements a third time in more detail, with the rule about \"(0)\" in capital letters.",
-      "Switch to plan mode so that Claude designs the parsing approach before it writes any further code.",
-      "Write tests for every input form, the edge cases and the time budget, then share each failing run.",
-      "Fix one input form per session, starting fresh each time so that earlier attempts cannot confuse it."
-    ],
-    "answer": [
-      0,
-      3
-    ],
-    "explanation": "The symptoms call for two complementary techniques. Concrete input and output pairs show Claude the exact transformation that two rounds of prose failed to convey, including what happens to the \"(0)\". A test suite written up front, covering each input form, the edge cases and the time budget, catches a regression as soon as a change breaks an input that used to pass, and sharing the failing output gives Claude precise feedback to iterate on.",
-    "rationale": [
-      "",
-      "Prose has already been misread twice, and capital letters add emphasis without making the expected output any clearer.",
-      "Plan mode suits changes with architectural choices across many files, not a single function whose expected outputs are the real gap.",
-      "",
-      "Fresh sessions throw away what Claude has learnt about the function, and fixing forms in isolation makes it easier to break one while fixing another."
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
   }
 ]

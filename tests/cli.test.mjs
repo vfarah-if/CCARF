@@ -15,10 +15,10 @@ import { pathToFileURL } from 'node:url';
 import { RAW_LETTER_REF } from '../app/lib/text.js';
 import { loadQuestions } from '../scripts/lib/bank.mjs';
 import { isMain } from '../scripts/lib/cli.mjs';
-import { multi, ROOT, runScript, single, tempExam } from './helpers/fixtures.mjs';
+import { multi, multiBlueprint, ROOT, runScript, single, tempExam } from './helpers/fixtures.mjs';
 
-const fixture = (t, questions) => {
-  const ex = tempExam({ questions });
+const fixture = (t, questions, blueprint) => {
+  const ex = tempExam({ questions, blueprint });
   t.after(ex.cleanup);
   return { EXAM_DIR: ex.dir, dir: ex.dir };
 };
@@ -84,7 +84,7 @@ test('stats prints coverage by domain, scenario and task', (t) => {
 });
 
 test('gaps lists what each task still needs, as text or JSON', (t) => {
-  const { EXAM_DIR } = fixture(t, { '1.1': [single()] });
+  const { EXAM_DIR } = fixture(t, { '1.1': [single()] }, multiBlueprint());
   const text = runScript('stats.mjs', ['--gaps'], { EXAM_DIR });
   assert.equal(text.status, 0, text.stderr);
   assert.match(text.stdout, /^ {2}1\.1 {3}17 {3}S\d×\d+/m);
@@ -118,11 +118,13 @@ test('pick builds a full mock exam with its scenarios', () => {
   assert.ok(out.scenarios.every((s) => s.name && s.text));
 });
 
-test('pick filters by domain, task, scenario and question type', () => {
+test('pick filters by domain, task, scenario and question type', (t) => {
   const byDomain = JSON.parse(runScript('pick.mjs', ['--domain', '2,4', '--count', '30', '--seed', '1']).stdout);
   assert.ok(byDomain.questions.every((q) => [2, 4].includes(q.domain)));
   assert.equal(byDomain.scenarios, undefined);
-  const multiOnly = JSON.parse(runScript('pick.mjs', ['--kind', 'multi', '--count', '5', '--task', '1.1', '--edition', '2026']).stdout);
+  const { EXAM_DIR } = fixture(t, { '1.1': [single(), multi()] });
+  const multiOnly = JSON.parse(runScript('pick.mjs', ['--kind', 'multi', '--count', '5', '--task', '1.1', '--edition', '2026'], { EXAM_DIR }).stdout);
+  assert.equal(multiOnly.questions.length, 1);
   assert.ok(multiOnly.questions.every((q) => q.type === 'multi' && q.select === 2 && q.task === '1.1'));
   const oneScenario = JSON.parse(runScript('pick.mjs', ['--scenario', '6', '--count', '3']).stdout);
   assert.ok(oneScenario.questions.every((q) => q.scenario === 'Structured Data Extraction'));
@@ -131,10 +133,12 @@ test('pick filters by domain, task, scenario and question type', () => {
   assert.match(none.stderr, /No questions match those filters/);
 });
 
-test('pick lists the letters of a multiple-response answer in alphabetical order, as shown after the shuffle', () => {
+test('pick lists the letters of a multiple-response answer in alphabetical order, as shown after the shuffle', (t) => {
   // The /cert-exam skill marks a reply correct only when its letters match this list exactly.
-  const out = JSON.parse(runScript('pick.mjs', ['--kind', 'multi', '--count', '10', '--seed', '1']).stdout);
-  const byId = new Map(loadQuestions(out.edition).map((q) => [q.id, q]));
+  const bank = Array.from({ length: 10 }, (_, i) => multi({ id: `claude-1.1-${100 + i}`, answer: [i % 2, 2 + (i % 3)] }));
+  const { EXAM_DIR } = fixture(t, { '1.1': [single(), ...bank] }, multiBlueprint());
+  const out = JSON.parse(runScript('pick.mjs', ['--kind', 'multi', '--count', '10', '--seed', '1'], { EXAM_DIR }).stdout);
+  const byId = new Map(bank.map((q) => [q.id, q]));
   assert.equal(out.questions.length, 10);
   for (const p of out.questions) {
     assert.deepEqual(p.answer, [...p.answer].sort(), `${p.id}: letters in order`);

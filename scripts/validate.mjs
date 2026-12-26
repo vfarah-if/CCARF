@@ -8,7 +8,7 @@ import { LETTERS, RAW_LETTER_REF } from '../app/lib/text.js';
 import { jaccard, loadBlueprint, loadQuestions, normalise, shingles } from './lib/bank.mjs';
 import { editionOrExit, isMain } from './lib/cli.mjs';
 
-// Multiple-response items: the exam guide says each states how many to select; the option count is our convention.
+// Multiple-response items: dropped from the exam in guide v1.2, but still checked for editions whose blueprint includes them.
 const SELECT_IN_STEM = /\b(select|choose|pick)\s+(two|three|2|3)\b/i;
 const SOURCES = new Set(['legris', 'claude']);
 const isText = (s) => typeof s === 'string' && s.trim().length > 0;

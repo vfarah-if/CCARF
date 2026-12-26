@@ -346,33 +346,5 @@
     ],
     "source": "claude",
     "reviewed": "2026-12-20"
-  },
-  {
-    "id": "claude-4.1-013",
-    "domain": 4,
-    "task": "4.1",
-    "scenario": 6,
-    "stem": "A claims pipeline extracts fields from motor insurance claims and flags possible fraud indicators, each rated `high`, `medium` or `low`, for the special investigations unit. The prompt says \"Flag anything suspicious and rate how serious it is.\" About 45% of claims are now flagged, mostly for handwritten forms or claims submitted late at night, and the same reused receipt number was rated `high` on one claim and `low` on another.\n\nWhich two changes will most improve the usefulness of the flags?",
-    "options": [
-      "Add \"Only flag indicators you are highly confident about\" to the prompt, so that the weaker suspicions are left out.",
-      "List the indicators the unit acts on, such as a receipt number reused across claims, and name features to ignore.",
-      "Have Claude give each flag a confidence from 0 to 1, and pass on to the unit only the flags scored above 0.8.",
-      "Define each severity level with criteria and a short example claim, so that one pattern always gets one rating.",
-      "Move the flagging step to a larger model, since judging fraud takes more reasoning than extracting the fields."
-    ],
-    "answer": [
-      1,
-      3
-    ],
-    "explanation": "Listing the specific indicators the investigations unit acts on, and the harmless features to skip such as handwritten forms, replaces a vague instruction with categorical criteria and removes most of the false positives. Defining each severity level with criteria and a concrete example claim gives Claude a fixed standard, so a reused receipt number receives the same rating every time. The two changes fix separate problems, precision and consistency, and each helps on its own.",
-    "rationale": [
-      "General instructions to report only high-confidence findings do not improve precision the way specific categorical criteria do, and they leave the severity ratings as inconsistent as before.",
-      "",
-      "Self-reported confidence is poorly calibrated, so the filter drops some real indicators while keeping harmless ones, and it does nothing about inconsistent severity.",
-      "",
-      "Claude is not short of capability here but of a definition of what to flag and how to rate it, which a larger model would lack just as much."
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
   }
 ]

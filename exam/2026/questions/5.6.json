@@ -229,33 +229,5 @@
     ],
     "source": "claude",
     "reviewed": "2026-12-20"
-  },
-  {
-    "id": "claude-5.6-010",
-    "domain": 5,
-    "task": "5.6",
-    "scenario": 3,
-    "stem": "The research system's search and analysis subagents return their findings as prose paragraphs, which the synthesis subagent condenses into the report. Reviewers find that many claims in the report can no longer be traced to any source, and that a 2019 survey and a 2024 survey of the same population are presented as contradicting each other.\n\nWhich two changes best address these problems?",
-    "options": [
-      "Have subagents return each claim with its source URL, document name and excerpt, and have synthesis keep these mappings.",
-      "Require subagents to include each source's publication date and data collection period alongside every finding.",
-      "Add a \"Sources consulted\" list at the end of each report, naming every source any subagent accessed during research.",
-      "Instruct the synthesis subagent to keep only the most recent figure when two sources report different values for one measure.",
-      "Store every subagent's raw output in a log, so that a reviewer can search it whenever a claim in the report needs checking."
-    ],
-    "answer": [
-      0,
-      1
-    ],
-    "explanation": "Structured claim-source mappings with URLs, document names and excerpts, which the synthesis subagent must carry through and merge, stop attribution being lost when findings are condensed. Publication dates and data collection periods let the synthesis subagent see that the 2019 and 2024 surveys describe different times rather than disagree. Each change fixes one of the two problems on its own.",
-    "rationale": [
-      "",
-      "",
-      "A general list of sources does not say which source supports which claim, so individual claims still cannot be traced.",
-      "Discarding the older figure loses a valid data point and hides the change over time instead of explaining it.",
-      "A log moves the tracing work onto reviewers and leaves the report itself without per-claim attribution."
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
   }
 ]

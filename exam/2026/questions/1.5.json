@@ -392,55 +392,5 @@
     ],
     "source": "claude",
     "reviewed": "2026-12-20"
-  },
-  {
-    "id": "claude-1.5-015",
-    "domain": 1,
-    "task": "1.5",
-    "scenario": 4,
-    "stem": "Your developer productivity agent uses a Jira MCP server registered as `jira`, and two new requirements have arrived. Only humans may close tickets, so the agent must never call `mcp__jira__transition_issue` with the target status `Done`, although it still moves tickets to `In Progress` and `In Review`. In addition, Jira returns timestamps as epoch milliseconds while the PagerDuty server returns ISO 8601, and the agent misjudges how long incidents have been open.\n\nWhich two measures meet these requirements?",
-    "options": [
-      "A `PostToolUse` hook on `transition_issue` that spots a move to `Done` and warns the agent once the move is made.",
-      "A `PreToolUse` hook on the Jira tools that rewrites the timestamps in each response to ISO 8601 before Claude sees it.",
-      "A `PreToolUse` hook on `transition_issue` that denies any move to `Done`, with a reason saying humans close tickets.",
-      "A `PostToolUse` hook on the Jira tools that converts epoch milliseconds to ISO 8601 before Claude reads each result.",
-      "Adding `mcp__jira__transition_issue` to `disallowedTools`, so that the agent cannot close a ticket by any route at all."
-    ],
-    "answer": [2, 3],
-    "explanation": "Blocking an action needs a hook that runs before the call, so a `PreToolUse` hook on `mcp__jira__transition_issue` can inspect the target status and deny moves to `Done` with a reason telling the agent that humans close tickets, while leaving other transitions alone. Normalising data needs a hook that runs after the call, so a `PostToolUse` hook on the Jira tools can convert epoch milliseconds to ISO 8601 before the model processes the result, matching PagerDuty's format. In current SDK releases the hook hands back the converted result in `updatedToolOutput`.",
-    "rationale": [
-      "A `PostToolUse` hook runs after the transition has happened, so the ticket is already closed by the time the warning arrives.",
-      "A `PreToolUse` hook runs before the tool is called, when no response exists yet, so it cannot rewrite timestamps in the result.",
-      "",
-      "",
-      "Disallowing the tool removes every transition, including the moves to `In Progress` and `In Review` that the agent still needs to make."
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
-  },
-  {
-    "id": "claude-1.5-016",
-    "domain": 1,
-    "task": "1.5",
-    "scenario": 6,
-    "stem": "Your extraction agent, built on the Agent SDK, reads supplier invoices, calls `get_po_status` to match each one to a purchase order and sends records to the ERP system with `submit_record`. A quality review lists five recurring problems, and the team wants to use hooks only where a hook can solve the problem reliably, leaving the rest to prompt or schema changes.\n\nWhich two problems are best solved with a hook?",
-    "options": [
-      "Records whose VAT number fails its check-digit test keep reaching the ERP system through `submit_record`.",
-      "`get_po_status` returns numeric codes such as 2 and 3, and the agent sometimes treats closed orders as open.",
-      "When a document shows an order date and an invoice date, the agent sometimes stores the wrong one as `invoice_date`.",
-      "When a document gives no delivery date, the agent sometimes fills `delivery_date` with a plausible date of its own.",
-      "The agent copies handwritten notes into `notes` inconsistently, sometimes word for word and sometimes summarised."
-    ],
-    "answer": [0, 1],
-    "explanation": "Hooks suit rules that code can apply deterministically. A `PreToolUse` hook on `submit_record` can run the VAT check-digit test and deny failing records with a reason, so Claude rechecks the document before resubmitting, and a `PostToolUse` hook on `get_po_status` can map the numeric codes to labels such as `closed` before the model processes the result. The other three problems need judgement about the document's content, which prompt, example and schema changes address.",
-    "rationale": [
-      "",
-      "",
-      "Choosing the right date means reading the document, which no deterministic check can do, so clearer field descriptions or examples are the fix.",
-      "A hook cannot tell a guessed date from a printed one, so the fix is a nullable field and an instruction to return null when the date is absent.",
-      "Inconsistent style is a judgement problem that few-shot examples of the expected `notes` format address, not a rule a hook can apply."
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
   }
 ]

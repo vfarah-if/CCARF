@@ -57,13 +57,13 @@ The [claude-architect-labs](https://github.com/sverma24/claude-architect-labs) r
 | pr-reviewer | Claude Code for Continuous Integration | `claude -p` with a JSON schema, per-file and integration passes, and explicit review criteria |
 | invoice-extractor | Structured Data Extraction | Schema design, validation with retry, confidence routing and a walkthrough of the Batches API |
 
-Run these commands from the `labs/` folder.
+Run these commands from the top folder of this repository.
 
 ```console
-cd labs
+$ cd labs
 $ git clone https://github.com/sverma24/claude-architect-labs
 Cloning into 'claude-architect-labs'...
-$ cd labs/claude-architect-labs/refund-desk
+$ cd claude-architect-labs/refund-desk
 $ ls
 CLAUDE.md   EXERCISES.md   README.md   data   reset.sh   server.py
 ```
@@ -79,6 +79,18 @@ Each of the five exam domains is practised in two of the labs, so if your practi
 | 3. Claude Code Configuration & Workflows | **20%** | *team-repo, pr-reviewer* |
 | 4. Prompt Engineering & Structured Output | **20%** | *invoice-extractor, pr-reviewer* |
 | 5. Context Management & Reliability | 15% | *research-crew, refund-desk* |
+
+### What the labs do not cover
+
+The labs were last updated in October 2026, before version 1.2 of the exam guide took effect in December 2026. The six scenarios and the 30 task titles are unchanged, so every lab is still worth doing, but version 1.2 added the points below and the labs cover them only in part. The [study guide](../../STUDY-GUIDE.md#new-in-version-12) explains each one.
+
+| Task | Added in version 1.2 | What the labs show |
+|---|---|---|
+| 3.1 | Choosing between CLAUDE.md, a permission rule and a hook | The refund-desk lab uses all three. Its `.claude/settings.json` denies tools such as Bash and Write, and its hooks enforce the refund rules. |
+| 3.6 | `--max-turns` and `--max-budget-usd`, which cap an unattended run | Not covered. The `claude -p` call in the pr-reviewer lab's `review.sh` is a good place to try them. |
+| 3.6 | `--system-prompt` and `--append-system-prompt`, which replace or extend the default system prompt | Not covered. |
+| 3.6 | `REVIEW.md`, which holds instructions for code review only | Not covered. The pr-reviewer lab keeps its criteria in `prompts/` instead. |
+| 5.1 | Sliding windows, and the context that tool definitions use | Not covered directly, although the case facts block in refund-desk shows how to keep key facts safe. |
 
 ### refund-desk
 
@@ -202,6 +214,18 @@ The lab's `codebase-map` skill turns the same habit into something every teammat
 ```
 
 In the exam, an option that has Claude read the whole codebase upfront so that it has complete context is the one to rule out, because it spends the context window on irrelevant code without improving the answer.
+
+#### More exercises
+
+The lab's own [EXERCISES.md](../../labs/claude-architect-labs/team-repo/EXERCISES.md) has three exercises. As with the other labs, the link only works once you have cloned the lab.
+
+| Exercise | What it shows |
+|---|---|
+| 1. Add a rule to your own `~/.claude/CLAUDE.md`, run `/memory`, then move the rule into the project's `CLAUDE.md` and run `/memory` again | Only the project file reaches your teammates when they clone the repository (Domain 3). |
+| 2. Create `.claude/rules/migrations.md` with a `paths` pattern of `shop/migrations/**`, ask Claude to add a migration and then ask it to edit a file elsewhere | The rule loads only for files that match its pattern (Domain 3). |
+| 3. Unset `TICKETS_TOKEN`, start Claude Code and ask for the open tickets | The server should return a clear permission error rather than an empty list (Domain 2). |
+
+The second exercise suggests editing `shop/cart.py`, which the lab does not include, so use an existing file such as `shop/api/orders.py` instead. Running `./reset.sh` restores the `shop/` folder only, so afterwards you will also need to delete `.claude/rules/migrations.md`, run `git checkout -- CLAUDE.md` from the lab folder and remove the test rule from your own `~/.claude/CLAUDE.md` if it is still there.
 
 ### pr-reviewer
 

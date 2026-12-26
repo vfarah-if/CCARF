@@ -253,33 +253,5 @@
     ],
     "source": "claude",
     "reviewed": "2026-12-20"
-  },
-  {
-    "id": "claude-5.4-010",
-    "domain": 5,
-    "task": "5.4",
-    "scenario": 4,
-    "stem": "An Agent SDK assistant answers engineers' questions about a legacy claims system throughout the day in one long session. The main agent runs every Grep, Glob and Read itself, so by mid-afternoon most of its context is raw search output and file contents, and its answers now describe \"a typical claims workflow\" instead of the `ClaimRouter` and `ReserveCalculator` classes it traced that morning.\n\nWhich two changes best address this?",
-    "options": [
-      "Raise `max_tokens` on each turn, so that the agent has room to restate its earlier findings in full within every answer.",
-      "Have the main agent spawn subagents for specific investigations, such as tracing reserve updates, that return brief findings.",
-      "Load the whole codebase into the system prompt at the start of the day, so that the agent never needs to search or read again.",
-      "Start the agent with an empty context for every question, so that no answer is affected by output from earlier exploration.",
-      "Have the agent keep confirmed findings, such as class names and call chains, in a scratchpad file it checks before answering."
-    ],
-    "answer": [
-      1,
-      4
-    ],
-    "explanation": "Delegating specific investigations to subagents keeps their verbose search output in the subagents' own contexts, so the main agent holds only concise findings and keeps the high-level picture. A scratchpad file of confirmed findings persists what was learned outside the conversation, so the agent can consult the specific classes it traced instead of drifting towards generic patterns as its context degrades. Each change counters the degradation independently.",
-    "rationale": [
-      "`max_tokens` limits the length of each response and does nothing about raw output filling the context.",
-      "",
-      "A legacy codebase far exceeds what a prompt can usefully hold, and loading it all would degrade attention further.",
-      "Starting empty for every question throws away everything learned that morning, so each answer begins from scratch.",
-      ""
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
   }
 ]

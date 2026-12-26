@@ -346,33 +346,5 @@
     ],
     "source": "claude",
     "reviewed": "2026-12-20"
-  },
-  {
-    "id": "claude-4.2-013",
-    "domain": 4,
-    "task": "4.2",
-    "scenario": 6,
-    "stem": "A pipeline extracts `sample_size` and `study_design` from academic papers for a systematic review. It is accurate on papers with a labelled Methods section, but returns null for many papers that state these details only in the abstract or results, and it fills in a sample size for narrative reviews, which report none. The prompt defines both fields but contains no examples.\n\nWhich two examples should the team add to the prompt?",
-    "options": [
-      "A paper that gives its sample size and design only in the abstract and results, with both fields extracted from there.",
-      "A paper with a clearly labelled Methods section, so that the most common layout is shown being extracted correctly.",
-      "A paper with no stated sample size, with a value estimated from its number of study sites so that the field is filled.",
-      "A narrative review that reports no participants, with `sample_size` returned as null instead of an inferred number.",
-      "A paper that quotes the sample size of an earlier study it cites, with that figure extracted as if it were the paper's own."
-    ],
-    "answer": [
-      0,
-      3
-    ],
-    "explanation": "An example drawn from a paper that reports its sample size and design only in the abstract and results shows Claude where to find these details in an unfamiliar structure, which addresses the empty extractions. An example of a narrative review with `sample_size` returned as null shows that absence is a valid answer, which addresses the invented values. Each example targets one of the two failures, and few-shot examples of varied document structures, including ones where a field is genuinely absent, are the remedy for both.",
-    "rationale": [
-      "",
-      "The pipeline already handles papers with a labelled Methods section well, so another such example adds nothing for the layouts that fail.",
-      "Estimating a value from other details teaches Claude to fabricate a sample size, which is the opposite of what the review needs.",
-      "",
-      "Attributing a cited study's figure to the paper itself is a wrong extraction, so the example would teach a new error."
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
   }
 ]

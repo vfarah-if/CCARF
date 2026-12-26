@@ -8,13 +8,13 @@
 // skipped locally and fail in CI, where CI=true.
 
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { buildSite } from '../../scripts/build.mjs';
 import { createStaticServer } from '../../scripts/serve.mjs';
-import { ROOT } from '../helpers/fixtures.mjs';
+import { multi as multiItem, ROOT } from '../helpers/fixtures.mjs';
 import { findChrome, launchChrome, openPage, saveCoverage } from './chrome.mjs';
 
 const CHROME = findChrome();
@@ -162,7 +162,11 @@ describe('the app in a browser', { skip }, () => {
     if (!CHROME) throw new Error('Chrome is required in CI but was not found; set CHROME_PATH');
     site = mkdtempSync(join(tmpdir(), 'ccarf-e2e-'));
     buildSite({ edition: '2026', out: site });
-    questions = JSON.parse(readFileSync(join(site, 'data', 'questions.json'), 'utf8'));
+    // The current bank holds single-answer items only, so multiple-response ones are added to keep the app's support for them tested.
+    const { _file, ...item } = multiItem();
+    const extra = Array.from({ length: 12 }, (_, i) => ({ ...item, id: `e2e-multi-${i}`, stem: `Case ${i}. ${item.stem}` }));
+    questions = [...JSON.parse(readFileSync(join(site, 'data', 'questions.json'), 'utf8')), ...extra];
+    writeFileSync(join(site, 'data', 'questions.json'), JSON.stringify(questions));
     server = createStaticServer(site);
     await new Promise((r) => server.listen(0, '127.0.0.1', r));
     origin = `http://127.0.0.1:${server.address().port}`;
@@ -563,6 +567,27 @@ describe('the app in a browser', { skip }, () => {
       ['\u2013', '0%', false],
       ['\u2013', '0%', false],
     ]);
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('a bank of single-answer questions offers no question type filter, and ignores one saved earlier', async (t) => {
+    const singles = questions.filter((q) => !Array.isArray(q.answer));
+    const page = await open(t, '#practice', {
+      init: "localStorage.setItem('ccaf.practice', JSON.stringify({ kind: 'multi' }));",
+      replace: { 'data/questions.json': JSON.stringify(singles) },
+    });
+    const s = steps(page);
+    await s.until(() => __t.has('#practice-form'));
+    assert.equal(await s.has('input[name=kind]'), false);
+    assert.match(await s.text('#pool'), new RegExp(`^${singles.length} matching questions`));
+    await page.eval(() => {
+      location.hash = '#bank';
+    });
+    await s.until(() => __t.has('#bank-form'));
+    assert.equal(await s.has('#f-kind'), false);
+    await s.set('#f-domain', '2');
+    const inDomain = singles.filter((q) => q.domain === 2).length;
+    assert.match(await s.text('#bank-count'), new RegExp(`of ${inDomain} matching questions`));
     assert.deepEqual(page.errors, []);
   });
 

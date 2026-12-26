@@ -346,33 +346,5 @@
     ],
     "source": "claude",
     "reviewed": "2026-12-20"
-  },
-  {
-    "id": "claude-3.4-013",
-    "domain": 3,
-    "task": "3.4",
-    "scenario": 2,
-    "stem": "You need Claude Code to replace an in-house feature-flag library with a vendor SDK across about 70 files in nine packages. A first attempt in direct execution filled the context with search output, then started editing and discovered part-way through that two packages wrap the library in different ways, leaving both half-migrated.\n\nWhich two changes to how you run the migration fit best?",
-    "options": [
-      "Rerun it in direct execution with a longer prompt naming all nine packages, fixing issues as they arise.",
-      "Use plan mode to explore the packages and agree an approach, then switch to direct execution to apply it.",
-      "Stay in plan mode for the whole migration, edits included, so that every change is reviewed as a plan.",
-      "Ask Claude to read all 70 files into the main conversation first, so the plan has the complete picture.",
-      "Hand the discovery of call sites and wrappers to the Explore subagent, which returns only a summary."
-    ],
-    "answer": [
-      1,
-      4
-    ],
-    "explanation": "The migration needs two things. Plan mode lets Claude explore the nine packages, find both wrapper styles and agree an approach before any file changes, and switching to direct execution afterwards carries out the approved plan. Delegating the verbose search work to the Explore subagent keeps the file reads and search output in its own context, so the main conversation receives a summary and keeps room for the implementation.",
-    "rationale": [
-      "A longer prompt does not explore the code, so Claude would still start editing before it discovers the differing wrappers.",
-      "",
-      "Plan mode is meant for investigation and design and blocks Claude's file edits until each is approved, so staying in it stalls the migration instead of executing an agreed plan.",
-      "Reading all 70 files into the main conversation repeats the context exhaustion that derailed the first attempt.",
-      ""
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
   }
 ]

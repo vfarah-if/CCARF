@@ -346,33 +346,5 @@
     ],
     "source": "claude",
     "reviewed": "2026-12-20"
-  },
-  {
-    "id": "claude-4.6-013",
-    "domain": 4,
-    "task": "4.6",
-    "scenario": 5,
-    "stem": "A CI job uses one `claude -p` session to implement a dependency upgrade across 22 files and then, in the same session, review the full diff before opening the pull request. The review is thorough for the first few files and superficial for the rest, flags a pattern in one file that it approves in another, and approved a call to a deprecated API that the session itself had introduced.\n\nWhich two changes will most improve the review?",
-    "options": [
-      "Enable extended thinking with a large budget for the review step, so that the session reasons more deeply about each change.",
-      "Instruct the session to review the diff as a sceptical senior engineer who has never seen the change or its reasoning.",
-      "Run the review on a model with a larger context window, so that all 22 files fit comfortably into a single review pass.",
-      "Run the review in a separate instance given only the diff and the upgrade notes, without the implementing session's history.",
-      "Review each file in its own pass for local issues, then run a separate integration pass for data flow across the files."
-    ],
-    "answer": [
-      3,
-      4
-    ],
-    "explanation": "A separate review instance that sees only the diff and the upgrade notes does not carry the generator's reasoning, so it is far more likely than the implementing session to question choices such as the deprecated call. Splitting the review into per-file passes plus an integration pass gives each file full attention and checks cross-file data flow once, which removes both the uneven depth and the contradictory findings. The two changes address different failures, and each improves the review on its own.",
-    "rationale": [
-      "Extended thinking in the same session still reasons from the generator's context, and an independent reviewer catches subtle issues more reliably.",
-      "An instruction to act as an outsider does not remove the reasoning the session already holds, so it still tends to confirm its own choices.",
-      "A larger window lets all the files fit but does not stop attention spreading thinly across them or make the findings consistent.",
-      "",
-      ""
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
   }
 ]

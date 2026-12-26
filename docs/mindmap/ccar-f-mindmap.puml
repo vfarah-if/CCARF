@@ -10,7 +10,7 @@
 '   - Nodes after `left side` are drawn to the left of the root, the rest to the right.
 '   - Colour a top-level branch by adding one of the classes in the style block, such as <<d1>>.
 '   - Escape PlantUML markup with a tilde, writing ~-- for -- and ~* for *, and write <U+007E> for a literal tilde.
-'   - Task branches follow the "Knowledge of" and "Skills in" lists in exam guide v1.1.
+'   - Task branches follow the "Knowledge of" and "Skills in" lists in exam guide v1.2.
 '     When a new guide changes a task, update its branch here.
 
 <style>
@@ -74,7 +74,7 @@ mindmapDiagram {
 }
 </style>
 
-title CCAR-F, Claude Certified Architect (Foundations), mind map for exam guide v1.1
+title CCAR-F, Claude Certified Architect (Foundations), mind map for exam guide v1.2
 caption Unofficial study aid, not affiliated with or endorsed by Anthropic.
 
 * CCAR-F\nClaude Certified Architect\n(Foundations)
@@ -172,6 +172,7 @@ caption Unofficial study aid, not affiliated with or endorsed by Anthropic.
 **** @import keeps files modular
 **** .claude/rules/ holds topic-specific rule files
 **** /memory shows which files loaded
+**** Preference in CLAUDE.md, prohibition in a deny rule, must-run action in a hook
 *** 3.2 Commands and skills
 **** .claude/commands/ for the team, <U+007E>/.claude/commands/ for you
 **** Skills live in .claude/skills/ with a SKILL.md
@@ -201,6 +202,9 @@ caption Unofficial study aid, not affiliated with or endorsed by Anthropic.
 **** Review with an instance separate from the generator
 **** Pass prior findings so re-runs report only new issues
 **** Provide existing tests so new ones are not duplicates
+**** ~--max-turns and ~--max-budget-usd cap unattended runs
+**** ~--append-system-prompt extends the default prompt, ~--system-prompt replaces it
+**** REVIEW.md holds instructions for code review only
 
 ** Domain 4, Prompt engineering and structured output (20%) <<d4>>
 *** 4.1 Explicit criteria
@@ -248,6 +252,8 @@ caption Unofficial study aid, not affiliated with or endorsed by Anthropic.
 **** Lost in the middle, so put key findings first with headers
 **** Trim tool output to the relevant fields
 **** Upstream agents return structured facts, not reasoning
+**** Sliding windows drop old content by age, so pin key facts outside
+**** Tool definitions use context on every request
 *** 5.2 Escalation and ambiguity
 **** Escalate when asked for a human, when policy is silent, or when stuck
 **** Honour a request for a human immediately
@@ -287,7 +293,7 @@ left side
 ** Exam format <<exam>>
 *** 60 questions in 120 minutes
 *** 4 of the 6 scenarios, chosen at random
-*** Multiple choice and multiple response, each stating how many to select
+*** Scenario-based multiple choice only, since guide v1.2
 *** Scaled score from 100 to 1,000, with a pass at 720
 *** Report gives pass or fail, the scaled score and domain percentages
 *** No penalty for a wrong answer, so answer every item
@@ -389,7 +395,7 @@ left side
 **** Domain cheat sheet and exam-day checklist
 *** Terminal practice with /cert-exam
 *** docs folder
-**** Official exam guide v1.1
+**** Official exam guide v1.2
 **** Olivier Legris's original practice exam
 **** LABS-01 labs guide and course summary deck
 **** This mind map

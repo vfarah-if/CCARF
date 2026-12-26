@@ -278,59 +278,95 @@
     "reviewed": "2026-12-20"
   },
   {
-    "id": "claude-5.1-011",
+    "id": "claude-5.1-013",
     "domain": 5,
     "task": "5.1",
     "scenario": 1,
-    "stem": "A billing dispute with the support agent has run to 48 turns, and turns older than the last 15 are condensed into a running summary. The agent now refers to \"the refund we agreed\" without its amount of £312.40 or the 9 December deadline the customer set, and each of the 11 `lookup_order` results still in context carries 46 fields, of which about 5 matter for the dispute.\n\nWhich two changes best address these problems?",
+    "stem": "To control token use, your support agent sends only the most recent 20 messages with each request. In longer chats it asks customers to verify their identity again and quotes the wrong refund amount, although both were settled in the first few messages.\n\nWhich change best fixes this while keeping token use under control?",
     "options": [
-      "Summarise the history every 5 turns instead of every 15, so that the running summary stays short and up to date.",
-      "Keep amounts, dates, order numbers and the customer's stated expectations in a case facts block outside the summary.",
-      "Move the agent to a model with a larger context window, so that summarising starts later and every lookup still fits.",
-      "Trim each `lookup_order` result to the fields relevant to the dispute before it is added to the conversation context.",
-      "Tell the agent in its system prompt to re-read the whole conversation carefully before it replies to each message."
+      "Increase the window to 60 messages, so that most conversations fit inside it from start to finish",
+      "Keep the window, and include a block of verified facts such as customer ID and amount in every request",
+      "Keep the window, and instruct the agent to ask customers to repeat any detail it can no longer see",
+      "Remove the window and send the full history, relying on the model's large context window to hold it"
     ],
-    "answer": [
-      1,
-      3
-    ],
-    "explanation": "Facts such as the £312.40 refund and the 9 December deadline lose precision each time the history is summarised, so holding them in a case facts block that is included in every prompt, outside the summarised history, keeps them exact. Trimming each `lookup_order` result to the few relevant fields before it enters the context stops verbose tool output consuming tokens out of all proportion to its value. Each change fixes one of the two problems independently.",
+    "answer": 1,
+    "explanation": "A sliding window discards messages by age, not importance, so early facts disappear once enough messages follow. Holding the verified customer ID, amounts and other transactional facts in a persistent block outside the window preserves them, while the window continues to limit the history.",
     "rationale": [
-      "Summarising more often puts the facts through more condensing cycles, which makes the loss of exact figures worse.",
+      "A larger window only postpones the loss, and it raises the token use of every request in the meantime.",
       "",
-      "A larger window delays summarisation but neither protects the facts once it happens nor stops irrelevant fields accumulating.",
-      "",
-      "The earlier turns survive only as a summary, so re-reading it cannot recover the exact amount or deadline."
+      "This makes the repeated questions deliberate, which is the poor customer experience that the team is trying to remove.",
+      "Sending the full history gives up control of token use, and details buried in a long input can still be missed."
     ],
     "source": "claude",
-    "reviewed": "2026-12-20"
+    "reviewed": "2026-12-26"
   },
   {
-    "id": "claude-5.1-012",
+    "id": "claude-5.1-014",
     "domain": 5,
     "task": "5.1",
     "scenario": 3,
-    "stem": "In the research system, the report generation subagent receives the outputs of 12 document analyses joined into one 60,000-token input, in the order the analyses finished. Its reports regularly omit findings from analyses near the middle of the input, and fact-checkers cannot verify many claims because the analyses give no page or section for what they found.\n\nWhich two changes best address these problems?",
+    "stem": "Your research coordinator keeps only the 10 most recent search results in context, dropping the oldest as new ones arrive. Reports on broad topics cover the final subtopics well but barely mention those researched first, even though the early searches returned strong sources.\n\nWhat is the most effective change?",
     "options": [
-      "Open the input with a summary of the key findings, and put each analysis under an explicit header naming its document.",
-      "Move the report generation subagent to a model with a 1M-token context window, so that all 12 analyses fit with room.",
-      "Require each analysis to return structured findings, with the page, section and date of the source for each one.",
-      "Shuffle the order of the analyses on every run, so that no single analysis sits in the middle of the input every time.",
-      "Instruct the report generation subagent to read every analysis with equal care before it begins drafting the report."
+      "Research the most important subtopics last, so that their results are still present at synthesis",
+      "Raise the window from 10 results to 25, so that more of the early searches reach the synthesis step",
+      "Extract key findings with their sources into a persistent record before each result leaves the window",
+      "Ask the synthesis step to note which subtopics have thin coverage, so that readers know the limits"
     ],
-    "answer": [
-      0,
-      2
-    ],
-    "explanation": "Models process the beginning and end of a long input more reliably than the middle, so a key-findings summary at the top and an explicit header for each analysis mitigate the omissions. Requiring each analysis to return structured findings with source locations and dates gives the report generator the metadata it needs to cite claims accurately, which fixes the verification problem. The two changes address different failures, and each is useful on its own.",
+    "answer": 2,
+    "explanation": "A sliding window over retrieved results removes the oldest ones whatever their value. Extracting each result's key findings and source details into a compact record outside the window keeps early research available for synthesis without holding every raw result in context.",
     "rationale": [
+      "Reordering changes which subtopics are lost, but the results that leave the window are still lost.",
+      "A larger window delays the problem and uses more context, and a broad enough topic will exceed it again.",
       "",
-      "The input already fits, so a larger window changes neither how attention falls across its middle nor the missing source locations.",
-      "",
-      "Shuffling only changes which findings get lost on each run, and it makes the reports inconsistent from one run to the next.",
-      "An instruction to read carefully does not overcome position effects in a long input, and it cannot add locations the analyses never gave."
+      "Stating the gap is honest, but the evidence had already been found and could have been kept."
     ],
     "source": "claude",
-    "reviewed": "2026-12-20"
+    "reviewed": "2026-12-26"
+  },
+  {
+    "id": "claude-5.1-015",
+    "domain": 5,
+    "task": "5.1",
+    "scenario": 3,
+    "stem": "Every subagent in your research system is connected to the same six MCP servers, which expose 84 tools between them, and the deployment sets `ENABLE_TOOL_SEARCH=false`. Logs show that the document analysis subagent's first request uses about 48,000 input tokens, although its prompt and document come to only 6,000. It calls just three of the tools.\n\nWhat should you change first?",
+    "options": [
+      "Give the subagent only the tools its role needs, so that unused definitions leave its context",
+      "Summarise the document before passing it on, so that the first request has less text to carry",
+      "Apply a sliding window to the subagent's history, so that its older messages are dropped",
+      "Instruct the subagent to ignore the tools from servers that are not relevant to its analysis"
+    ],
+    "answer": 0,
+    "explanation": "Loaded tool definitions count towards the context window on every request, whether or not the tools are used. Here they account for most of the 48,000 tokens, so restricting the subagent to the tools for its role removes the main cost and also makes tool selection more reliable. Current Agent SDK releases defer tool definitions through tool search by default, but this deployment has switched that off, so all 84 load upfront.",
+    "rationale": [
+      "",
+      "The prompt and document are only 6,000 tokens, so shortening them barely changes the total and risks losing detail.",
+      "This is the first request, so there is no older history to drop and the definitions would still be sent.",
+      "The definitions still occupy context when the model is told to ignore them, so the token use is unchanged."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-26"
+  },
+  {
+    "id": "claude-5.1-016",
+    "domain": 5,
+    "task": "5.1",
+    "scenario": 1,
+    "stem": "The intake step in front of your support agent calls the Messages API directly with 22 tools, each with a long description and several example queries. To reduce token use, the team halved the number of past messages it sends, but even the first message of a new chat still uses about 19,000 input tokens. The system prompt is 900 tokens long.\n\nWhat best explains the remaining usage?",
+    "options": [
+      "The Messages API is storing earlier chats and adding them to each new request that is sent",
+      "The model reserves part of the context window for its reply, and this is counted as input",
+      "The sliding window is keeping the longest messages and dropping only the shortest ones",
+      "The definitions of all 22 tools are sent with each request and count as input tokens"
+    ],
+    "answer": 3,
+    "explanation": "Tool names, descriptions and input schemas are part of every request, so they use context before the conversation begins. Trimming history cannot reduce that fixed cost, whereas removing tools the agent does not need and tightening long definitions can.",
+    "rationale": [
+      "The Messages API keeps no conversation state between requests, so nothing from earlier chats is added.",
+      "Output tokens are counted when they are generated, and space left for a reply is not reported as input.",
+      "A new chat has no earlier messages for a window to keep or drop, so the window cannot explain this usage.",
+      ""
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-26"
   }
 ]

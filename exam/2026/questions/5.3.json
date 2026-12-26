@@ -252,33 +252,5 @@
     ],
     "source": "claude",
     "reviewed": "2026-12-20"
-  },
-  {
-    "id": "claude-5.3-011",
-    "domain": 5,
-    "task": "5.3",
-    "scenario": 3,
-    "stem": "The research system's coordinator delegates to web search, document analysis and synthesis subagents. A design review lists five ways the system currently handles failures and asks the team to remove the behaviours that undermine recovery.\n\nWhich two behaviours are anti-patterns?",
-    "options": [
-      "When the search provider times out, the search subagent returns an empty result list with a success status.",
-      "The document analysis subagent retries a 503 from the document store twice, with backoff, before reporting it.",
-      "The search subagent reports a query that ran and matched nothing as a success with zero results and the query used.",
-      "The coordinator cancels the whole research job, discarding completed work, when any one subagent reports a failure.",
-      "A subagent that cannot recover returns the failure type, the query it tried, partial results and possible alternatives."
-    ],
-    "answer": [
-      0,
-      3
-    ],
-    "explanation": "Returning an empty result list as a success after a timeout hides the failure, so the coordinator cannot retry or annotate the gap and the report silently loses coverage. Cancelling the whole job on a single subagent failure throws away completed work when the coordinator could have continued and recorded the gap. Silent suppression and whole-workflow termination are the two failure-handling anti-patterns, and each is a problem on its own.",
-    "rationale": [
-      "",
-      "Retrying a transient failure locally and propagating only what cannot be resolved is the recommended pattern.",
-      "A query that ran and found nothing is a valid empty result, and reporting it as a success keeps it distinct from an access failure.",
-      "",
-      "Structured error context of this kind is what lets the coordinator choose a sensible recovery."
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
   }
 ]

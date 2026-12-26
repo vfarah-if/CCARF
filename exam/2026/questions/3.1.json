@@ -345,62 +345,75 @@
       "A file on the runner image sits outside the repository, so changes skip pull-request review and are lost whenever the image is rebuilt without it."
     ],
     "source": "claude",
-    "reviewed": "2026-12-20"
+    "reviewed": "2026-12-26"
   },
   {
-    "id": "claude-3.1-013",
-    "domain": 3,
-    "task": "3.1",
-    "scenario": 4,
-    "stem": "Your developer productivity team maintains a 700-line root `CLAUDE.md` that engineers' Claude Code sessions and your boilerplate agent both load. Its security, testing and API sections have different owners, and edits to the single file cause merge conflicts most weeks. Every section applies to every task, so the team wants all of it still loaded in each session while splitting it into files that each owner maintains.\n\nWhich two restructurings meet these goals?",
-    "options": [
-      "Move each section into a skill, such as `.claude/skills/security/`, that Claude loads when it is relevant.",
-      "Move each section into a subdirectory `CLAUDE.md`, such as `security/CLAUDE.md`, beside related code.",
-      "Move each section into its owner's `~/.claude/CLAUDE.md`, so that each owner can edit it without review.",
-      "Move each section into its own file under `docs/claude/` and pull each into `CLAUDE.md` with an `@` import.",
-      "Move each section into `.claude/rules/` as a file such as `security.md`, with no `paths` frontmatter."
-    ],
-    "answer": [
-      3,
-      4
-    ],
-    "explanation": "Both approaches split the content into separately owned files while keeping every instruction in each session. An `@` import expands the referenced file into context alongside the `CLAUDE.md` that imports it, so the security and testing files load whenever the root file does. Files in `.claude/rules/` without a `paths` field load at launch with the same priority as `.claude/CLAUDE.md`, which gives the same always-on result with files the owners can edit without conflicts.",
-    "rationale": [
-      "Skills load on demand, so conventions that apply to every task would be missing from sessions in which Claude does not invoke them.",
-      "A subdirectory `CLAUDE.md` loads only when Claude works on files in that directory, so these universal conventions would often be absent.",
-      "User-level files are personal and not shared through version control, so teammates and the boilerplate agent would lose the conventions entirely.",
-      "",
-      ""
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
-  },
-  {
-    "id": "claude-3.1-014",
+    "id": "claude-3.1-015",
     "domain": 3,
     "task": "3.1",
     "scenario": 2,
-    "stem": "A developer starts Claude Code in `shop/services/billing/` of a monorepo whose root is `shop/`. The repository has `CLAUDE.md` files in `shop/`, `shop/services/billing/`, `shop/services/billing/legacy/`, `shop/services/payments/` and `shop/docs/`. Before asking for any change, the developer wants to know which of these instructions Claude has at the start of the session, before it reads any file.\n\nWhich two of these files are loaded when the session starts?",
+    "stem": "Your team is configuring Claude Code for a shared repository and has three requirements. Claude should favour composition over inheritance where it is sensible, it must never read anything under `secrets/`, and `prettier` must run on every file that Claude edits.\n\nHow should these requirements be configured?",
     "options": [
-      "`shop/CLAUDE.md`, the repository-wide file at the root of the monorepo",
-      "`shop/services/billing/CLAUDE.md`, in the directory where Claude was started",
-      "`shop/services/billing/legacy/CLAUDE.md`, covering the legacy billing code",
-      "`shop/services/payments/CLAUDE.md`, covering the neighbouring payments service",
-      "`shop/docs/CLAUDE.md`, covering the documentation site kept in the repository"
+      "Put all three in the project `CLAUDE.md`, marking the `secrets/` and `prettier` requirements as mandatory",
+      "Put the design preference in `CLAUDE.md`, deny reads of `secrets/` in permission rules, and run `prettier` from a hook",
+      "Put the design preference and `prettier` in `CLAUDE.md`, and use a hook to warn whenever `secrets/` has been read",
+      "Put the design preference in a hook, `prettier` in the permission rules, and the `secrets/` requirement in `CLAUDE.md`"
     ],
-    "answer": [
-      0,
-      1
-    ],
-    "explanation": "Claude Code loads the `CLAUDE.md` files in the working directory and in every directory above it at launch, so `shop/CLAUDE.md` and `shop/services/billing/CLAUDE.md` are both in context before any file is read, with the closer file read last. Files in subdirectories of the working directory, such as the legacy one, load on demand once Claude works with a file in that subdirectory. The payments and docs files are not on the path from the working directory up to the root, so they are not loaded at launch.",
+    "answer": 1,
+    "explanation": "Each requirement matches a different mechanism. A preference that needs judgement belongs in `CLAUDE.md`, a prohibition belongs in a `deny` permission rule that Claude Code enforces, and an action that must happen every time belongs in a hook, here a `PostToolUse` hook on file edits. A `Read` deny rule covers Claude's file tools and the file commands that Claude Code recognises in Bash, so teams that must also stop other commands and scripts from opening the files add sandboxing.",
     "rationale": [
+      "Instructions in `CLAUDE.md` shape what Claude tries to do but are not enforced, so marking them as mandatory still leaves occasional lapses.",
       "",
-      "",
-      "This file sits below the working directory, so it loads on demand only once Claude works with a file under `legacy/`.",
-      "The payments directory is a sibling of the working directory rather than an ancestor, so its file is not part of what loads at launch.",
-      "The docs directory is not on the path from the working directory up to the root, so its file is not loaded when the session starts."
+      "A warning after the read comes too late to prevent it, and `prettier` would still depend on Claude remembering an instruction.",
+      "A hook cannot weigh a design preference sensibly, permission rules control access rather than run commands, and the prohibition would not be enforced."
     ],
     "source": "claude",
-    "reviewed": "2026-12-20"
+    "reviewed": "2026-12-26"
+  },
+  {
+    "id": "claude-3.1-016",
+    "domain": 3,
+    "task": "3.1",
+    "scenario": 4,
+    "stem": "Your boilerplate agent's project `CLAUDE.md` says \"After every file edit, run `scripts/add-licence-header.sh` on the file.\" In short sessions this works, but an audit of longer sessions finds that about one edited file in twelve has no licence header. Legal requires the header on every file.\n\nWhich change best meets the requirement?",
+    "options": [
+      "Move the instruction to the top of `CLAUDE.md` and state that legal requires it for every file",
+      "Add an `allow` permission rule for the script so that Claude never has to pause before running it",
+      "Configure a `PostToolUse` hook on file edits that runs the script on each file as it is changed",
+      "Turn the instruction into a skill that engineers invoke at the end of each long working session"
+    ],
+    "answer": 2,
+    "explanation": "An action that must run every time should not depend on the model choosing to run it. A `PostToolUse` hook matched to the file-editing tools runs the script deterministically after each edit, however long the session becomes.",
+    "rationale": [
+      "Position and emphasis may raise compliance, but an instruction in `CLAUDE.md` still leaves the action to Claude's judgement.",
+      "An `allow` rule removes the approval prompt when Claude decides to run the script, but does nothing when Claude omits it.",
+      "",
+      "A skill that someone must remember to invoke replaces one unreliable step with another and leaves files without headers until then."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-26"
+  },
+  {
+    "id": "claude-3.1-017",
+    "domain": 3,
+    "task": "3.1",
+    "scenario": 2,
+    "stem": "A developer adds a `PreToolUse` hook that rejects any edit containing a function longer than 30 lines, because the team \"generally prefers short functions\". Claude now splits cohesive parsers into awkward fragments to get past the hook, and reviewers keep asking for them to be joined again. The team accepts longer functions when they read better.\n\nWhat should the team change?",
+    "options": [
+      "Remove the hook and describe the preference, with its exceptions, in the project `CLAUDE.md`",
+      "Raise the hook's limit to 60 lines so that it rejects only the most extreme functions",
+      "Replace the hook with a `deny` permission rule covering edits to files with long functions",
+      "Change it to a `PostToolUse` hook so that long functions are split after they are written"
+    ],
+    "answer": 0,
+    "explanation": "The requirement is a preference that calls for judgement, so it belongs in `CLAUDE.md`, where Claude can weigh it against readability. Hooks suit actions or checks that must apply every time without exception, which the team says is not the case here.",
+    "rationale": [
+      "",
+      "A higher limit is still a fixed cut-off, so a readable function above it would be rejected in the same way.",
+      "Permission rules match tools, commands and paths, so they cannot judge function length and would only make the control blunter.",
+      "Splitting functions automatically after the edit still applies the preference without judgement and recreates the fragments."
+    ],
+    "source": "claude",
+    "reviewed": "2026-12-26"
   }
 ]

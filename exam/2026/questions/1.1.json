@@ -417,56 +417,6 @@
     "reviewed": "2026-12-20"
   },
   {
-    "id": "claude-1.1-016",
-    "domain": 1,
-    "task": "1.1",
-    "scenario": 4,
-    "stem": "An engineer's codebase question-answering tool runs its own loop around the Messages API. Each iteration sends a new request containing only the original question and the latest tool output pasted as plain text, and the loop stops as soon as Claude's reply contains the word \"done\". Transcripts show Claude running the same `Grep` search several times, some runs ending on replies such as \"Once that search is done, I'll read the tests\", and others running on until the 40-iteration safety cap.\n\nWhich two changes should the engineer make to the loop?",
-    "options": [
-      "Lower the cap from 40 to 10 iterations, so that runs which never write the word \"done\" end sooner and cost less.",
-      "Keep the full history, appending each assistant response and then a `tool_result` for each of its tool calls.",
-      "Tell Claude in the system prompt never to repeat a search and to write \"done\" only once it has fully finished.",
-      "Decide whether to continue from `stop_reason`, running tools on `\"tool_use\"` and finishing on `\"end_turn\"`.",
-      "Set `tool_choice` to `\"any\"` on every request, so that Claude keeps calling tools until the work is finished."
-    ],
-    "answer": [1, 3],
-    "explanation": "Claude can only reason about results it can see, so each request must carry the conversation so far, with each assistant turn and its `tool_use` blocks followed by a user turn holding the matching `tool_result` blocks. Without that history Claude cannot tell that it already ran the `Grep` search, so it runs it again. Separately, the loop should continue while `stop_reason` is `\"tool_use\"` and finish on `\"end_turn\"`, because matching a word in Claude's text stops some runs mid-task and misses runs that finish in other words.",
-    "rationale": [
-      "A lower cap is an arbitrary stopping rule that cuts off long investigations, and it fixes neither the repeated searches nor the early stops.",
-      "",
-      "Claude cannot avoid repeating a search whose result it never sees, and a reserved word in prose remains an unreliable completion signal.",
-      "",
-      "Forcing a tool call on every request stops Claude from ever ending its turn, so every run would continue until the safety cap."
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
-  },
-  {
-    "id": "claude-1.1-017",
-    "domain": 1,
-    "task": "1.1",
-    "scenario": 1,
-    "stem": "Your team is replacing the support agent's hard-coded decision tree, which maps each request category to a fixed sequence of `get_customer`, `lookup_order` and `process_refund` calls, with an agentic loop. The old tree failed on requests that crossed categories, such as a refund question that turned out to be an account lockout, and a design review is now agreeing the rules the new loop will follow.\n\nWhich two rules should the new loop follow?",
-    "options": [
-      "Let Claude choose each next tool from the request and the results so far, rather than from a category table.",
-      "Keep a lookup table from request category to tool sequence, and let Claude choose tools only for new categories.",
-      "End the loop as soon as Claude's reply asks the customer whether there is anything else that it can help with.",
-      "Stop after five iterations as the main sign of completion, since most cases need fewer than five tool calls.",
-      "Keep a generous turn limit only as a safety net, handing any case that reaches it to a human with its details."
-    ],
-    "answer": [0, 4],
-    "explanation": "Model-driven decision-making lets Claude pick each next tool from the customer's request and the results it has already seen, which handles requests that cross categories where a pre-configured sequence cannot. The loop's primary stopping signal remains `stop_reason`, ending on `\"end_turn\"`, but a generous turn limit is still sensible as a safety net, provided that reaching it hands the case to a human with the details gathered rather than counting as completion.",
-    "rationale": [
-      "",
-      "Keeping fixed sequences for known categories preserves the decision tree that failed whenever a request crossed categories.",
-      "Matching a phrase in Claude's reply is a natural language signal, so the loop would end whenever such a question appeared, even mid-case.",
-      "An arbitrary iteration count as the main signal cuts off complex cases and treats an unfinished case as resolved.",
-      ""
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
-  },
-  {
     "id": "claude-1.1-018",
     "domain": 1,
     "task": "1.1",

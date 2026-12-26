@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { gaps } from '../scripts/stats.mjs';
-import { blueprint, multi, single } from './helpers/fixtures.mjs';
+import { multi, multiBlueprint, single } from './helpers/fixtures.mjs';
 
-const bp = blueprint();
+const bp = multiBlueprint();
 const sum = (o) => Object.values(o).reduce((s, n) => s + n, 0);
 
 test('with an empty bank every task needs its full target, spread over its own scenarios', () => {
@@ -12,7 +12,7 @@ test('with an empty bank every task needs its full target, spread over its own s
     assert.equal(g[t.id].need, t.target, t.id);
     assert.equal(sum(g[t.id].byScenario), t.target, t.id);
     for (const s of Object.keys(g[t.id].byScenario)) assert.ok(t.scenarios.includes(Number(s)), `${t.id} gets scenario ${s}`);
-    assert.equal(g[t.id].multiNeed, t.multiTarget || 0);
+    assert.equal(g[t.id].multiNeed, 2);
   }
 });
 
@@ -22,6 +22,11 @@ test('single-answer questions count towards the target and multiple-response one
   const g = gaps(bp, bank)['1.1'];
   assert.equal(g.need, t11.target - 2);
   assert.equal(g.multiNeed, t11.multiTarget - 1);
+});
+
+test('an edition without multiple-response targets asks for none', () => {
+  const plain = { ...bp, tasks: bp.tasks.map(({ multiTarget, ...t }) => t) };
+  for (const g of Object.values(gaps(plain, []))) assert.equal(g.multiNeed, 0);
 });
 
 test('a task at its target needs nothing', () => {

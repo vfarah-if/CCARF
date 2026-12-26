@@ -415,55 +415,5 @@
     ],
     "source": "claude",
     "reviewed": "2026-12-20"
-  },
-  {
-    "id": "claude-1.3-016",
-    "domain": 1,
-    "task": "1.3",
-    "scenario": 3,
-    "stem": "After the first research round, the coordinator holds two conflicting figures for the share of lithium-ion batteries recycled in Europe, 5% from a 2019 trade-press article and 47% from a 2023 government statistics release. It re-invokes the web search subagent with the prompt \"Look into battery recycling rates further.\" The subagent returns general articles about recycling that mention neither figure.\n\nWhich two additions to the delegation prompt would most improve the follow-up?",
-    "options": [
-      "The exact search queries to run, in order, with the number of results the subagent should open for each one.",
-      "Both figures with their sources and dates, so that the subagent knows exactly which claims it must reconcile.",
-      "The goal and what counts as a good answer, such as primary sources explaining how each figure was calculated.",
-      "The coordinator's complete conversation so far, so that the subagent can work out which details are relevant.",
-      "The same `subagent_type` and description as before, so that the subagent recalls the findings of its last run."
-    ],
-    "answer": [1, 2],
-    "explanation": "An ordinary subagent starts with a fresh context, without the coordinator's conversation or any memory of its earlier runs, so the follow-up prompt must carry the specific findings it builds on, including each figure's source and date. It should also state the research goal and the quality criteria for a good answer, such as primary sources that explain each methodology, which lets the subagent choose its own queries and adapt to what it finds. Current releases also offer fork subagents, which copy the conversation, and a way to resume a finished subagent by its agent ID, but a fresh invocation like this one sees only its prompt.",
-    "rationale": [
-      "Step-by-step queries replace the subagent's judgement with a fixed procedure, so it cannot adapt when a query returns little of use.",
-      "",
-      "",
-      "Passing the whole conversation adds cost and noise and invites the subagent to chase side topics instead of the specific conflict.",
-      "Reusing the subagent type does not restore memory, because each new invocation starts fresh with only the prompt it is given."
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
-  },
-  {
-    "id": "claude-1.3-017",
-    "domain": 1,
-    "task": "1.3",
-    "scenario": 4,
-    "stem": "Your coordinator runs with `allowedTools: [\"Read\", \"Grep\", \"Bash\", \"Task\"]` and delegates to its `explorer` and `test-runner` subagents without trouble, with `test-runner` running the test suite through `Bash`. You add a third `AgentDefinition`, `dep-auditor`, with the description \"Dependency helper\", a prompt explaining how to run and interpret `npm audit`, and `tools: [\"Read\", \"Grep\"]`. The coordinator rarely picks it for questions about vulnerable packages, and when it does, `dep-auditor` reports that it cannot run `npm audit`.\n\nWhich two changes fix these problems?",
-    "options": [
-      "Give `dep-auditor` the `Task` tool as well, so that it is able to accept the work that the coordinator delegates.",
-      "Have the coordinator paste `npm audit` output into each prompt, since subagents cannot run any shell commands.",
-      "Set a larger `model` in the `dep-auditor` definition, so that it recognises more of the questions it should take.",
-      "Rewrite its description to say when to use it, such as \"Use for questions about vulnerable or outdated packages\".",
-      "Add `Bash` to the `tools` list in its definition, since a subagent given a list can use only the tools it names."
-    ],
-    "answer": [3, 4],
-    "explanation": "The coordinator chooses a subagent by matching the task against each definition's `description`, so \"Dependency helper\" gives it little to match on, while a description that says when to use the agent lets it route questions about vulnerable packages correctly. Separately, an explicit `tools` list grants only the tools it names, so `dep-auditor` needs `Bash` in its own list, and the session already permits `Bash`, as `test-runner` shows. `Task` is the exam guide's name for the subagent tool, which current releases call `Agent`.",
-    "rationale": [
-      "The `Task` tool lets an agent spawn subagents rather than receive work, and the coordinator can already delegate, as `explorer` and `test-runner` show.",
-      "Subagents can run shell commands when their definition grants `Bash`, as `test-runner` already does, so the premise is false.",
-      "The coordinator decides when to delegate, and it does so from the description, so the subagent's own model does not change routing.",
-      "",
-      ""
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
   }
 ]

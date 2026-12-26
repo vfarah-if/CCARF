@@ -35,7 +35,7 @@ For each question in order:
 
 1. Print `**Question <n> of <total>**` and, when feedback is on, the running score.
 2. For a `single` item, ask with AskUserQuestion: `header` "Q<n>", `question` set to the full stem, `multiSelect` false, and four options with `label` "A" to "D" and `description` holding that option's full text.
-3. For a `multi` item, end the `question` with "Select two." as the real exam does, and set `multiSelect` true. AskUserQuestion takes at most four options, so list A to D as options and append option E's full text to the `question`, with the instruction to choose Other and type E when picking it. Accept exactly `select` letters; if the candidate gives a different number, ask that question again.
+3. For a `multi` item, end the `question` with "Select two." and set `multiSelect` true. AskUserQuestion takes at most four options, so list A to D as options and append option E's full text to the `question`, with the instruction to choose Other and type E when picking it. Accept exactly `select` letters; if the candidate gives a different number, ask that question again.
 4. Record the letters chosen.
 5. A question is correct only when the letters chosen match `answer` exactly, so a multiple-response item with one right letter scores nothing. With feedback after each question, print "Correct." or "Incorrect. The answer is <letters>.", then the `explanation`, then the `whyWrong` entry for each wrong letter chosen. With feedback at the end, move straight on.
 

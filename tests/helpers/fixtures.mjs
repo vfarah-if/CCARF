@@ -12,6 +12,14 @@ export const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
 export const blueprint = () => JSON.parse(readFileSync(join(ROOT, 'exam', '2026', 'exam.json'), 'utf8'));
 
+// The same blueprint for an edition whose exam includes multiple-response items.
+export function multiBlueprint() {
+  const bp = blueprint();
+  bp.exam.multiResponse = { options: 5, select: 2 };
+  for (const t of bp.tasks) t.multiTarget = 2;
+  return bp;
+}
+
 // A single-answer question for task 1.1 that passes every validation rule.
 // The options are close in length so no "longest option" warning fires.
 export function single(over = {}) {

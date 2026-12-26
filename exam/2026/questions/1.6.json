@@ -391,30 +391,5 @@
     ],
     "source": "claude",
     "reviewed": "2026-12-20"
-  },
-  {
-    "id": "claude-1.6-016",
-    "domain": 1,
-    "task": "1.6",
-    "scenario": 2,
-    "stem": "Your team uses Claude Code for a mix of work and is agreeing a decomposition pattern for each kind of job. Some jobs follow steps that are known before any code is read, while others start from a question whose scope only becomes clear as the code is explored.\n\nWhich two pairings of job and decomposition pattern are appropriate?",
-    "options": [
-      "For adding a new locale to the app, a fixed chain that extracts the strings, translates them, then checks each placeholder.",
-      "For mapping how an order moves through an undocumented legacy monolith, a plan that adds subtasks as each hand-off is traced.",
-      "For applying a documented rename of 14 configuration keys, a plan that is re-drafted after every file from what that file holds.",
-      "For finding why the app's start-up time has doubled since March, a fixed checklist of six steps written before any profiling.",
-      "For reviewing a 50-file pull request for consistency, one pass over the whole diff, so that every file is weighed together."
-    ],
-    "answer": [0, 1],
-    "explanation": "Prompt chaining suits work whose steps are known in advance, so adding a locale runs well as a fixed chain of extraction, translation and placeholder checks, with each step focused on one job. Dynamic decomposition suits open-ended exploration, so tracing an order through an undocumented monolith needs a plan that generates new subtasks as each hand-off reveals the next component.",
-    "rationale": [
-      "",
-      "",
-      "The key mapping is documented and the same for every file, so re-planning after each one adds cost and variability to a job that a fixed sequence handles.",
-      "Nobody knows where the start-up time went, so a checklist fixed before any profiling cannot follow the evidence, which is the case for an adaptive plan.",
-      "One pass over 50 files dilutes attention, so large reviews work better as per-file passes followed by a separate cross-file integration pass."
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
   }
 ]

@@ -394,56 +394,6 @@
     "reviewed": "2026-12-20"
   },
   {
-    "id": "claude-1.4-015",
-    "domain": 1,
-    "task": "1.4",
-    "scenario": 1,
-    "stem": "A customer's message raises three issues, namely a promised $35 late-delivery credit that never arrived, a wrong delivery address on an open order, and a $780 charge they say they never authorised. Policy lets the agent resolve the first two itself, but disputed charges above $500 must go to a human agent, who works in a ticketing tool without access to the chat. Today the agent escalates the whole conversation with the note \"Customer has several billing and order issues\", and the human agent starts all three from scratch.\n\nWhich two changes best fit this workflow?",
-    "options": [
-      "Split the message into three issues, work on them in parallel from one verified account, and resolve the two allowed.",
-      "Attach the full chat transcript to the ticket, so that the human agent can read the customer's account of all three.",
-      "Escalate only the disputed charge, with the customer ID, the charge, the findings and a recommended next step.",
-      "Resolve the issue the customer raised first, then ask them to contact support again about each of the other two.",
-      "Let the agent handle the disputed charge when it is confident, and escalate it only when it is unsure of the facts."
-    ],
-    "answer": [0, 2],
-    "explanation": "Decomposing the message into distinct items lets the agent investigate each one in parallel from the same verified account context and resolve the credit and the address change within the first contact. Only the disputed charge then needs a human, and because that person cannot see the chat, the handoff should be a structured summary with the customer ID, the charge, the findings so far and a recommended action.",
-    "rationale": [
-      "",
-      "A full transcript makes the human agent read the whole chat to find the one item they must act on, where a structured summary gives it to them directly.",
-      "",
-      "Handling one issue and sending the customer away for the rest misses first-contact resolution on two issues the agent was allowed to resolve.",
-      "Policy requires a human for disputed charges above $500, so the agent's confidence does not make handling the charge itself acceptable."
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
-  },
-  {
-    "id": "claude-1.4-016",
-    "domain": 1,
-    "task": "1.4",
-    "scenario": 6,
-    "stem": "Your system turns supplier emails into accounts-payable actions, and one email often combines a new invoice, a dispute about an earlier invoice and a request to change bank details. Each email is extracted into a single `supplier_request` record, so dispute details end up in invoice fields. Last month a forged email changed a supplier's bank details because the agent skipped its prompt instruction to confirm such changes by calling the supplier's known contact before it calls `update_bank_details`.\n\nWhich two changes address these problems?",
-    "options": [
-      "Add a confidence score to each `supplier_request` record, and send any record below 0.8 to a human reviewer.",
-      "Split each email into its separate requests, extract each with its own schema, and share the supplier details.",
-      "Run a nightly job that compares each supplier's bank details with the previous day's and alerts finance to changes.",
-      "Move the call-back rule to the top of the system prompt and repeat it in the `update_bank_details` description.",
-      "Block `update_bank_details` in code until a completed call-back to the supplier's known contact is recorded."
-    ],
-    "answer": [1, 4],
-    "explanation": "Each email carries several independent requests, so decomposing it into distinct items and extracting each with its own schema stops dispute details being forced into invoice fields, while the shared supplier details keep the items linked. A bank-detail change is a financial operation that needs deterministic compliance, so `update_bank_details` should be blocked programmatically until the call-back has been recorded, rather than relying on a prompt instruction the agent can skip.",
-    "rationale": [
-      "A confident extraction can still merge a dispute into invoice fields, and a confidence score does nothing to stop a forged bank change.",
-      "",
-      "A nightly comparison detects a change only after it has been made, by which time payments may already have gone to the fraudster's account.",
-      "Moving or repeating the instruction is still prompt-based guidance with a non-zero failure rate, which is how the forged change got through.",
-      ""
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
-  },
-  {
     "id": "claude-1.4-017",
     "domain": 1,
     "task": "1.4",

@@ -276,33 +276,5 @@
     ],
     "source": "claude",
     "reviewed": "2026-12-20"
-  },
-  {
-    "id": "claude-5.2-011",
-    "domain": 5,
-    "task": "5.2",
-    "scenario": 1,
-    "stem": "The support agent can look up orders, change delivery addresses, rebook deliveries and refund up to £200 under a written policy covering refunds, replacements and delivery problems. The team is choosing situations from recent transcripts to use as escalation examples in the system prompt.\n\nIn which two situations should the agent call `escalate_to_human`?",
-    "options": [
-      "A customer writes in capitals that a parcel is two days late, and the agent can track it and rebook delivery in one step.",
-      "`get_customer` returns three accounts for the name the customer gave, and the customer has not offered other details.",
-      "A customer asks to speak to a person about changing their delivery address, which the agent could change in one step.",
-      "The agent rates its own confidence at 5 out of 10 on a standard return that falls clearly within the 30-day policy.",
-      "A customer asks to be compensated for a day off work spent waiting in, and the policy says nothing about lost time."
-    ],
-    "answer": [
-      2,
-      4
-    ],
-    "explanation": "An explicit request for a human should be honoured immediately, even when the agent could make the address change itself. A request for compensation for lost time falls into a gap in the policy, which covers refunds, replacements and delivery problems but says nothing about consequential losses, so a human should decide rather than the agent improvising. Each is an escalation trigger in its own right.",
-    "rationale": [
-      "Anger is not a reliable proxy for complexity, so the agent should acknowledge the frustration and offer the rebooking it can complete, escalating only if the customer then asks for a person.",
-      "Several matching accounts call for asking the customer for another identifier, such as an email address or order number, not for a hand-off.",
-      "",
-      "Self-reported confidence is an unreliable proxy for case complexity, and a standard return within policy is one the agent should resolve itself.",
-      ""
-    ],
-    "source": "claude",
-    "reviewed": "2026-12-20"
   }
 ]

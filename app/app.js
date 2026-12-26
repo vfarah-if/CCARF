@@ -243,6 +243,9 @@ import { createStore } from './store.js';
   }
 
   // ---------- practice setup ----------
+  // The question type filters appear only when the bank mixes both types.
+  const bankHasMulti = () => S.questions.some(isMulti);
+
   function practicePool(p = S.practice) {
     const list = attempts();
     return buildPractice(S.questions, {
@@ -275,8 +278,12 @@ import { createStore } from './store.js';
           </details>
           <h2 class="h3" style="margin-top:20px">Scenarios</h2>
           <div class="chips">${S.bp.scenarios.map((s) => chip('scenarios', s.id, esc(s.name), p.scenarios.includes(s.id))).join('')}</div>
-          <h2 class="h3" style="margin-top:20px">Question type</h2>
-          <div class="chips">${radio('kind', 'all', 'Both, as in the exam')}${radio('kind', 'single', 'Single answer')}${radio('kind', 'multi', 'Multiple response (select two)')}</div>
+          ${
+            bankHasMulti()
+              ? `<h2 class="h3" style="margin-top:20px">Question type</h2>
+          <div class="chips">${radio('kind', 'all', 'Both')}${radio('kind', 'single', 'Single answer')}${radio('kind', 'multi', 'Multiple response (select two)')}</div>`
+              : ''
+          }
           <h2 class="h3" style="margin-top:20px">Questions</h2>
           <div class="chips">${[10, 20, 40, 60].map((n) => radio('count', n, String(n))).join('')}</div>
           <h2 class="h3" style="margin-top:20px">Which questions first</h2>
@@ -687,7 +694,7 @@ import { createStore } from './store.js';
             .join('')}</select>
           <select id="f-scenario" aria-label="Scenario">${opt('', 'All scenarios', v.scenario)}${S.bp.scenarios.map((s) => opt(s.id, s.name, v.scenario)).join('')}</select>
           <select id="f-source" aria-label="Source">${opt('', 'All sources', v.source)}${opt('legris', 'Original practice exam', v.source)}${opt('claude', 'Written with Claude', v.source)}</select>
-          <select id="f-kind" aria-label="Question type">${opt('', 'Both question types', v.kind)}${opt('single', 'Single answer', v.kind)}${opt('multi', 'Multiple response', v.kind)}</select>
+          ${bankHasMulti() ? `<select id="f-kind" aria-label="Question type">${opt('', 'Both question types', v.kind)}${opt('single', 'Single answer', v.kind)}${opt('multi', 'Multiple response', v.kind)}</select>` : ''}
           <label class="chip"><input id="f-reveal" type="checkbox" ${v.reveal ? 'checked' : ''}> Show all answers</label>
         </form>
         <p id="bank-count" class="small muted" aria-live="polite"></p>
@@ -913,7 +920,7 @@ import { createStore } from './store.js';
         task: domainChanged ? '' : $('#f-task').value,
         scenario: $('#f-scenario').value,
         source: $('#f-source').value,
-        kind: $('#f-kind').value,
+        kind: $('#f-kind')?.value || '',
         reveal: $('#f-reveal').checked,
         shown: 25,
       });
@@ -1065,6 +1072,8 @@ import { createStore } from './store.js';
         load('data/build.json').catch(() => null),
       ]);
       Object.assign(S, { bp, questions, guide, build, byId: new Map(questions.map((q) => [q.id, q])) });
+      // A saved choice of type would match nothing, or hide itself, once the bank holds only one.
+      if (!bankHasMulti()) S.practice.kind = 'all';
       return true;
     } catch (err) {
       view.innerHTML = `<section class="band"><div class="narrow"><h1>The question bank did not load</h1><p>${esc(err.message)}</p><p class="muted">Run <code>make serve</code> and open the address it prints; opening index.html directly from disk cannot load the data files.</p></div></section>`;
