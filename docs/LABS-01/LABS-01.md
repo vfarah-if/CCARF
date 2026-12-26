@@ -89,7 +89,7 @@ The labs were last updated in October 2026, before version 1.2 of the exam guide
 | 3.1 | Choosing between CLAUDE.md, a permission rule and a hook | The refund-desk lab uses all three. Its `.claude/settings.json` denies tools such as Bash and Write, and its hooks enforce the refund rules. |
 | 3.6 | `--max-turns` and `--max-budget-usd`, which cap an unattended run | Not covered. The `claude -p` call in the pr-reviewer lab's `review.sh` is a good place to try them. |
 | 3.6 | `--system-prompt` and `--append-system-prompt`, which replace or extend the default system prompt | Not covered. |
-| 3.6 | `REVIEW.md`, which holds instructions for code review only | Not covered. The pr-reviewer lab keeps its criteria in `prompts/` instead. |
+| 3.6 | `REVIEW.md`, which holds instructions for code review only | Not covered. The pr-reviewer lab keeps its criteria in `prompts/` instead. This repository's own [REVIEW.md](../../REVIEW.md) is a working example. |
 | 5.1 | Sliding windows, and the context that tool definitions use | Not covered directly, although the case facts block in refund-desk shows how to keep key facts safe. |
 
 ### refund-desk

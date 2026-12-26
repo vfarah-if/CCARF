@@ -136,9 +136,11 @@ The pipeline runs the same gate. [.github/workflows/test.yml](.github/workflows/
 
 ### Code review
 
-A change is reviewed in two passes. The machines go first, because Biome, the tests and the validator already catch formatting, broken behaviour and bad questions. A reader then checks what they cannot judge, using the checklist in the [review-code skill](.claude/skills/review-code/SKILL.md), which covers where code lives, escaping before `innerHTML`, relative paths, `make.ps1` parity, wording and accessibility. The [code-reviewer](.claude/agents/code-reviewer.md) subagent takes that role as a fresh agent that did not write the change.
+A change is reviewed in two passes. The machines go first, because Biome, the tests and the validator already catch formatting, broken behaviour and bad questions. A reader then checks what they cannot judge, following the steps in the [review-code skill](.claude/skills/review-code/SKILL.md) and the rules in [REVIEW.md](REVIEW.md), which cover where code lives, escaping before `innerHTML`, relative paths, `make.ps1` parity, wording and accessibility. The [code-reviewer](.claude/agents/code-reviewer.md) subagent takes that role as a fresh agent that did not write the change.
 
 To start a review, type `/review-all` in Claude Code. The [command](.claude/skills/review-all/SKILL.md) gathers everything not yet on `main`, meaning commits not yet pushed and work not yet committed, and briefs the code-reviewer agent with only that scope and its intent. When tests changed, it briefs the test-reviewer agent once the code-reviewer has reported, because the test-reviewer breaks code on purpose to prove each test fails, and that would upset a check running at the same time. It then merges their reports and changes nothing until you say which findings to fix. Give it a pull request number or a base branch to review those instead, as in `/review-all 42`. It runs only when typed, because it starts agents that use tokens.
+
+Claude Code's built-in `/code-review` command follows [REVIEW.md](REVIEW.md) as well, so both kinds of review apply the same rules. It reads the copy on the default branch of `origin`, as of your last fetch, so a changed rule takes effect there once it is merged and fetched. The [documentation](https://code.claude.com/docs/en/code-review-customize) describes what else the file can hold.
 
 ### Dependencies and security
 
@@ -154,7 +156,7 @@ The set-up is also an example of the Claude Code configuration the exam covers.
 | The [/review-all](.claude/skills/review-all/SKILL.md) command | A slash command that only a person can start, taking an argument, which briefs each reviewer in turn and merges their reports | 3.2, 1.2, 1.3 |
 | [test-writer](.claude/agents/test-writer.md), [test-reviewer](.claude/agents/test-reviewer.md) and [code-reviewer](.claude/agents/code-reviewer.md) subagents | Writing kept apart from independent review, each agent briefed with only what it needs | 1.2, 4.6 |
 | The reviewers' tool lists | The code-reviewer has no edit tools, so it reports and the author fixes; the test-reviewer can edit only to break code for its red check, and restores each file afterwards | 2.3 |
-| The review checklist and its rule that every finding carries evidence | Explicit criteria that keep false positives out of a review | 4.1 |
+| [REVIEW.md](REVIEW.md) | Instructions for code review only, saying what to flag, what to skip and how to rank it, kept out of everyday sessions. Its explicit criteria, and its rule that every finding carries evidence, keep false positives out of a review | 3.6, 4.1 |
 | [.claude/CLAUDE.md](.claude/CLAUDE.md) | Points every future session at the commands, rules, skills and agents | 3.1 |
 | [.github/workflows/test.yml](.github/workflows/test.yml) | The same gate in CI on every pull request | 3.6, and the Claude Code for Continuous Integration scenario |
 
@@ -181,6 +183,7 @@ The second copy is a private Claude artifact, which can be installed as a deskto
 | `scripts/` | Build, validation, statistics, import, picker and new-edition scripts |
 | `tests/` | Unit tests, with shared fixtures in `tests/helpers/` and the browser tests and their DevTools Protocol client in `tests/e2e/` |
 | `STUDY-GUIDE.md` | The study guide, also shown in the app |
+| `REVIEW.md` | The rules for code reviews, read by the review-code skill and by Claude Code's `/code-review` command |
 | `SECURITY.md` | The security policy, covering what is supported and in scope and how to report a vulnerability privately |
 | `docs/exam guides/` | The official exam guide, version 1.2, and a copy with the changes since version 1.1 highlighted |
 | `docs/Claude Certification Exam.md` | Olivier Legris's original practice exam |
