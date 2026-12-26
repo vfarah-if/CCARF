@@ -35,7 +35,7 @@ Two roles share this skill. A **writer** adds questions for assigned tasks. A **
 }
 ```
 
-- `id`: `claude-<task>-<NNN>`, continuing from the highest number already in that file.
+- `id`: `claude-<task>-<NNN>`, continuing from the highest number for that task in its file or in any edition's `CHANGES.md`, whichever is greatest. A retired question's number is never reused, because past sessions still refer to it.
 - `domain` matches the task's domain; `scenario` is one of the task's listed scenarios.
 - `answer` is the index of the correct option. Spread answers across all four indices.
 - `rationale` has one entry per option: a sentence on why that option is wrong, and an empty string at the answer index.

@@ -17,7 +17,9 @@ import {
   optionView,
   questionView,
   REVIEW_FILTERS,
-  restoreState,
+  restoredNote,
+  restoreSession,
+  reviewNote,
   reviewStatus,
 } from './lib/session.js';
 import { LETTERS, relabel } from './lib/text.js';
@@ -555,7 +557,8 @@ import { createStore } from './store.js';
     if (ok) finish(false);
   }
 
-  async function finish(timedOut) {
+  // `note` adds a sentence to the message shown when time ran out.
+  async function finish(timedOut, note = '') {
     const s = S.session;
     if (!s) return;
     stopTimer();
@@ -567,7 +570,8 @@ import { createStore } from './store.js';
     S.reviewFilter = attempt.mode === 'exam' ? 'all' : 'incorrect';
     route();
     window.scrollTo(0, 0);
-    if (timedOut) dialog('Time is up', '<p>Your answers were submitted automatically, as in the real exam.</p>', [{ label: 'See results' }]);
+    if (timedOut)
+      dialog('Time is up', `<p>Your answers were submitted automatically, as in the real exam.</p>${note && `<p>${note}</p>`}`, [{ label: 'See results' }]);
   }
 
   // ---------- results ----------
@@ -595,6 +599,7 @@ import { createStore } from './store.js';
     const items = a.items.map((it, i) => ({ it, n: i + 1, q: S.byId.get(it.id) })).filter((x) => x.q);
     const counts = Object.fromEntries(REVIEW_FILTERS.map((f) => [f, items.filter((x) => matchesReview(f, x.it, x.q)).length]));
     const shown = items.filter((x) => matchesReview(S.reviewFilter, x.it, x.q));
+    const gone = reviewNote(a.items.length - items.length);
     const wrongIds = items.filter((x) => !x.it.correct).map((x) => x.it.id);
     const isExam = a.mode === 'exam';
     view.innerHTML = `
@@ -638,6 +643,7 @@ import { createStore } from './store.js';
             .join('')}
           </tbody></table></div></details>
         <h2 style="margin-top:32px">Answer review</h2>
+        ${gone && `<p id="review-note" class="muted">${gone}</p>`}
         <div class="chips" role="group" aria-label="Filter the review">${REVIEW_FILTERS.map(
           (f) =>
             `<label class="chip"><input type="radio" name="review-filter" value="${f}" ${S.reviewFilter === f ? 'checked' : ''}> ${f[0].toUpperCase() + f.slice(1)} (${counts[f]})</label>`,
@@ -1082,25 +1088,37 @@ import { createStore } from './store.js';
   }
 
   // Picks up the session a hot reload handed over, if it can still be used, and
-  // scores it straight away when its time is up.
+  // scores it straight away when its time is up. One with no questions left is passed
+  // over here, because offerSaved() finds its saved copy and tells the candidate.
   function resumeHot(session) {
-    if (restoreState(session, S.byId)) S.session = session;
+    const restored = restoreSession(session, S.byId);
+    if (restored) S.session = restored.session;
     route();
     if (!S.session) return;
-    if (restoreState(S.session, S.byId) === 'expired') finish(true);
-    else startTimer();
+    const note = restoredNote(restored);
+    if (restored.expired) {
+      finish(true, note);
+      return;
+    }
+    startTimer();
+    if (note) dialog('Your session has changed', `<p>${note}</p>`, [{ label: 'Continue' }]);
   }
 
   // Offers to resume a session saved before the page opened, or to score it when
   // its time ran out meanwhile. Dismissing the offer keeps it for next time.
   async function offerSaved() {
-    const saved = await store.loadCurrent();
-    const state = restoreState(saved, S.byId);
-    if (!state) return;
-    const expired = state === 'expired';
+    const restored = restoreSession(await store.loadCurrent(), S.byId);
+    if (!restored) return;
+    const { session: saved, expired } = restored;
+    const note = restoredNote(restored);
+    if (!saved) {
+      store.clearCurrent();
+      await dialog('Your unfinished session has ended', `<p>${note}</p>`, [{ label: 'OK' }]);
+      return;
+    }
     const choice = await dialog(
       expired ? 'An unfinished exam ran out of time' : 'Resume your unfinished session?',
-      `<p>${esc(saved.settings?.label)} started ${esc(fmtDate(saved.startedAt))}, ${saved.items.filter(answeredItem).length} of ${saved.items.length} answered.${expired ? ' It will be scored with the answers given.' : ''}</p>`,
+      `<p>${esc(saved.settings?.label)} started ${esc(fmtDate(saved.startedAt))}, ${saved.items.filter(answeredItem).length} of ${saved.items.length} answered.${expired ? ' It will be scored with the answers given.' : ''}</p>${note && `<p>${note}</p>`}`,
       [{ label: 'Discard', value: 'discard' }, expired ? { label: 'Score it', value: 'score', kind: 'go' } : { label: 'Resume', value: 'resume', kind: 'go' }],
     );
     if (choice === 'discard') store.clearCurrent();

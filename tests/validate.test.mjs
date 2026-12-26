@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadQuestions } from '../scripts/lib/bank.mjs';
 import { validateBank } from '../scripts/validate.mjs';
-import { blueprint, multi, single } from './helpers/fixtures.mjs';
+import { blueprint, multi, multiBlueprint, single } from './helpers/fixtures.mjs';
 
 const bp = blueprint();
 const run = (...bank) => validateBank(bp, bank);
@@ -21,7 +21,7 @@ test('well-formed single-answer and multiple-response questions pass cleanly', (
 });
 
 test('the multiple-response format falls back to five options, select two', () => {
-  const { multiResponse, ...exam } = bp.exam;
+  const { multiResponse, ...exam } = multiBlueprint().exam;
   assert.deepEqual(validateBank({ ...bp, exam }, [multi()]).errors, []);
 });
 
@@ -265,4 +265,16 @@ test('warnings about single questions come first, then near-duplicate stems, the
 
 test('the real question bank has no errors', () => {
   assert.deepEqual(validateBank(bp, loadQuestions('2026')).errors, []);
+});
+
+test('the 2026 edition is single-answer only, as guide v1.2 sets out', () => {
+  const multiIds = loadQuestions('2026')
+    .filter((q) => Array.isArray(q.answer))
+    .map((q) => q.id);
+  assert.deepEqual(multiIds, []);
+  assert.equal(bp.exam.multiResponse, undefined);
+  assert.deepEqual(
+    bp.tasks.filter((t) => t.multiTarget).map((t) => t.id),
+    [],
+  );
 });

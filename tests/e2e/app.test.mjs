@@ -591,9 +591,21 @@ describe('the app in a browser', { skip }, () => {
     assert.deepEqual(page.errors, []);
   });
 
+  test('a bank with both question types keeps the type chosen earlier', async (t) => {
+    const page = await open(t, '#practice', { init: "localStorage.setItem('ccaf.practice', JSON.stringify({ kind: 'multi' }));" });
+    const s = steps(page);
+    await s.until(() => __t.has('#practice-form'));
+    assert.equal(await page.eval(() => __t.$('input[name=kind][value="multi"]').checked), true);
+    const multis = questions.filter((q) => Array.isArray(q.answer)).length;
+    assert.match(await s.text('#pool'), new RegExp(`^${multis} matching questions`));
+    assert.deepEqual(page.errors, []);
+  });
+
   test('multiple-response questions, timed, with feedback at the end', async (t) => {
     const page = await open(t, '#practice');
     const s = steps(page);
+    const types = await page.eval(() => [...document.querySelectorAll('input[name=kind]')].map((i) => i.closest('label').textContent.trim()));
+    assert.deepEqual(types, ['Both', 'Single answer', 'Multiple response (select two)']);
     await s.set('input[name=kind][value="multi"]');
     await s.set('input[name=count][value="10"]');
     await s.set('input[name=feedback][value="end"]');
@@ -1174,6 +1186,102 @@ describe('the app in a browser', { skip }, () => {
     assert.equal(await e.session(), null, 'the expired session is gone');
     assert.deepEqual(await expired.eval(() => __t.attempts()), [], 'and was not scored');
     assert.deepEqual([page.errors, expired.errors], [[], []]);
+  });
+
+  // A saved practice session of three questions, left on the second, which has since been retired.
+  const shortened = (extra = {}) => {
+    const item = (id, choice = null) => ({ id, order: [0, 1, 2, 3], choice, flagged: false });
+    const [first, second] = questions.filter((q) => !Array.isArray(q.answer));
+    return savedSession({ items: [item(first.id, first.answer), item('retired-1', 0), item(second.id)], index: 1, ...extra });
+  };
+  const outOfTime = () => ({ limitMs: 60_000, deadline: Date.now() - 1_000 });
+  const SHORTENED = '1 question has left the question bank since this session started, so the session and its score no longer include it.';
+
+  test('resuming a saved session leaves out a retired question, says so, and moves on to the next one', async (t) => {
+    const page = await open(t, '', { init: saveLocally(shortened()) });
+    const s = steps(page);
+    const offer = await s.reply('Resume your unfinished session?', 'Resume');
+    assert.match(offer, /, 1 of 2 answered\./);
+    assert.ok(offer.endsWith(SHORTENED), offer);
+    await s.until(() => __t.has('.qhead'));
+    assert.equal(await s.question(), 2);
+    assert.equal(await s.count('[data-act=jump]'), 2);
+    await s.click('[data-act=prev]');
+    assert.equal(await s.question(), 1);
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('a saved session that ran out of time is scored without its retired question', async (t) => {
+    const page = await open(t, '', { init: saveLocally(shortened(outOfTime())) });
+    const s = steps(page);
+    assert.ok((await s.reply('An unfinished exam ran out of time', 'Score it')).endsWith(SHORTENED));
+    await s.reply('Time is up', 'See results');
+    assert.match(await s.text('.hero h1'), /1 of 2 correct \(50%\)/);
+    assert.deepEqual(page.errors, []);
+  });
+
+  // A hot reload makes no offer that could carry the note, so it shows a message of its own.
+  test('a hot reload leaves out a retired question and says so, whether or not time is up', async (t) => {
+    const host = (extra) => claudeHost({ install: 'unavailable', hot: shortened(extra) });
+    const live = await open(t, '', { init: host(), ready: () => document.querySelector('.qhead') });
+    assert.equal(await steps(live).reply('Your session has changed', 'Continue'), SHORTENED);
+    assert.equal(await steps(live).question(), 2);
+    const late = await open(t, '', { init: host(outOfTime()) });
+    assert.ok((await steps(late).reply('Time is up', 'See results')).endsWith(SHORTENED));
+    assert.deepEqual([live.errors, late.errors], [[], []]);
+  });
+
+  test('a session whose questions have all been retired is cleared, and the candidate is told once', async (t) => {
+    const gone = savedSession({ items: [{ id: 'retired-1', order: [0, 1, 2, 3], choice: 0, flagged: false }] });
+    // It is offered by a hot reload as well as saved, as it would be in Claude.
+    const page = await open(t, '', { init: claudeHost({ install: 'unavailable', signedOut: true, hot: gone }) + saveLocally(gone) });
+    const s = steps(page);
+    const told = await s.reply('Your unfinished session has ended', 'OK');
+    assert.equal(told, 'Its questions have all left the question bank since it started, so it cannot be resumed or scored.');
+    await s.until(() => __t.has('[data-act=quick][data-prefer=mixed]'));
+    assert.equal(await s.session(), null);
+    assert.equal(await page.eval(() => __t.dialog()), null);
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('the answer review of a past session says how many of its questions have been retired', async (t) => {
+    const [q] = questions;
+    const item = (id) => ({ id, order: [0, 1, 2, 3], choice: null, flagged: false, correct: false });
+    const attempt = (id, label, items) => ({
+      id,
+      label,
+      items,
+      mode: 'practice',
+      finishedAt: Date.now(),
+      durationMs: 1_000,
+      scenarios: [],
+      settings: {},
+      correct: 0,
+      total: items.length,
+      unanswered: items.length,
+      scaled: 100,
+      passed: false,
+      byDomain: {},
+      byTask: {},
+      byScenario: {},
+    });
+    const list = [attempt('p-1', 'Shortened', [item(q.id), item('retired-1'), item('retired-2')]), attempt('p-2', 'Whole', [item(q.id)])];
+    const page = await open(t, '#history', { init: `localStorage.setItem('ccaf.attempts.v1', ${JSON.stringify(JSON.stringify(list))});` });
+    const s = steps(page);
+    await s.until(() => __t.has('[data-act=open-attempt]'));
+    await s.click('[data-act=open-attempt][data-id="p-1"]');
+    await s.until(() => __t.has('.review'));
+    assert.match(await s.text('.hero h1'), /0 of 3 correct/);
+    assert.match(await s.text('#review-note'), /^2 questions from this session have since left the question bank/);
+    assert.equal(await s.count('.review article'), 1);
+
+    await page.eval(() => (location.hash = '#home'));
+    await page.eval(() => (location.hash = '#history'));
+    await s.until(() => __t.has('[data-act=open-attempt]'));
+    await s.click('[data-act=open-attempt][data-id="p-2"]');
+    await s.until(() => __t.has('.review'));
+    assert.equal(await s.has('#review-note'), false);
+    assert.deepEqual(page.errors, []);
   });
 
   test('inside Claude, a session saved to the account is offered once the account connects', async (t) => {

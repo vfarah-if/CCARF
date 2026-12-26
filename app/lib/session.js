@@ -1,6 +1,6 @@
 // Decisions the page makes during a session and on the results screen, kept
 // free of the DOM so the tests cover them. app.js renders what these return.
-import { answerLetters } from './format.js';
+import { answerLetters, plural } from './format.js';
 import { answerList, chosenList, countWord, isAnswered, isCorrect, isMulti, selectCount } from './question.js';
 import { LETTERS, relabel } from './text.js';
 
@@ -142,10 +142,34 @@ export function buildAttempt(session, graded, { edition, now = Date.now(), timed
   };
 }
 
-// Whether a saved session can be picked up again. It needs its first question
-// to still be in the bank. Returns null when it cannot, 'expired' when its
-// deadline has passed, and 'resume' otherwise.
-export function restoreState(saved, byId, now = Date.now()) {
-  if (!saved?.items?.length || !byId.has(saved.items[0].id)) return null;
-  return saved.deadline && now >= saved.deadline ? 'expired' : 'resume';
+// A saved session made ready to pick up again, or null when there is none. Questions
+// retired since it was saved are left out, as they can be neither shown nor scored,
+// and `retired` counts them; `session` is null when that leaves nothing. The candidate
+// stays on the same question, or moves to the next one kept when that question has
+// gone. `expired` tells whether the deadline has passed.
+export function restoreSession(saved, byId, now = Date.now()) {
+  if (!saved?.items?.length) return null;
+  const inBank = (it) => byId.has(it.id);
+  const items = saved.items.filter(inBank);
+  const index = Math.min(saved.items.slice(0, saved.index).filter(inBank).length, items.length - 1);
+  return {
+    session: items.length ? { ...saved, items, index } : null,
+    retired: saved.items.length - items.length,
+    expired: !!saved.deadline && now >= saved.deadline,
+  };
+}
+
+// Tells the candidate what retired questions did to a session restoreSession() returned.
+// Empty when nothing was left out. readiness() counts only full mock exams, so a shortened one says so.
+export function restoredNote({ session, retired }) {
+  if (!retired) return '';
+  if (!session) return 'Its questions have all left the question bank since it started, so it cannot be resumed or scored.';
+  const short = `${plural(retired, 'question')} ${retired === 1 ? 'has' : 'have'} left the question bank since this session started, so the session and its score no longer include ${retired === 1 ? 'it' : 'them'}.`;
+  return session.mode === 'exam' ? `${short} A shortened mock exam does not count towards your readiness.` : short;
+}
+
+// Tells the candidate why the answer review shows fewer questions than were scored. Empty when it shows them all.
+export function reviewNote(retired) {
+  if (!retired) return '';
+  return `${plural(retired, 'question')} from this session ${retired === 1 ? 'has' : 'have'} since left the question bank, so the review cannot show ${retired === 1 ? 'it' : 'them'}. The score above is unchanged.`;
 }

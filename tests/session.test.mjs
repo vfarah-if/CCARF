@@ -15,7 +15,9 @@ import {
   optionView,
   questionView,
   REVIEW_FILTERS,
-  restoreState,
+  restoredNote,
+  restoreSession,
+  reviewNote,
   reviewStatus,
 } from '../app/lib/session.js';
 import { multi, single } from './helpers/fixtures.mjs';
@@ -219,12 +221,44 @@ test('a saved attempt keeps only what history needs and caps time at the limit',
 
 test('a saved session resumes, expires or is dropped', () => {
   const byId = new Map([[s.id, s]]);
-  const saved = { items: [{ id: s.id }], deadline: 5_000 };
-  assert.equal(restoreState(saved, byId, 4_999), 'resume');
-  assert.equal(restoreState(saved, byId, 5_000), 'expired');
-  assert.equal(restoreState({ items: [{ id: s.id }], deadline: null }, byId, 9e12), 'resume');
-  assert.equal(restoreState({ items: [{ id: 'gone' }] }, byId), null);
-  assert.equal(restoreState({ items: [] }, byId), null);
-  assert.equal(restoreState(null, byId), null);
-  assert.equal(restoreState({ items: [{ id: s.id }], deadline: Date.now() + 60_000 }, byId), 'resume');
+  const saved = { id: 'x', items: [{ id: s.id, choice: 1 }], index: 0, deadline: 5_000 };
+  assert.deepEqual(restoreSession(saved, byId, 4_999), { session: saved, retired: 0, expired: false });
+  assert.equal(restoreSession(saved, byId, 5_000).expired, true);
+  assert.equal(restoreSession({ ...saved, deadline: null }, byId, 9e12).expired, false);
+  assert.equal(restoreSession({ ...saved, deadline: Date.now() + 60_000 }, byId).expired, false);
+  assert.deepEqual(restoreSession({ ...saved, items: [{ id: 'gone' }] }, byId, 4_999), { session: null, retired: 1, expired: false });
+  assert.equal(restoreSession({ ...saved, items: [] }, byId), null);
+  assert.equal(restoreSession(null, byId), null);
+});
+
+test('a restored session leaves out retired questions and keeps the candidate in place', () => {
+  const byId = new Map(['a', 'b', 'c'].map((id) => [id, single({ id })]));
+  const items = ['gone-1', 'a', 'gone-2', 'b', 'c', 'gone-3'].map((id) => ({ id, choice: null }));
+  const at = (index) => {
+    const { session, retired } = restoreSession({ items, index }, byId);
+    assert.deepEqual([session.items.map((it) => it.id), retired], [['a', 'b', 'c'], 3]);
+    return session.items[session.index].id;
+  };
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(at), ['a', 'a', 'b', 'b', 'c', 'c']);
+  assert.equal(items.length, 6, 'the saved session itself is not changed');
+});
+
+test('the notes about retired questions count them, and are empty when there are none', () => {
+  const practice = { mode: 'practice' };
+  assert.equal(restoredNote({ session: practice, retired: 0 }), '');
+  assert.equal(
+    restoredNote({ session: practice, retired: 1 }),
+    '1 question has left the question bank since this session started, so the session and its score no longer include it.',
+  );
+  const two = '2 questions have left the question bank since this session started, so the session and its score no longer include them.';
+  assert.equal(restoredNote({ session: practice, retired: 2 }), two);
+  assert.equal(restoredNote({ session: { mode: 'exam' }, retired: 2 }), `${two} A shortened mock exam does not count towards your readiness.`);
+  assert.equal(restoredNote({ session: { mode: 'exam' }, retired: 0 }), '');
+  assert.equal(
+    restoredNote({ session: null, retired: 2 }),
+    'Its questions have all left the question bank since it started, so it cannot be resumed or scored.',
+  );
+  assert.equal(reviewNote(0), '');
+  assert.equal(reviewNote(1), '1 question from this session has since left the question bank, so the review cannot show it. The score above is unchanged.');
+  assert.equal(reviewNote(2), '2 questions from this session have since left the question bank, so the review cannot show them. The score above is unchanged.');
 });

@@ -89,9 +89,18 @@ test('gaps lists what each task still needs, as text or JSON', (t) => {
   assert.equal(text.status, 0, text.stderr);
   assert.match(text.stdout, /^ {2}1\.1 {3}17 {3}S\d×\d+/m);
   assert.match(text.stdout, /Multiple-response questions still needed \(5 options, select 2; any listed scenario\)/);
+  assert.match(text.stdout, /^ {2}1\.1 {4}2 {3}S\d(\/S\d)* {3}/m);
   const json = JSON.parse(runScript('stats.mjs', ['--gaps', '--json'], { EXAM_DIR }).stdout);
   assert.equal(json['1.1'].need, 17);
   assert.equal(json['1.1'].multiNeed, 2);
+});
+
+test('gaps says nothing about multiple-response questions for an edition without them', (t) => {
+  const { EXAM_DIR } = fixture(t, { '1.1': [single()] });
+  const r = runScript('stats.mjs', ['--gaps'], { EXAM_DIR });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /in total/);
+  assert.doesNotMatch(r.stdout, /Multiple-response/);
 });
 
 test('pick shuffles questions and maps every letter to the order shown', () => {
@@ -122,7 +131,8 @@ test('pick filters by domain, task, scenario and question type', (t) => {
   const byDomain = JSON.parse(runScript('pick.mjs', ['--domain', '2,4', '--count', '30', '--seed', '1']).stdout);
   assert.ok(byDomain.questions.every((q) => [2, 4].includes(q.domain)));
   assert.equal(byDomain.scenarios, undefined);
-  const { EXAM_DIR } = fixture(t, { '1.1': [single(), multi()] });
+  // Task 1.2 shares the domain and the type, so only the task filter leaves it out.
+  const { EXAM_DIR } = fixture(t, { '1.1': [single(), multi()], '1.2': [multi({ id: 'claude-1.2-001', task: '1.2' })] });
   const multiOnly = JSON.parse(runScript('pick.mjs', ['--kind', 'multi', '--count', '5', '--task', '1.1', '--edition', '2026'], { EXAM_DIR }).stdout);
   assert.equal(multiOnly.questions.length, 1);
   assert.ok(multiOnly.questions.every((q) => q.type === 'multi' && q.select === 2 && q.task === '1.1'));
@@ -135,7 +145,7 @@ test('pick filters by domain, task, scenario and question type', (t) => {
 
 test('pick lists the letters of a multiple-response answer in alphabetical order, as shown after the shuffle', (t) => {
   // The /cert-exam skill marks a reply correct only when its letters match this list exactly.
-  const bank = Array.from({ length: 10 }, (_, i) => multi({ id: `claude-1.1-${100 + i}`, answer: [i % 2, 2 + (i % 3)] }));
+  const bank = Array.from({ length: 10 }, (_, i) => multi({ id: `claude-1.1-${100 + i}`, answer: [i % 2, 2 + (i % 3)], explanation: 'First {A}, then {C}.' }));
   const { EXAM_DIR } = fixture(t, { '1.1': [single(), ...bank] }, multiBlueprint());
   const out = JSON.parse(runScript('pick.mjs', ['--kind', 'multi', '--count', '10', '--seed', '1'], { EXAM_DIR }).stdout);
   const byId = new Map(bank.map((q) => [q.id, q]));
@@ -144,6 +154,8 @@ test('pick lists the letters of a multiple-response answer in alphabetical order
     assert.deepEqual(p.answer, [...p.answer].sort(), `${p.id}: letters in order`);
     const q = byId.get(p.id);
     assert.deepEqual(new Set(p.answer.map((l) => p.options[l])), new Set(q.answer.map((i) => q.options[i])), `${p.id}: the letters point at the right options`);
+    const [, first, then] = p.explanation.match(/^First ([A-E]), then ([A-E])\.$/);
+    assert.deepEqual([p.options[first], p.options[then]], [q.options[0], q.options[2]], `${p.id}: the explanation names the options as shown`);
   }
 });
 
