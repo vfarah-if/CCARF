@@ -5,6 +5,7 @@ import {
   checksEach,
   feedback,
   firstIndex,
+  gridLabel,
   gridState,
   keyAction,
   keysHint,
@@ -102,12 +103,12 @@ test('an option is marked only once feedback shows, and a wrong one gives its ra
   const q = single({ rationale: ['Hidden, because this option is right.', '{A} beats {B}.', 'Retrying repeats the same failure.', ''] });
   const item = { order: reversed(q), choice: 1 };
   const view = (reveal) => item.order.map((_, pos) => optionView(q, item, pos, reveal));
-  const opt = (letter, ci, chosen, mark, yours, why) => ({ letter, text: q.options[ci], chosen, mark, yours, why });
+  const opt = (letter, ci, chosen, mark, yours, why, verdict = '') => ({ letter, text: q.options[ci], chosen, mark, yours, why, verdict });
   assert.deepEqual(view(true), [
     opt('A', 3, false, '', false, ''),
     opt('B', 2, false, '', false, 'Retrying repeats the same failure.'),
-    opt('C', 1, true, 'wrong', true, 'D beats C.'),
-    opt('D', 0, false, 'right', false, ''),
+    opt('C', 1, true, 'wrong', true, 'D beats C.', 'Your answer, incorrect'),
+    opt('D', 0, false, 'right', false, '', 'Correct answer'),
   ]);
   assert.deepEqual(view(false), [
     opt('A', 3, false, '', false, ''),
@@ -127,6 +128,21 @@ test("a multiple-response option picked rightly is marked right and tagged as th
     ['wrong', true],
     ['', false],
   ]);
+});
+
+test('each revealed option says in words whether it is correct and whether the candidate picked it', () => {
+  const item = { order: [...m.options.keys()], choice: [2, 3] };
+  const verdicts = (reveal) => item.order.map((_, pos) => optionView(m, item, pos, reveal).verdict);
+  assert.deepEqual(verdicts(true), ['Correct answer', '', 'Your answer, correct', 'Your answer, incorrect', '']);
+  assert.deepEqual(verdicts(false), ['', '', '', '', '']);
+});
+
+test('the navigator names each question with its state in words', () => {
+  assert.equal(gridLabel({}, 1, 'right'), 'Question 1, answered, correct');
+  assert.equal(gridLabel({ flagged: true }, 2, 'wrong'), 'Question 2, answered, incorrect, flagged');
+  assert.equal(gridLabel({}, 3, 'answered'), 'Question 3, answered');
+  assert.equal(gridLabel({}, 4, 'partial'), 'Question 4, incomplete');
+  assert.equal(gridLabel({}, 5, ''), 'Question 5, unanswered');
 });
 
 test('the options say how many answers to choose', () => {

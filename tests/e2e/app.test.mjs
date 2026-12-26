@@ -78,7 +78,7 @@ function pageHelpers() {
           text: text.textContent.replace(/\s+/g, ' ').trim(),
           mark: o.className.replace('opt', '').trim(),
           control: input ? { type: input.type, value: input.value, checked: input.checked, disabled: input.disabled } : null,
-          yours: !!o.querySelector('.pill'),
+          yours: !!o.querySelector('.pill')?.textContent.includes('Your answer'),
           why: o.querySelector('.why')?.textContent ?? '',
         };
       }),
@@ -802,6 +802,61 @@ describe('the app in a browser', { skip }, () => {
         ['D', 'First', 'wrong', true, 'D misses B.'],
       ].map(([letter, text, mark, yours, why]) => ({ tag: 'DIV', letter, text, mark, control: null, yours, why })),
     );
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('a checked wrong answer looks different from the correct one, in words, icons and colour', async (t) => {
+    const page = await open(t, '#practice');
+    const s = steps(page);
+    await s.until(() => __t.has('#practice-form'));
+    await page.eval(() => __t.$('#practice-form').requestSubmit());
+    await s.until(() => __t.has('.qhead'));
+    const p = await s.positions();
+    await s.pick(p.wrong[0]);
+    await s.click('[data-act=check]');
+    const look = (pos) =>
+      page.eval((i) => {
+        const o = document.querySelectorAll('.opts .opt')[i];
+        const css = getComputedStyle(o);
+        const probe = (name) => {
+          const d = document.body.appendChild(document.createElement('i'));
+          d.style.color = `var(${name})`;
+          const { color } = getComputedStyle(d);
+          d.remove();
+          return color;
+        };
+        const names = Object.fromEntries(['--red', '--red-bg', '--green', '--mist'].map((n) => [probe(n), n]));
+        return {
+          pill: o.querySelector('.pill').textContent,
+          background: names[css.backgroundColor],
+          border: names[css.borderTopColor],
+          style: css.borderTopStyle,
+          ring: css.boxShadow,
+          letter: names[getComputedStyle(o.querySelector('.letter')).backgroundColor],
+        };
+      }, pos);
+    assert.deepEqual(await look(p.wrong[0]), {
+      pill: '✗ Your answer, incorrect',
+      background: '--red-bg',
+      border: '--red',
+      style: 'dashed',
+      ring: 'none',
+      letter: '--red',
+    });
+    assert.deepEqual(await look(p.right[0]), {
+      pill: '✓ Correct answer',
+      background: '--mist',
+      border: '--green',
+      style: 'solid',
+      ring: 'none',
+      letter: '--green',
+    });
+    const nav = await page.eval(() => {
+      const b = __t.$('.navgrid button');
+      return [b.getAttribute('aria-label'), getComputedStyle(b, '::before').content];
+    });
+    assert.deepEqual(nav, ['Question 1, answered, incorrect', '"✗"']);
+    assert.match(await s.text('.legend'), /✓: correct✗: incorrect/);
     assert.deepEqual(page.errors, []);
   });
 

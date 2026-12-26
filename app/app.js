@@ -8,6 +8,7 @@ import {
   checksEach,
   feedback,
   firstIndex,
+  gridLabel,
   gridState,
   keyAction,
   keysHint,
@@ -415,7 +416,8 @@ import { createStore } from './store.js';
   // static: render as a plain block (answer review), not a form control.
   function optionHtml(q, item, pos, reveal, staticView = false) {
     const o = optionView(q, item, pos, reveal);
-    const tag = o.yours ? ' <span class="pill">Your answer</span>' : '';
+    const icon = o.mark === 'right' ? '✓' : '✗';
+    const tag = o.verdict ? ` <span class="pill"><span aria-hidden="true">${icon}</span> ${o.verdict}</span>` : '';
     const why = o.why ? `<span class="why">${rich(o.why)}</span>` : '';
     const body = `<span class="letter">${o.letter}</span><span>${rich(o.text)}${tag}${why}</span>`;
     if (staticView) return `<div class="opt ${o.mark}">${body}</div>`;
@@ -427,13 +429,11 @@ import { createStore } from './store.js';
     return `<div class="navgrid" aria-label="Jump to a question">${s.items
       .map((it, i) => {
         const q = S.byId.get(it.id);
-        const done = isAnswered(q, it.choice);
-        const started = chosenList(it.choice).length > 0;
         const state = gridState(q, it, reveal || showsFeedback(it));
-        return `<button type="button" class="${state} ${it.flagged ? 'flagged' : ''} ${i === s.index && s.screen === 'question' ? 'current' : ''}" data-act="jump" data-i="${i}" aria-label="Question ${i + 1}${done ? ', answered' : started ? ', incomplete' : ', unanswered'}${it.flagged ? ', flagged' : ''}">${i + 1}</button>`;
+        return `<button type="button" class="${state} ${it.flagged ? 'flagged' : ''} ${i === s.index && s.screen === 'question' ? 'current' : ''}" data-act="jump" data-i="${i}" aria-label="${gridLabel(it, i + 1, state)}">${i + 1}</button>`;
       })
       .join('')}</div>
-      <div class="legend"><span>Grey: answered</span>${s.items.some((it) => isMulti(S.byId.get(it.id))) ? '<span>Dashed: incomplete</span>' : ''}<span>White: unanswered</span><span>Dot: flagged</span></div>`;
+      <div class="legend"><span>Grey: answered</span>${s.items.some((it) => isMulti(S.byId.get(it.id))) ? '<span>Dashed: incomplete</span>' : ''}<span>White: unanswered</span><span>Dot: flagged</span>${checksEach(s) ? '<span>✓: correct</span><span>✗: incorrect</span>' : ''}</div>`;
   }
 
   function scenarioBox(q) {

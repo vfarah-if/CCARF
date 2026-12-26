@@ -142,17 +142,19 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums }
 label.opt { cursor: pointer }
 label.opt:hover { border-color: var(--muted) }
 label.opt:has(input:disabled) { cursor: default }
-label.opt:has(input:checked) { border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); background: var(--mist) }
+/* :enabled, because once an answer is revealed its options are disabled and .right or .wrong styles them */
+label.opt:has(input:checked:enabled) { border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); background: var(--mist) }
 label.opt input { position: absolute; opacity: 0; pointer-events: none }
 .letter { width: 2em; height: 2em; border-radius: 50%; border: 1.5px solid var(--muted); display: grid; place-items: center; font-weight: 700; font-family: var(--head) }
 .opts.multi .letter { border-radius: 6px }
-label.opt:has(input:checked) .letter { background: var(--green); border-color: var(--green); color: #0b0b10 }
-/* biome-ignore lint/complexity/noImportantStyles: the revealed answer colour must win over the hover and selected borders */
+label.opt:has(input:checked:enabled) .letter { background: var(--green); border-color: var(--green); color: #0b0b10 }
+/* biome-ignore lint/complexity/noImportantStyles: the revealed answer colour must win over the hover border */
 .opt.right { border-color: var(--green) !important; background: var(--mist) }
 .opt.right .letter { background: var(--green); border-color: var(--green); color: #0b0b10 }
-/* biome-ignore lint/complexity/noImportantStyles: the revealed answer colour must win over the hover and selected borders */
-.opt.wrong { border-color: var(--red) !important; background: var(--red-bg) }
-.opt.wrong .letter { background: var(--red); border-color: var(--red); color: #fff }
+/* biome-ignore lint/complexity/noImportantStyles: the revealed answer colour must win over the hover border */
+.opt.wrong { border-color: var(--red) !important; border-style: dashed; border-width: 2px; background: var(--red-bg) }
+.opt.wrong .letter { background: var(--red); border-color: var(--red); color: light-dark(#fff, #0b0b10) }
+.opt .pill { color: var(--ink) }
 .opt .why { display: block; font-size: 14px; color: var(--muted); margin-top: 4px }
 .controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 16px }
 .navgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px }
@@ -163,6 +165,9 @@ label.opt:has(input:checked) .letter { background: var(--green); border-color: v
 .navgrid button.current { border: 2px solid var(--green); }
 .navgrid button.right { background: var(--mist); border-color: var(--green) }
 .navgrid button.wrong { background: var(--red-bg); border-color: var(--red) }
+.navgrid button.right::before, .navgrid button.wrong::before { position: absolute; bottom: 1px; right: 4px; font-size: 12px; font-weight: 700; line-height: 1.2 }
+.navgrid button.right::before { content: '✓' }
+.navgrid button.wrong::before { content: '✗' }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); margin-top: 10px }
 .feedback { border-radius: var(--radius); padding: 14px 16px; margin-bottom: 16px }
 .feedback.ok { background: var(--mist) }

@@ -21,9 +21,15 @@ export function questionView(session, q, item) {
   };
 }
 
+function optionVerdict(right, chosen) {
+  if (chosen) return right ? 'Your answer, correct' : 'Your answer, incorrect';
+  return right ? 'Correct answer' : '';
+}
+
 // How the option in screen position `pos` shows. Before feedback only whether
 // it is chosen; with feedback it is marked right, or wrong when chosen, the
 // candidate's own picks are tagged, and each wrong option gives its rationale.
+// The verdict says the same in words, so nobody has to tell the colours apart.
 export function optionView(q, item, pos, reveal) {
   const ci = item.order[pos];
   const right = answerList(q).includes(ci);
@@ -36,6 +42,7 @@ export function optionView(q, item, pos, reveal) {
     chosen,
     mark: reveal ? mark : '',
     yours: reveal && chosen,
+    verdict: reveal ? optionVerdict(right, chosen) : '',
     why: why ? relabel(why, item.order) : '',
   };
 }
@@ -70,6 +77,12 @@ export function gridState(q, item, reveal) {
   const started = chosenList(item.choice).length > 0;
   if (reveal) return isCorrect(q, item.choice) ? 'right' : started ? 'wrong' : '';
   return isAnswered(q, item.choice) ? 'answered' : started ? 'partial' : '';
+}
+
+// The name read out for one item in the question navigator, given its state.
+export function gridLabel(item, number, state) {
+  const words = { right: 'answered, correct', wrong: 'answered, incorrect', answered: 'answered', partial: 'incomplete' }[state] ?? 'unanswered';
+  return `Question ${number}, ${words}${item.flagged ? ', flagged' : ''}`;
 }
 
 // The label on a graded item in the answer review.
